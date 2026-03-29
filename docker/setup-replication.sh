@@ -71,19 +71,18 @@ CREATE TABLE games (
 
 CREATE TABLE users (
     id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    gamerTag     VARCHAR(30)  NOT NULL,
-    fullName     VARCHAR(100) NOT NULL,
+    username     VARCHAR(30)  NOT NULL,
     email        VARCHAR(255) NOT NULL,
+    role         ENUM('user','admin') NOT NULL DEFAULT 'user',
     passwordHash VARCHAR(255) NOT NULL,
-    avatar       MEDIUMTEXT,
-    role         ENUM('player','admin') NOT NULL DEFAULT 'player',
+    isActive     BOOLEAN      NOT NULL DEFAULT TRUE,
     createdAt    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_users_gamerTag (gamerTag),
+    UNIQUE KEY uq_users_username (username),
     UNIQUE KEY uq_users_email    (email),
-    CONSTRAINT chk_gamerTag CHECK (
-        LENGTH(gamerTag) BETWEEN 3 AND 30 AND
-        gamerTag REGEXP '^[A-Za-z0-9._-]+$'
+    CONSTRAINT chk_username CHECK (
+        LENGTH(username) BETWEEN 3 AND 30 AND
+        username REGEXP '^[A-Za-z0-9._-]+$'
     )
 );
 
