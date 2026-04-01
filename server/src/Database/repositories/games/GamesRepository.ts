@@ -5,7 +5,6 @@ import IGameRepository from "../../../Domain/repositories/game/IGameRepository";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { GameGenres } from "../../../Domain/enums/GameGenres";
-import { realpath } from "node:fs";
 
 export default class GamesRepository implements IGameRepository{
     public constructor(
