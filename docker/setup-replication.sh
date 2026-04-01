@@ -62,7 +62,7 @@ CREATE TABLE games (
     id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name         VARCHAR(100) NOT NULL,
     logo         TEXT,
-    genre        VARCHAR(50),
+    genre        ENUM('ACTION', 'FPS', 'RPG', 'SPORTS') NOT NULL,
     maxTeamSize  INT UNSIGNED NOT NULL DEFAULT 5,
     createdAt    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
