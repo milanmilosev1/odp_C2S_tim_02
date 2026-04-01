@@ -2,7 +2,7 @@ import GameDto from "../../DTOs/game/GameDto";
 import Game from "../../models/Game";
 
 export default interface IGameRepository {
-    findById(id: number): Promise<GameDto | null>;
+    findById(id: number): Promise<GameDto>;
     findByName(name: string): Promise<Game>;
     findAll(): Promise<Game[]>;
     create(dto: GameDto): Promise<Game>;
