@@ -14,7 +14,6 @@ ROOT_PASS="root1234"
 REPL_USER="replicator"
 REPL_PASS="repl1234"
 
-# TODO: Replace "project_db" with your actual database name
 DB_NAME="odp2_db"
 
 M="mysql  -h127.0.0.1    -P3306 -uroot -p${ROOT_PASS} --protocol=TCP --connect-timeout=5"
@@ -56,7 +55,6 @@ echo "[ 2/5 ] Creating schema on Master..."
 $M -e "DROP DATABASE IF EXISTS ${DB_NAME};"
 $M -e "CREATE DATABASE ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-# TODO: Replace the SQL below with your actual table definitions
 $M ${DB_NAME} << 'SQL'
 CREATE TABLE games (
     id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -72,9 +70,11 @@ CREATE TABLE games (
 CREATE TABLE users (
     id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
     username     VARCHAR(30)  NOT NULL,
+    fullName     VARCHAR(50)  NOT NULL,
     email        VARCHAR(255) NOT NULL,
     role         ENUM('user','admin') NOT NULL DEFAULT 'user',
     passwordHash VARCHAR(255) NOT NULL,
+    profilePhoto TEXT NOT NULL,
     isActive     BOOLEAN      NOT NULL DEFAULT TRUE,
     createdAt    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -132,6 +132,7 @@ CREATE TABLE tournaments (
     gameId               INT UNSIGNED                                                        NOT NULL,
     format               ENUM('single_elimination','double_elimination','round_robin')       NOT NULL,
     maxTeams             SMALLINT UNSIGNED                                                   NOT NULL,
+    minTeamSize          INT UNSIGNED                                                        NOT NULL DEFAULT 1,
     prizePool            DECIMAL(12,2),
     registrationDeadline DATETIME                                                            NOT NULL,
     startDate            DATETIME                                                            NOT NULL,
