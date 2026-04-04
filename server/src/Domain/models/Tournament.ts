@@ -8,7 +8,7 @@ export class Tournament {
         public gameId: number = 0,
         public format: TournamentFormat = TournamentFormat.SINGLE_ELIMINATION,
         public maxTeams: number = 0,
-        public minTeamSize: number = 0,
+        public minTeamSize: number = 1,
         public prizePool: number = 0,
         public registrationDeadline: Date = new Date(),
         public startDate: Date = new Date(),
