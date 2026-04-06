@@ -22,6 +22,22 @@ CREATE TABLE users (
     )
 );
 
+CREATE TABLE games (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    logo TEXT,
+    genre ENUM('ACTION', 'FPS', 'RPG', 'SPORTS') NOT NULL,
+    maxTeamSize INT UNSIGNED NOT NULL DEFAULT 5,
+    createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_games_name (name),
+
+    CONSTRAINT chk_maxTeamSize CHECK (
+        VALUE(maxTeamSize) BETWEEN 1 AND 5
+    )
+);
+
 CREATE TABLE teams (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(80) NOT NULL,
