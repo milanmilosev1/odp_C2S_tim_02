@@ -2,7 +2,7 @@ import { RowDataPacket, ResultSetHeader } from "mysql2";
 import GameDto from "../../../Domain/DTOs/game/GameDto";
 import { GameGenres } from "../../../Domain/enums/GameGenres";
 import Game from "../../../Domain/models/Game";
-import ITeamInvitationRepository from "../../../Domain/repositories/teamInvitation.ts/ITeamInvitationRepository";
+import ITeamInvitationRepository from "../../../Domain/repositories/teamInvitation/ITeamInvitationRepository";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import TeamInvitation from "../../../Domain/models/TeamInvitation";

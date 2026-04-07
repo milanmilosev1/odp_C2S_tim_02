@@ -261,7 +261,10 @@ export default class MatchRepository implements IMatchRepository{
         if (!res) return false;
 
         try {
-            const [result] =  
+            const [result] =  await res.conn.execute<ResultSetHeader>(
+                `UPDATE matches SET status = ?, winnerId = ?, score = ?, playedAt = ? WHERE id = ?`, 
+                [MatchStatus.COMPLETED, winnerId, score, playedAt || new Date(), id]
+            );
             return result.affectedRows > 0;
         } 
         catch (err) {
