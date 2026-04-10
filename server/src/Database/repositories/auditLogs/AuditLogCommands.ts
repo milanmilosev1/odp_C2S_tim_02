@@ -1,11 +1,11 @@
 import { ResultSetHeader, RowDataPacket } from "mysql2";
 import CreateAuditLogDto from "../../../Domain/DTOs/auditLog/CreateAuditLogDto";
 import AuditLog from "../../../Domain/models/AuditLog";
-import IAuditLogRepository from "../../../Domain/repositories/auditLog/IAuditLogRepository";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
+import IAuditLogCommands from "../../../Domain/repositories/auditLog/IAuditLogCommands";
 
-export default class AuditLogRepository implements IAuditLogRepository {
+export default class AuditLogCommands implements IAuditLogCommands {
     public constructor(
         private readonly db: DbManager,
         private readonly logger: ILoggerService
@@ -44,52 +44,13 @@ export default class AuditLogRepository implements IAuditLogRepository {
                 new Date()) : new AuditLog();
         } 
         catch (err) {
-            this.logger.error("AuditLogRepository", "create failed", err);
+            this.logger.error("AuditLogCommands", "create failed", err);
             return new AuditLog();
         } 
         finally {
             res.conn.release(); 
         }
     }
-
-    async findById(id: number): Promise<AuditLog> {
-        const res = await this.db.getReadConnection();
-        
-        if (!res) return new AuditLog();
-        
-        try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(
-                `SELECT * FROM audit_logs WHERE id = ?`, [id]
-            );
-            return rows.length > 0 ? this.map(rows[0]) : new AuditLog();
-        } 
-        catch (err) {
-            this.logger.error("AuditLogRepository", "findById failed", err);
-            return new AuditLog();
-        } 
-        finally {
-            res.conn.release(); 
-        }
-    }
-
-    async findAll(): Promise<AuditLog[]> {
-        const res = await this.db.getReadConnection();
-        
-        if (!res) return [];
-        
-        try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(
-                `SELECT * FROM audit_logs`, []
-            );
-            return rows.map((r) => this.map(r));
-        } 
-        catch (err) {
-            this.logger.error("AuditLogRepository", "findAll failed", err);
-            return [];
-        } 
-        finally {
-            res.conn.release(); 
-        }    }
 
     async delete(id: number): Promise<boolean> {
         const res = await this.db.getWriteConnection();
@@ -103,7 +64,7 @@ export default class AuditLogRepository implements IAuditLogRepository {
             return result.affectedRows > 0;
         } 
         catch (err) {
-            this.logger.error("AuditLogRepository", "delete failed", err);
+            this.logger.error("AuditLogCommands", "delete failed", err);
             return false;
         } 
         finally {
