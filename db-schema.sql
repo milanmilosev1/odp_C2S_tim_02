@@ -17,8 +17,7 @@ CREATE TABLE users (
     KEY idx_users_active (isActive),
 
     CONSTRAINT chk_username CHECK (
-        LENGTH(username) BETWEEN 3 AND 30 AND
-        username REGEXP '^[A-Za-z0-9._-]+$'
+        LENGTH(username) BETWEEN 3 AND
     )
 );
 
@@ -55,7 +54,7 @@ CREATE TABLE teams (
     KEY idx_teams_created (createdAt),
 
     CONSTRAINT chk_team_name CHECK (LENGTH(name) BETWEEN 2 AND 80),
-    CONSTRAINT chk_team_tag CHECK (tag REGEXP '^[A-Z0-9]{2,6}$'),
+    CONSTRAINT chk_team_tag CHECK (LENGTH(tag) BETWEEN 2 AND 6),
     CONSTRAINT fk_teams_game FOREIGN KEY (gameId) REFERENCES games(id) ON DELETE SET NULL
 );
 
