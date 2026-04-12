@@ -17,7 +17,7 @@ CREATE TABLE users (
     KEY idx_users_active (isActive),
 
     CONSTRAINT chk_username CHECK (
-        LENGTH(username) BETWEEN 3 AND
+        LENGTH(username) BETWEEN 3 AND 30
     )
 );
 
@@ -33,7 +33,7 @@ CREATE TABLE games (
     UNIQUE KEY uq_games_name (name),
 
     CONSTRAINT chk_maxTeamSize CHECK (
-        VALUE(maxTeamSize) BETWEEN 1 AND 5
+        maxTeamSize BETWEEN 1 AND 5
     )
 );
 
