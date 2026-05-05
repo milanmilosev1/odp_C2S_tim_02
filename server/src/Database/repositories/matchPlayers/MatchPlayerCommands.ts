@@ -1,11 +1,11 @@
 import { ResultSetHeader, RowDataPacket } from "mysql2";
 import MatchPlayer from "../../../Domain/models/MatchPlayer";
-import IMatchPlayerRepository from "../../../Domain/repositories/matchPlayer/IMatchPlayerCommands";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { RecordWithTtl } from "node:dns";
+import IMatchPlayerCommands from "../../../Domain/repositories/matchPlayer/IMatchPlayerCommands";
 
-export default class MatchPlayerRepository implements IMatchPlayerRepository {
+export default class MatchPlayerCommands implements IMatchPlayerCommands {
     public constructor(
         private readonly db: DbManager,
         private readonly logger: ILoggerService
