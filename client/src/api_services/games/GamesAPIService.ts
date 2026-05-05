@@ -1,8 +1,8 @@
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
-import type { ApiResponse } from "./IGamesAPIService";
 import type IGamesAPIService from "./IGamesAPIService";
 import type { Game } from "../../types/landing/types";
+import type { ApiResponse } from "../../types/response/ApiResponse";
 
 const BASE = import.meta.env.VITE_API_URL + "/games";
 
