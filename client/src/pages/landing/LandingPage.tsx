@@ -10,22 +10,40 @@ import { TeamsSection } from "../../components/landing/TeamsSection";
 import { LandingFooter } from "../../components/landing/LandingFooter";
 import { TournamentModal } from "../../components/landing/TournamentModal";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
+import { teamsApi } from "../../api_services/teams/TeamsAPIService";
+import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 
 export default function LandingPage() {
 
     // Fetching data from db
     const [games, setGames] = useState<Game[]>([]);
+    const [teams, setTeams] = useState<Team[]>([]);
+    const [tournaments, setTournaments] = useState<Tournament[]>([]);
+
 
     useEffect(() => {
-    gamesApi.getAll().then(response => {
-        if (response.success && response.data) {
-        setGames(response.data ?? []);
-        }
-    });
+        gamesApi.getAll().then(response => {
+            if (response.success && response.data) {
+                setGames(response.data ?? []);
+            }
+        });
     }, []);
 
-    const teams: Team[] = [];
-    const tournaments: Tournament[] = [];
+    useEffect(() => {
+        teamsApi.getAll().then(response => {
+            if(response.success && response.data){
+                setTeams(response.data ?? []);
+            }
+        })
+    }, [])
+
+    useEffect(() => {
+        tournametsApi.getAll().then(response => {
+            if(response.success && response.data){
+                setTournaments(response.data ?? []);
+            }
+        })
+    }, [])
     // End of data fetching section
 
     // Auth + dashboard setup 
