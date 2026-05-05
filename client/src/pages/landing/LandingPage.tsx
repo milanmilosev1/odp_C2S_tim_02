@@ -1,0 +1,194 @@
+import { useEffect, useState } from "react";
+import { useAuth } from "../../hooks/auth/useAuthHook";
+import type { FeatureCard, Game, Team, Tournament } from "../../types/landing/types";
+import { LandingHeader } from "../../components/landing/LandingHeader";
+import { HeroSection } from "../../components/landing/HeroSection";
+import { FeatureCards } from "../../components/landing/FeatureCards";
+import { TournamentsSection } from "../../components/landing/TournamentsSection";
+import { GamesSection } from "../../components/landing/GamesSection";
+import { TeamsSection } from "../../components/landing/TeamsSection";
+import { LandingFooter } from "../../components/landing/LandingFooter";
+import { TournamentModal } from "../../components/landing/TournamentModal";
+import { gamesApi } from "../../api_services/games/GamesAPIService";
+
+export default function LandingPage() {
+
+    // Fetching data from db
+    const [games, setGames] = useState<Game[]>([]);
+
+    useEffect(() => {
+    gamesApi.getAll().then(response => {
+        if (response.success && response.data) {
+        setGames(response.data ?? []);
+        }
+    });
+    }, []);
+
+    const teams: Team[] = [];
+    const tournaments: Tournament[] = [];
+    // End of data fetching section
+
+    // Auth + dashboard setup 
+    const { isAuthenticated, user } = useAuth();
+    const dashboardPath = user?.role === "admin" ? "/admin" : "/dashboard";
+    // End of Auth + dashboard section
+
+    // Filters
+    const [tournamentStatusFilter, setTournamentStatusFilter] = useState<string | null>(null);
+    const [tournamentFormatFilter, setTournamentFormatFilter] = useState<string | null>(null);
+    const [tournamentGameFilter, setTournamentGameFilter] = useState<string | null>(null);
+    const [activeTournament, setActiveTournament] = useState<Tournament | null>(null);
+    const [gameGenreFilter, setGameGenreFilter] = useState<string | null>(null);
+    const [teamTagFilter, setTeamTagFilter] = useState("");
+    const [matchRoundFilter, setMatchRoundFilter] = useState<string | null>(null);
+    const [matchStatusFilter, setMatchStatusFilter] = useState<string | null>(null);
+    const [matchTeamFilter, setMatchTeamFilter] = useState<string | null>(null);
+    // End of filters section
+
+    const tournamentsReady = tournaments.length > 0;
+    const gamesReady = games.length > 0;
+    const teamsReady = teams.length > 0;
+
+    const tournamentStatusOptions = ["Active", "Registration", "Completed"];
+    const tournamentFormatOptions = ["Single Elim", "Double Elim", "Swiss"];
+    const tournamentGameOptions = Array.from(new Set(games.map((game) => game.name))).filter(Boolean);
+    const gameGenreOptions = Array.from(new Set(games.map((game) => game.genre))).filter(Boolean);
+
+    const filteredTournaments = tournaments.filter((tournament) => {
+        if (tournamentStatusFilter && tournament.status.toLowerCase() !== tournamentStatusFilter.toLowerCase()) return false;
+        if (tournamentFormatFilter && !tournament.format.toLowerCase().includes(tournamentFormatFilter.toLowerCase())) return false;
+        if (tournamentGameFilter && tournament.game.toLowerCase() !== tournamentGameFilter.toLowerCase()) return false;
+            return true;
+    });
+
+    const filteredGames = games.filter((game) => {
+        if (gameGenreFilter && game.genre.toLowerCase() !== gameGenreFilter.toLowerCase()) return false;
+            return true;
+    });
+
+    const normalizedTeamFilter = teamTagFilter.trim().toLowerCase();
+    const filteredTeams = teams.filter((team) => {
+        if (!normalizedTeamFilter) return true;
+            return team.tag.toLowerCase().includes(normalizedTeamFilter) || team.name.toLowerCase().includes(normalizedTeamFilter);
+    });
+
+    const tournamentsFilteredReady = filteredTournaments.length > 0;
+    const gamesFilteredReady = filteredGames.length > 0;
+    const teamsFilteredReady = filteredTeams.length > 0;
+    const hasTournamentFilters = Boolean(tournamentStatusFilter || tournamentFormatFilter || tournamentGameFilter);
+    const hasGameFilters = Boolean(gameGenreFilter);
+    const hasTeamFilters = Boolean(teamTagFilter.trim());
+
+    const scrollToSection = (id: string) => {
+        const target = document.getElementById(id);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    const featureCards: FeatureCard[] = [
+        {
+            title: "Tournament directory",
+            description: "Scan formats, prize pools, and status in one place.",
+            actionLabel: "Filter by status",
+            onFilter: () => {
+                setTournamentStatusFilter("Active");
+                setTournamentFormatFilter(null);
+                setTournamentGameFilter(null);
+                scrollToSection("tournaments");
+            },
+        },
+        {
+            title: "Games catalogue",
+            description: "Track the games that power each tournament.",
+            actionLabel: "Filter by genre",
+            onFilter: () => {
+                const nextGenre = gameGenreOptions[0] ?? null;
+                setGameGenreFilter(nextGenre);
+                scrollToSection("games");
+            },
+        },
+        {
+            title: "Team profiles",
+            description: "Review rosters, performance, and match history.",
+            actionLabel: "Filter by tag",
+            onFilter: () => {
+                const nextTag = teams[0]?.tag ?? "";
+                setTeamTagFilter(nextTag);
+                scrollToSection("teams");
+            },
+        },
+        {
+            title: "Live brackets",
+            description: "Follow every round with connected bracket view.",
+            actionLabel: "Filter by round",
+            onFilter: () => {
+                setMatchRoundFilter("Semifinal");
+                setMatchStatusFilter(null);
+                setMatchTeamFilter(null);
+                scrollToSection("bracket");
+            },
+        },
+    ];
+
+    return (
+        <main className="min-h-screen bg-[#0b0f14] text-[#e6e2d8] relative overflow-hidden">
+            <div aria-hidden className="pointer-events-none absolute -top-56 right-[-10%] h-[32rem] w-[32rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.25),rgba(16,185,129,0)_70%)] blur-3xl" />
+            <div aria-hidden className="pointer-events-none absolute top-20 -left-40 h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.18),rgba(234,179,8,0)_70%)] blur-3xl" />
+            <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-72 w-[46rem] -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.18),rgba(99,102,241,0)_70%)] blur-3xl" />
+
+            <div className="relative">
+                <LandingHeader isAuthenticated={isAuthenticated} dashboardPath={dashboardPath} />
+                <HeroSection
+                    tournamentsCount={tournaments.length}
+                    teamsCount={teams.length}
+                    gamesCount={games.length}
+                />
+                <FeatureCards cards={featureCards} />
+                <TournamentsSection
+                    tournamentsReady={tournamentsReady}
+                    tournamentsFilteredReady={tournamentsFilteredReady}
+                    filteredTournaments={filteredTournaments}
+                    tournamentStatusOptions={tournamentStatusOptions}
+                    tournamentFormatOptions={tournamentFormatOptions}
+                    tournamentStatusFilter={tournamentStatusFilter}
+                    tournamentFormatFilter={tournamentFormatFilter}
+                    tournamentGameFilter={tournamentGameFilter}
+                    hasTournamentFilters={hasTournamentFilters}
+                    onTournamentSelect={setActiveTournament}
+                    onStatusFilterToggle={(status) => setTournamentStatusFilter(status === tournamentStatusFilter ? null : status)}
+                    onFormatFilterToggle={(format) => setTournamentFormatFilter(format === tournamentFormatFilter ? null : format)}
+                    onGameFilterToggle={() => setTournamentGameFilter(tournamentGameFilter ? null : (tournamentGameOptions[0] ?? null))}
+                    onClearFilters={() => {
+                        setTournamentStatusFilter(null);
+                        setTournamentFormatFilter(null);
+                        setTournamentGameFilter(null);
+                    }}
+                />
+                <GamesSection
+                    gamesReady={gamesReady}
+                    gamesFilteredReady={gamesFilteredReady}
+                    filteredGames={filteredGames}
+                    gameGenreOptions={gameGenreOptions}
+                    gameGenreFilter={gameGenreFilter}
+                    hasGameFilters={hasGameFilters}
+                    onGenreFilterToggle={(genre) => setGameGenreFilter(genre === gameGenreFilter ? null : genre)}
+                    onClearFilters={() => setGameGenreFilter(null)}
+                />
+                <TeamsSection
+                    teamsReady={teamsReady}
+                    teamsFilteredReady={teamsFilteredReady}
+                    filteredTeams={filteredTeams}
+                    teamTagFilter={teamTagFilter}
+                    hasTeamFilters={hasTeamFilters}
+                    onTeamFilterChange={setTeamTagFilter}
+                    onClearFilters={() => setTeamTagFilter("")}
+                />
+                <LandingFooter isAuthenticated={isAuthenticated} />
+                <TournamentModal
+                    tournament={activeTournament}
+                    isOpen={!!activeTournament}
+                    onClose={() => setActiveTournament(null)}
+                />
+            </div>
+        </main>
+    );
+}
