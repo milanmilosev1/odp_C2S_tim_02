@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { IAuthService } from "../../Domain/services/auth/IAuthService";
-import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
+import { IUserRepository } from "../../Domain/repositories/users/IUserQueries";
 import { AuthUserDto } from "../../Domain/DTOs/auth/AuthUserDto";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { User } from "../../Domain/models/User";

@@ -1,5 +1,5 @@
 import { IUserService } from "../../Domain/services/users/IUserService";
-import { IUserRepository } from "../../Domain/repositories/users/IUserRepository";
+import { IUserRepository } from "../../Domain/repositories/users/IUserQueries";
 import { UserDto } from "../../Domain/DTOs/users/UserDto";
 
 export class UserService implements IUserService {
