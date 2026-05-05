@@ -1,7 +1,7 @@
 import TeamMemberDto from "../../DTOs/teamMember/TeamMemberDto";
 import TeamMember from "../../models/TeamMember";
 
-export default interface ITeamMemberRepository{
+export default interface ITeamMemberQueries{
     findById(id: number[]): Promise<TeamMember>;
     findAll(): Promise<TeamMemberDto[]>;
     findByUserId(userId: number): Promise<TeamMember[]>;

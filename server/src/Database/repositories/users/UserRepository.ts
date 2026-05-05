@@ -1,11 +1,11 @@
 import { RowDataPacket, ResultSetHeader } from "mysql2";
-import { IUserRepository } from "../../../Domain/repositories/users/IUserRepository";
+import { IUserQueries} from "../../../Domain/repositories/users/IUserQueries";
 import { User } from "../../../Domain/models/User";
 import { UserRole } from "../../../Domain/enums/UserRole";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 
-export class UserRepository implements IUserRepository {
+export class UserQueries implements IUserQueries {
   public constructor(
     private readonly db: DbManager,
     private readonly logger: ILoggerService,

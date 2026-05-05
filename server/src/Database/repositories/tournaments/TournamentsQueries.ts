@@ -1,13 +1,12 @@
-import { ResultSetHeader, RowDataPacket } from "mysql2";
-import TournamentDto from "../../../Domain/DTOs/tournament/TournamentDto";
+import {  RowDataPacket } from "mysql2";
 import { TournamentStatus } from "../../../Domain/enums/TournamentStatus";
 import { Tournament } from "../../../Domain/models/Tournament";
-import ITournaments from "../../../Domain/repositories/tournaments/ITournaments";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { TournamentFormat } from "../../../Domain/enums/TournamentFormat";
+import ITournamentsQueries from "../../../Domain/repositories/tournaments/ITournamentsQueries";
 
-export class TournamentRepository implements ITournaments {
+export class TournamentsQueries implements ITournamentsQueries {
     public constructor(
         private readonly db: DbManager,
         private readonly logger: ILoggerService,
@@ -88,81 +87,6 @@ export class TournamentRepository implements ITournaments {
             res.conn.release(); 
         }
     }
-
-    async create(tournament: TournamentDto): Promise<Tournament> {
-        const res = await this.db.getWriteConnection();
-
-        if (!res) return new Tournament();
-        
-        try {
-            const [result] = await res.conn.execute<ResultSetHeader>(
-                `INSERT INTO tournaments (name, gameId, format, maxTeams, minTeamSize, 
-                prizePool, registrationDeadline, startDate, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [tournament.name, tournament.gameId, tournament.format, tournament.maxTeams, 
-                tournament.minTeamSize, tournament.prizePool, tournament.registrationDeadline, 
-                tournament.startDate, tournament.status]
-            );
-
-            if (result.insertId === 0)
-                return new Tournament();
-
-            return new Tournament(result.insertId, tournament.name, tournament.gameId, tournament.format, tournament.maxTeams, tournament.minTeamSize, tournament.prizePool, tournament.registrationDeadline, tournament.startDate, tournament.status);
-        } 
-        catch (err) {
-            this.logger.error("TournamentsRepository", "create failed", err);
-            return new Tournament();
-        } 
-        finally {
-            res.conn.release();
-        }
-    }
-
-    async update(tournament: Tournament): Promise<boolean> {
-        const res = await this.db.getWriteConnection();
-
-        if (!res) return false;
-
-        try {
-            const [result] = await res.conn.execute<ResultSetHeader>(
-               `UPDATE tournaments SET name = ?, gameId = ?, format = ?, maxTeams = ?, minTeamSize = ?, 
-                prizePool = ?, registrationDeadline = ?, startDate = ?, status = ?
-                WHERE id = ?`,
-                [tournament.name, tournament.gameId, tournament.format, tournament.maxTeams, 
-                tournament.minTeamSize, tournament.prizePool, tournament.registrationDeadline, 
-                tournament.startDate, tournament.status, tournament.id]
-            );
-            return result.affectedRows > 0;
-        } 
-        catch (err) {
-            this.logger.error("TournamentsRepository", "update failed", err);
-            return false;
-        } 
-        finally { 
-            res.conn.release(); 
-        }
-    }
-
-    async delete(id: number): Promise<boolean> {
-       const res = await this.db.getWriteConnection();
-
-        if(!res) return false;
-
-        try{
-            const [result] = await res.conn.execute<ResultSetHeader>(
-                `DELETE FROM tournaments WHERE id = ?`
-                [id]
-            );
-            return result.affectedRows > 0;
-        }
-        catch (err){
-            this.logger.error("TournamentsRepository", "Deletion failed", err);
-            return false;
-        }
-        finally{
-            res.conn.release();
-        }
-    }
-
     async findByStatus(status: TournamentStatus): Promise<Tournament[]> {
          const res = await this.db.getReadConnection();
         
