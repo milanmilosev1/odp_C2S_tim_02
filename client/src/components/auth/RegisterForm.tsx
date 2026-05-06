@@ -4,14 +4,20 @@ import type { IAuthAPIService } from "../../api_services/auth/IAuthAPIService";
 
 export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
   const { login } = useAuth();
-  const [form, setForm] = useState({ username: "", email: "", password: "" });
+  const [form, setForm] = useState({ fullName: "", username: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm(f => ({ ...f, [k]: e.target.value }));
+  const fields = [
+    { key: "fullName", label: "Full name", type: "text", placeholder: "Your full name" },
+    { key: "username", label: "Username", type: "text", placeholder: "" },
+    { key: "email", label: "Email", type: "email", placeholder: "" },
+    { key: "password", label: "Password", type: "password", placeholder: "Min 8 chars, 1 uppercase, 1 number" },
+  ] as const;
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setError(""); setLoading(true);
-    const res = await authApi.register(form.username, form.email, form.password, "user");
+    const res = await authApi.register(form.username, form.email, form.password, "user", form.fullName);
     setLoading(false);
     if (!res.success || !res.data) { setError(res.message ?? "Registration failed"); return; }
     login(res.data);
@@ -34,14 +40,15 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
       )}
 
       <form onSubmit={submit} className="flex flex-col gap-4">
-        {(["username", "email", "password"] as const).map((field) => (
-          <div key={field}>
-            <label className="block text-xs text-white/40 mb-2 font-medium capitalize">{field}</label>
+        {fields.map((field) => (
+          <div key={field.key}>
+            <label className="block text-xs text-white/40 mb-2 font-medium">{field.label}</label>
             <input
-              type={field === "password" ? "password" : field === "email" ? "email" : "text"}
-              value={form[field]} onChange={set(field)} required
+              type={field.type}
+              value={form[field.key]} onChange={set(field.key)} required
               className="w-full bg-white/4 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/20 focus:outline-none focus:border-white/30 transition-colors"
-              placeholder={field === "password" ? "Min 8 chars, 1 uppercase, 1 number" : ""} />
+              placeholder={field.placeholder}
+            />
           </div>
         ))}
         <button type="submit" disabled={loading}
