@@ -1,1 +1,18 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
+
+:root {
+	color-scheme: dark;
+	--pg-ink: #e6e2d8;
+	--pg-night: #0b0f14;
+	--pg-ember: #ff8f4a;
+	--pg-mint: #2cd3a2;
+	font-family: "Space Grotesk", "Segoe UI", sans-serif;
+	color: var(--pg-ink);
+	background-color: var(--pg-night);
+}
+
+body {
+	background-color: var(--pg-night);
+	color: var(--pg-ink);
+}
