@@ -4,8 +4,10 @@ export class User {
   constructor(
     public id: number        = 0,
     public username: string  = "",
+    public fullName: string  = "",
     public email: string     = "",
     public role: UserRole    = UserRole.USER,
+    public profilePhoto: string = "",
     public passwordHash: string = "",
     public isActive: number  = 1,
     public createdAt: Date   = new Date()

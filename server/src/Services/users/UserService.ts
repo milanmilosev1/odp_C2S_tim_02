@@ -1,9 +1,13 @@
 import { IUserService } from "../../Domain/services/users/IUserService";
-import { IUserRepository } from "../../Domain/repositories/users/IUserQueries";
+import { IUserQueries } from "../../Domain/repositories/users/IUserQueries";
 import { UserDto } from "../../Domain/DTOs/users/UserDto";
+import { IUserCommands } from "../../Domain/repositories/users/IUserCommands";
 
 export class UserService implements IUserService {
-  public constructor(private readonly userRepo: IUserRepository) {}
+  public constructor(
+    private readonly userRepo: IUserQueries,
+    private readonly userCommands: IUserCommands
+  ) {}
 
   async getAll(): Promise<UserDto[]> {
     const users = await this.userRepo.findAll();
@@ -17,6 +21,6 @@ export class UserService implements IUserService {
   }
 
   async deactivate(id: number): Promise<boolean> {
-    return this.userRepo.deactivate(id);
+    return this.userCommands.deactivate(id);
   }
 }
