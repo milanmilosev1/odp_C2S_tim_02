@@ -4,7 +4,7 @@ import type { Team } from "../../types/landing/types";
 import type ITeamsAPIService from "./ITeamsAPIService";
 import type { ApiResponse } from "../../types/response/ApiResponse";
 
-const BASE = import.meta.env.VITE_API_URL + "/tournaments";
+const BASE = import.meta.env.VITE_API_URL + "/teams";
 
 const authHeader = () => {
     const token = readItem("authToken");

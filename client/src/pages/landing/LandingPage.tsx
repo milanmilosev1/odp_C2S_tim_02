@@ -12,6 +12,7 @@ import { TournamentModal } from "../../components/landing/TournamentModal";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
+import type { ApiResponse } from "../../types/response/ApiResponse";
 
 export default function LandingPage() {
 
@@ -20,30 +21,25 @@ export default function LandingPage() {
     const [teams, setTeams] = useState<Team[]>([]);
     const [tournaments, setTournaments] = useState<Tournament[]>([]);
 
+    const setDataState = <T,>(response: ApiResponse<T>, setState: React.Dispatch<React.SetStateAction<T>>) => {
+        if(response.success && response.data){
+            setState(response.data ?? []);
+        }
+    }
 
     useEffect(() => {
         gamesApi.getAll().then(response => {
-            if (response.success && response.data) {
-                setGames(response.data ?? []);
-            }
+            setDataState(response, setGames)
         });
-    }, []);
 
-    useEffect(() => {
         teamsApi.getAll().then(response => {
-            if(response.success && response.data){
-                setTeams(response.data ?? []);
-            }
+            setDataState(response, setTeams)
         })
-    }, [])
 
-    useEffect(() => {
         tournametsApi.getAll().then(response => {
-            if(response.success && response.data){
-                setTournaments(response.data ?? []);
-            }
+            setDataState(response,setTournaments)
         })
-    }, [])
+    }, []);
     // End of data fetching section
 
     // Auth + dashboard setup 
