@@ -9,14 +9,11 @@ export function HeroSection({ tournamentsCount, teamsCount, gamesCount }: HeroSe
     <section className="max-w-6xl mx-auto px-6 pt-12 pb-16">
       <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 items-center">
         <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-1 text-xs uppercase tracking-[0.28em] text-white/70">
-            Esports tracking platform
-          </div>
           <h1 className="text-4xl md:text-5xl font-semibold tracking-tight leading-tight">
-            Orchestrate tournaments, teams, and match flow in one unified view.
+            Participate in tournaments, have fun with your friends, win great prizes
           </h1>
           <p className="text-base md:text-lg text-white/70 max-w-xl">
-            Pulsegrid brings games, brackets, and tournament operations into a single interface. Explore live schedules, see team profiles, and stay on top of every round.
+            Pulsegrid is an esports tournament platform. It is designed for both amateurs and those who are willing to take their gaming career to the next step.
           </p>
           <div className="flex flex-wrap gap-3">
             <a href="#tournaments" className="inline-flex items-center rounded-full bg-[#f6f2e8] px-5 py-2 text-sm font-semibold text-[#0b0f14] hover:-translate-y-0.5 transition">
@@ -42,7 +39,7 @@ export function HeroSection({ tournamentsCount, teamsCount, gamesCount }: HeroSe
           </div>
         </div>
 
-        <div className="rounded-[32px] border border-white/10 bg-white/5 p-6 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.7)]">
+        {/* <div className="rounded-[32px] border border-white/10 bg-white/5 p-6 shadow-[0_24px_60px_-40px_rgba(0,0,0,0.7)]">
           <div className="flex items-center justify-between mb-5">
             <div>
               <p className="text-xs uppercase tracking-[0.28em] text-white/50">Snapshot</p>
@@ -67,7 +64,7 @@ export function HeroSection({ tournamentsCount, teamsCount, gamesCount }: HeroSe
               <p className="text-xs text-white/50">Waiting for results</p>
             </div>
           </div>
-        </div>
+        </div> */}
       </div>
     </section>
   );

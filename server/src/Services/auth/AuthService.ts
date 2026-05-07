@@ -30,7 +30,7 @@ export class AuthService implements IAuthService {
     const hash = await bcrypt.hash(password, this.saltRounds).catch(() => "");
     if (!hash) return new AuthUserDto();
     const userRole = role === UserRole.ADMIN ? UserRole.ADMIN : UserRole.USER;
-    const created = await this.userCommands.create(new User(0, username, fullName, email, userRole, hash));
+    const created = await this.userCommands.create(new User(0, username, fullName, email, userRole, "", hash));
     if (created.id === 0) return new AuthUserDto();
     return new AuthUserDto(created.id, created.username, created.role, );
   }

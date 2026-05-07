@@ -144,10 +144,13 @@ export default function LandingPage() {
     ];
 
     return (
-        <main className="min-h-screen bg-[#0b0f14] text-[#e6e2d8] relative overflow-hidden">
-            <div aria-hidden className="pointer-events-none absolute -top-56 right-[-10%] h-[32rem] w-[32rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.25),rgba(16,185,129,0)_70%)] blur-3xl" />
-            <div aria-hidden className="pointer-events-none absolute top-20 -left-40 h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.18),rgba(234,179,8,0)_70%)] blur-3xl" />
-            <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 h-72 w-[46rem] -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.18),rgba(99,102,241,0)_70%)] blur-3xl" />
+        <main className="min-h-screen bg-[#080b0f] text-[#e6e2d8] relative overflow-hidden">
+            {/* Colorful vibrant background blobs */}
+            <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
+            <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
+            <div aria-hidden className="pointer-events-none absolute top-1/3 -right-32 h-112 w-md rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2),rgba(16,185,129,0)_70%)] blur-[100px]" />
+            <div aria-hidden className="pointer-events-none absolute top-2/3 -left-32 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.2),rgba(234,179,8,0)_70%)] blur-[100px]" />
+            <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/4 h-144 w-200 -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.25),rgba(139,92,246,0)_70%)] blur-[120px]" />
 
             <div className="relative">
                 <LandingHeader isAuthenticated={isAuthenticated} dashboardPath={dashboardPath} />

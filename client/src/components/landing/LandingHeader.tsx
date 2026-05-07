@@ -7,25 +7,26 @@ type LandingHeaderProps = {
 
 export function LandingHeader({ isAuthenticated, dashboardPath }: LandingHeaderProps) {
   return (
-    <header className="max-w-6xl mx-auto px-6 pt-6 flex items-center gap-6">
+    <header className="max-w-6xl mx-auto px-6 pt-6 flex items-center justify-between">
       <div className="flex items-center gap-3">
         <div className="h-10 w-10 rounded-xl bg-[#f6f2e8] text-[#0b0f14] flex items-center justify-center text-sm font-semibold tracking-tight">
+          {/*TODO: Change this to a logo of the app*/}
           PG
         </div>
         <div>
           <p className="text-sm font-semibold tracking-tight">Pulsegrid</p>
-          <p className="text-[11px] uppercase tracking-[0.28em] text-[#c5bba7]">Tournament control</p>
         </div>
       </div>
 
-      <nav className="hidden md:flex items-center gap-6 text-xs uppercase tracking-[0.28em] text-[#b4aa97]">
-        <a href="#tournaments" className="hover:text-[#f3eee3] transition">Tournaments</a>
-        <a href="#games" className="hover:text-[#f3eee3] transition">Games</a>
-        <a href="#teams" className="hover:text-[#f3eee3] transition">Teams</a>
-        <a href="#bracket" className="hover:text-[#f3eee3] transition">Bracket</a>
-      </nav>
+      <div className="flex items-center gap-8">
+        <nav className="hidden md:flex items-center gap-6 text-xs uppercase tracking-[0.28em] text-[#b4aa97]">
+          <a href="#tournaments" className="hover:text-[#f3eee3] transition">Tournaments</a>
+          <a href="#games" className="hover:text-[#f3eee3] transition">Games</a>
+          <a href="#teams" className="hover:text-[#f3eee3] transition">Teams</a>
+          <a href="#bracket" className="hover:text-[#f3eee3] transition">Bracket</a>
+        </nav>
 
-      <div className="ml-auto">
+        <div>
         {!isAuthenticated ? (
           <Link
             to="/login"
@@ -41,6 +42,7 @@ export function LandingHeader({ isAuthenticated, dashboardPath }: LandingHeaderP
             Go to dashboard
           </Link>
         )}
+        </div>
       </div>
     </header>
   );
