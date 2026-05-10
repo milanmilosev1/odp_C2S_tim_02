@@ -4,10 +4,19 @@ import { ProtectedRoute } from "./components/protected_route/ProtectedRoute";
 import LoginPage    from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import NotFoundPage from "./pages/not_found/NotFoundPage";
+import LandingPage from "./pages/landing/LandingPage";
 
 import UserDashboard from "./pages/user/UserDashboard";
+
+// Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import UsersPage from "./pages/admin/UsersPage";
+import AdminTournamentsPage from "./pages/admin/AdminTournamentsPage";
+import AdminGamesPage from "./pages/admin/AdminGamesPage";
+import AdminTeamsPage from "./pages/admin/AdminTeamsPage";
+import AdminMatchesPage from "./pages/admin/AdminMatchesPage";
+import AdminHealthPage from "./pages/admin/AdminHealthPage";
+import AdminAuditPage from "./pages/admin/AdminAuditPage";
 
 export default function App() {
   return (
@@ -19,10 +28,16 @@ export default function App() {
       <Route path="/dashboard" element={<ProtectedRoute requiredRole="user"><UserDashboard /></ProtectedRoute>} />
 
       {/* Admin routes */}
-      <Route path="/admin"       element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
-      <Route path="/admin/users" element={<ProtectedRoute requiredRole="admin"><UsersPage /></ProtectedRoute>} />
+      <Route path="/admin"             element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
+      <Route path="/admin/tournaments" element={<ProtectedRoute requiredRole="admin"><AdminTournamentsPage /></ProtectedRoute>} />
+      <Route path="/admin/games"       element={<ProtectedRoute requiredRole="admin"><AdminGamesPage /></ProtectedRoute>} />
+      <Route path="/admin/teams"       element={<ProtectedRoute requiredRole="admin"><AdminTeamsPage /></ProtectedRoute>} />
+      <Route path="/admin/matches"     element={<ProtectedRoute requiredRole="admin"><AdminMatchesPage /></ProtectedRoute>} />
+      <Route path="/admin/users"       element={<ProtectedRoute requiredRole="admin"><UsersPage /></ProtectedRoute>} />
+      <Route path="/admin/health"      element={<ProtectedRoute requiredRole="admin"><AdminHealthPage /></ProtectedRoute>} />
+      <Route path="/admin/audit"       element={<ProtectedRoute requiredRole="admin"><AdminAuditPage /></ProtectedRoute>} />
 
-      <Route path="/"    element={<Navigate to="/login" replace />} />
+      <Route path="/"    element={<LandingPage />} />
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*"    element={<Navigate to="/404" replace />} />
     </Routes>

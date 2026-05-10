@@ -5,7 +5,6 @@ import cors from "cors";
 import { ConsoleLoggerService } from "./Services/logger/ConsoleLoggerService";
 import { DbManager } from "./Database/connection/DbConnectionPool";
 
-import { UserRepository }   from "./Database/repositories/users/UserRepository";
 
 import { AuthService }   from "./Services/auth/AuthService";
 import { UserService }   from "./Services/users/UserService";
@@ -17,19 +16,22 @@ import GameQueries from "./Database/repositories/games/GameQueries";
 import GameServices from "./Services/games/GameServices";
 import AuditLogCommands from "./Database/repositories/auditLogs/AuditLogCommands";
 import GameController from "./WebAPI/controllers/GameController";
+import { UserQueries } from "./Database/repositories/users/UserRepository";
+import { UserCommands } from "./Database/repositories/users/UserCommands";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
 
 // Repositories
-const userRepo   = new UserRepository(db, logger);
+const userQueries   = new UserQueries(db, logger);
+const userCommands   = new UserCommands(db, logger);
 const gameCommands = new GameCommands(db, logger);
 const gameQueries  = new GameQueries(db, logger);
 const auditLogCommands = new AuditLogCommands(db, logger);
 
 // Services
-const authService   = new AuthService(userRepo);
-const userService   = new UserService(userRepo);
+const authService   = new AuthService(userQueries, userCommands);
+const userService   = new UserService(userQueries, userCommands);
 const gameService   = new GameServices(gameCommands, gameQueries, auditLogCommands);
 
 // Express

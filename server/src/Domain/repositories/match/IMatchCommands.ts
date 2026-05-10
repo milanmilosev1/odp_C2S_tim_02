@@ -2,12 +2,13 @@ import MatchDto from "../../DTOs/match/MatchDto";
 import { MatchStatus } from "../../enums/MatchStatus";
 import Match from "../../models/Match";
 
-export default interface IMatchCommands{
-    create(dto: MatchDto): Promise<Match>;
-    update(match: Match): Promise<boolean>;
-    delete(id: number): Promise<boolean>;
-    schedule(id: number, scheduledAt: Date): Promise<boolean>;
-    start(id: number): Promise<boolean>;
-    complete(id: number, winnerId: number, score: string, playedAt?: Date): Promise<boolean>;
+export default interface IMatchCommands {
+    updateResult(matchId: number, result: { homeScore: number; awayScore: number }): Promise<boolean>;
+
+    addPlayer(matchId: number, userId: number): Promise<boolean>;
+
+    updatePlayerPerformance(matchId: number, userId: number, notes: string): Promise<boolean>;
+
+    removePlayer(matchId: number, userId: number): Promise<boolean>;
 }
 

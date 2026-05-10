@@ -15,11 +15,11 @@ export class UserCommands implements IUserCommands {
         if (!res) return new User();
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                `INSERT INTO users (username, email, role, passwordHash) VALUES (?, ?, ?, ?)`,
-                [user.username, user.email, user.role, user.passwordHash]
+                `INSERT INTO users (username, fullName, email, role, profilePhoto, passwordHash) VALUES (?, ?, ?, ?, ?, ?)`,
+                [user.username, user.fullName, user.email, user.role, "", user.passwordHash]
             );
             if (result.insertId === 0) return new User();
-                return new User(result.insertId, user.username, user.email, user.role, user.passwordHash);
+                return new User(result.insertId, user.username, user.fullName, user.email, user.role, "", user.passwordHash);
         } 
         catch (err) {
             this.logger.error("UserRepository", "create failed", err);

@@ -1,16 +1,24 @@
 import { type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from "../../hooks/auth/useAuthHook";
 
 // TODO: Update nav items to match your routes and roles
 const userNav = [
-  { to: "/dashboard", label: "Dashboard", icon: "⬡" },
-  // add more user routes here
+  { to: "/dashboard", label: "Dashboard" },
+  { to: "/tournaments", label: "Tournaments" },
+  { to: "/games", label: "Games"},
+  { to: "/teams", label: "Teams"},
+  { to: "/matches", label: "Your matches"}
 ];
 const adminNav = [
-  { to: "/admin",       label: "Dashboard", icon: "⬡" },
-  { to: "/admin/users", label: "Users",     icon: "◎" },
-  // add more admin routes here
+  { to: "/admin",             label: "Dashboard",    },
+  { to: "/admin/tournaments", label: "Tournaments",  },
+  { to: "/admin/games",       label: "Games"        },
+  { to: "/admin/teams",       label: "Teams"   },
+  { to: "/admin/matches",     label: "Matches" },
+  { to: "/admin/users",       label: "Users"   },
+  { to: "/admin/health",      label: "DB Health" },
+  { to: "/admin/audit",       label: "Audit Log" },
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -27,8 +35,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="text-white/50 text-xs">◈</span>
           </div>
           <div>
-            {/* TODO: Replace with your app name */}
-            <p className="text-sm font-semibold text-white tracking-tight">AppName</p>
+            <p className="text-sm font-semibold text-white tracking-tight">PulseGrid</p>
             <p className="text-[10px] text-white/25 uppercase tracking-widest">{user?.role}</p>
           </div>
         </div>
@@ -45,7 +52,6 @@ export function Layout({ children }: { children: ReactNode }) {
                 }`
               }
             >
-              <span className="text-base leading-none">{item.icon}</span>
               {item.label}
             </NavLink>
           ))}
@@ -53,14 +59,15 @@ export function Layout({ children }: { children: ReactNode }) {
 
         {/* User */}
         <div className="border-t border-white/5 px-4 py-4">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-7 h-7 rounded-full bg-white/6 border border-white/10 flex items-center justify-center">
-              <span className="text-xs text-white/40 font-medium">{user?.username?.[0]?.toUpperCase()}</span>
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-white/70 truncate">{user?.username}</p>
-            </div>
-          </div>
+          <div className="flex items-center gap-3 mb-3 w-9/12 h-9/12 ">
+              <div onClick={() => {navigate("/profile")}} className="cursor-pointer w-9 h-9 rounded-full bg-white/6 border border-white/10 flex items-center justify-center hover:bg-white/50 transition-colors">
+                {/* TODO: Change to profile photo */}
+                <span className="text-xs text-white/80 font-medium ">{user?.username?.[0]?.toUpperCase()}</span>
+              </div>
+              <div onClick={() => {navigate("/profile")}} className="min-w-0 ">
+                <p className="hover:text-white/50 transition-colors cursor-pointer">{user?.username}</p>
+              </div>
+            </div>  
           <button onClick={() => { logout(); navigate("/login"); }}
             className="text-xs text-white/20 hover:text-white/50 transition-colors w-full text-left">
             Sign out →
