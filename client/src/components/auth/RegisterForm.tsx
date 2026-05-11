@@ -15,9 +15,10 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
     e.preventDefault(); 
     setError(""); 
     setLoading(true);
-    // Prosleđujemo "user" kao role, baš kao u tvom originalnom kodu
-    const res = await authApi.register(form.username, form.email, form.password, "user");
+
+    const res = await authApi.register(form.username, form.email, form.password, "user", form.fullName);
     setLoading(false);
+
     if (!res.success || !res.data) { 
       setError(res.message ?? "Registration failed"); 
       return; 
@@ -46,7 +47,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
       )}
 
       <form onSubmit={submit} className="space-y-5 relative z-10">
-        {(["username", "email", "password"] as const).map((field) => (
+        {(["fullName", "username", "email", "password"] as const).map((field) => (
           <div key={field}>
             <label className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-4 mb-2 capitalize">
               {field}
@@ -60,7 +61,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
                 ${field === 'username' ? 'focus:border-cyan-500 focus:ring-cyan-500/10' : 
                   field === 'email' ? 'focus:border-white/40 focus:ring-white/5' : 
                   'focus:border-fuchsia-500 focus:ring-fuchsia-500/10'}`}
-              placeholder={field === "password" ? "••••••••" : `Enter your ${field}`} 
+              placeholder={field === "password" ? "••••••••" : `Enter your ${field.toLowerCase()}`} 
             />
           </div>
         ))}
