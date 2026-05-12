@@ -7,7 +7,6 @@ import { DbManager } from "./Database/connection/DbConnectionPool";
 
 
 import { AuthService }   from "./Services/auth/AuthService";
-import { UserService }   from "./Services/users/UserService";
 
 import { AuthController }   from "./WebAPI/controllers/AuthController";
 import { UserController }   from "./WebAPI/controllers/UserController";
@@ -18,6 +17,14 @@ import AuditLogCommands from "./Database/repositories/auditLogs/AuditLogCommands
 import GameController from "./WebAPI/controllers/GameController";
 import { UserQueries } from "./Database/repositories/users/UserRepository";
 import { UserCommands } from "./Database/repositories/users/UserCommands";
+import MatchQueries from "./Database/repositories/matches/MatchQueries";
+import MatchCommands from "./Database/repositories/matches/MatchCommands";
+import MatchPlayerQueries from "./Database/repositories/matchPlayers/MatchPlayerQueries";
+import MatchPlayerCommands from "./Database/repositories/matchPlayers/MatchPlayerCommands";
+import MatchService from "./Services/matches/MatchService";
+import MatchPlayerService from "./Services/matchPlayers/MatchPlayerService";
+import MatchController from "./WebAPI/controllers/MatchController";
+import UserService from "./Services/users/UserService";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -29,10 +36,18 @@ const gameCommands = new GameCommands(db, logger);
 const gameQueries  = new GameQueries(db, logger);
 const auditLogCommands = new AuditLogCommands(db, logger);
 
+const matchQueries = new MatchQueries(db, logger);
+const matchCommands = new MatchCommands(db, logger);
+
+const matchPlayerQueries = new MatchPlayerQueries(db, logger);
+const matchPlayerCommands = new MatchPlayerCommands(db, logger);
+
 // Services
 const authService   = new AuthService(userQueries, userCommands);
-const userService   = new UserService(userQueries, userCommands);
+const userService   = new UserService(userQueries, userCommands, logger);
 const gameService   = new GameServices(gameCommands, gameQueries, auditLogCommands);
+const matchService = new MatchService(matchQueries, matchCommands, logger);
+const matchPlayerService = new MatchPlayerService(matchPlayerCommands, matchPlayerQueries, logger);
 
 // Express
 const app = express();
@@ -42,5 +57,6 @@ app.use(express.json());
 app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1/games", new GameController(gameService).getRouter());
+app.use("/api/v1/matches", new MatchController(matchService, matchPlayerService).getRouter());
 
 export default app;

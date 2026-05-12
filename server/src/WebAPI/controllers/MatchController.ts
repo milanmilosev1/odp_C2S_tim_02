@@ -1,24 +1,45 @@
 import { Request, Response, Router } from "express";
-import { IMatchService } from "../../Domain/services/matches/IMatchService";
+import IMatchService from "../../Domain/services/matches/IMatchService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import IMatchPlayerService from "../../Domain/services/matchPlayers/IMatchPlayerService";
+import CreateMatchPlayerDto from "../../Domain/DTOs/matchPlayer/CreateMatchPlayerDto";
+import UpdateMatchPlayerDto from "../../Domain/DTOs/matchPlayer/UpdateMatchPlayerDto";
+import { UserRole } from "../../Domain/enums/UserRole";
+import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 
 export default class MatchController {
     private readonly router = Router();
 
-    public constructor(private readonly matchService: IMatchService) {
-        this.router.get("/", this.getAll.bind(this));
+    public constructor(
+        private readonly matchService: IMatchService,
+        private readonly matchPlayerService: IMatchPlayerService
+    ) {
+        this.router.get("/tournament/:tournamentId", this.getByTournamentId.bind(this));
         this.router.get("/:id", this.getById.bind(this));
-        this.router.put("/:matchId/result", authenticate, this.updateResult.bind(this));
-        this.router.post("/:matchId/player/:userId", authenticate, this.addPlayer.bind(this));
-        this.router.put("/:matchId/player/:userId", authenticate, this.updatePlayerPerformance.bind(this));
-        this.router.delete("/:matchId/player/:userId", authenticate, this.removePlayer.bind(this));
+        this.router.patch("/:matchId/result", authenticate, authorize(UserRole.ADMIN), this.updateResult.bind(this));
+        this.router.post("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.addPlayer.bind(this));
+        this.router.put("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.updatePlayerPerformance.bind(this));
+        this.router.delete("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.removePlayer.bind(this));
     }
 
-   private async getAll(req: Request, res: Response): Promise<void> {
-        try {
-            const matches = await this.matchService.getAll();
-            res.status(200).json({ success: true, data: matches });
-        } catch (error) {
+    private async getByTournamentId(req: Request, res: Response) : Promise<void>{
+        try{
+            const id = parseInt(<string>req.params.tournamentId, 10);
+            if(isNaN(id)){
+                res.status(400).json({
+                    success: false,
+                    message: "Invalid id"
+                });
+                return;
+            }
+
+            let matches = await this.matchService.getMatchesByTournamentId(id);
+            res.status(200).json({
+                success: true,
+                data: matches
+            })
+        }
+        catch(error){
             res.status(500).json({ success: false, message: "Internal server error" });
         }
     }
@@ -57,13 +78,17 @@ export default class MatchController {
         try {
             const matchId = parseInt(<string>req.params.matchId, 10);
             const userId = parseInt(<string>req.params.userId, 10);
+            const teamId = parseInt(<string>req.params.teamId, 10);
+            const { performanceNotes }= req.body;
 
-            if (isNaN(matchId) || isNaN(userId)) {
+            if (isNaN(matchId) || isNaN(userId) || isNaN(teamId)) {
                 res.status(400).json({ success: false, message: "Invalid ids" });
                 return;
             }
 
-            const success = await this.matchService.addPlayer(matchId, userId);
+            const player = new CreateMatchPlayerDto(matchId, userId, teamId, performanceNotes as string | null)
+
+            const success = await this.matchPlayerService.addMatchPlayer(player);
             if (!success) { res.status(400).json({ success: false, message: "Failed to add player" }); return; }
 
             res.status(200).json({ success: true, message: "Player added successfully" });
@@ -83,7 +108,9 @@ export default class MatchController {
                 return;
             }
 
-            const success = await this.matchService.updatePlayerPerformance(matchId, userId, notes);
+            let player = new UpdateMatchPlayerDto(matchId, userId, notes)
+
+            const success = await this.matchPlayerService.updatePerfomanceNotes(player);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update player performance" }); return; }
 
             res.status(200).json({ success: true, message: "Player performance updated" });
@@ -102,7 +129,7 @@ export default class MatchController {
                 return;
             }
 
-            const success = await this.matchService.removePlayer(matchId, userId);
+            const success = await this.matchPlayerService.removePlayerFromMatch(matchId, userId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to remove player" }); return; }
 
             res.status(200).json({ success: true, message: "Player removed successfully" });
