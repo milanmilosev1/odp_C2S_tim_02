@@ -58,7 +58,7 @@ $M -e "CREATE DATABASE ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_
 $M ${DB_NAME} << 'SQL'
 CREATE TABLE users (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    username VARCHAR(30) NOT NULL,
+    gamerTag VARCHAR(30) NOT NULL,
     fullName VARCHAR(50) NOT NULL,
     email VARCHAR(255) NOT NULL,
     role ENUM('user','admin') NOT NULL DEFAULT 'user',
@@ -68,14 +68,14 @@ CREATE TABLE users (
     createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (id),
-    UNIQUE KEY uq_users_username (username),
+    UNIQUE KEY uq_users_gamertag (gamerTag),
     UNIQUE KEY uq_users_email (email),
     
     KEY idx_users_role (role),
     KEY idx_users_active (isActive),
 
-    CONSTRAINT chk_username CHECK (
-        LENGTH(username) BETWEEN 3 AND 30
+    CONSTRAINT chk_gamertag CHECK (
+        LENGTH(gamerTag) BETWEEN 3 AND 30
     )
 );
 
