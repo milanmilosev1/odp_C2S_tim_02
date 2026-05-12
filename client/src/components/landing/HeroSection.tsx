@@ -13,7 +13,7 @@ export function HeroSection({ tournamentsCount, teamsCount, gamesCount }: HeroSe
             Participate in tournaments, have fun with your friends, win great prizes
           </h1>
           <p className="text-base md:text-lg text-white/70 max-w-xl">
-            Pulsegrid is an esports tournament platform. It is designed for both amateurs and those who are willing to take their gaming career to the next step.
+            Pulsegrid is an esports tournament platform. It is designed for both amateurs and those who are willing to take their gaming career to the next level.
           </p>
           <div className="flex flex-wrap gap-3">
             <a href="#tournaments" className="inline-flex items-center rounded-full bg-[#f6f2e8] px-5 py-2 text-sm font-semibold text-[#0b0f14] hover:-translate-y-0.5 transition">

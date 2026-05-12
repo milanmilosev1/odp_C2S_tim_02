@@ -5,6 +5,9 @@ import LoginPage    from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import NotFoundPage from "./pages/not_found/NotFoundPage";
 import LandingPage from "./pages/landing/LandingPage";
+import TournamentsPage from "./pages/landing/TournamentsPage";
+import GamesPage from "./pages/landing/GamesPage";
+import TeamsPage from "./pages/landing/TeamsPage";
 
 import UserDashboard from "./pages/user/UserDashboard";
 
@@ -38,6 +41,9 @@ export default function App() {
       <Route path="/admin/audit"       element={<ProtectedRoute requiredRole="admin"><AdminAuditPage /></ProtectedRoute>} />
 
       <Route path="/"    element={<LandingPage />} />
+      <Route path="/tournaments" element={<TournamentsPage />} />
+      <Route path="/games"     element={<GamesPage />} />
+      <Route path="/teams"     element={<TeamsPage />} />
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*"    element={<Navigate to="/404" replace />} />
     </Routes>

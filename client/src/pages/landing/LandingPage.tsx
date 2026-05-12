@@ -100,8 +100,8 @@ export default function LandingPage() {
 
     const featureCards: FeatureCard[] = [
         {
-            title: "Tournament directory",
-            description: "Scan formats, prize pools, and status in one place.",
+            title: "Tournaments",
+            description: "View formats, prize pools, and status in one place.",
             actionLabel: "Filter by status",
             onFilter: () => {
                 setTournamentStatusFilter("Active");
