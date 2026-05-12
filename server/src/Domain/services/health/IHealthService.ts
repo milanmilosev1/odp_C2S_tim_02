@@ -1,7 +1,22 @@
-export interface IHealthService {
-    healthCheck(): Promise<boolean>;
+import { DbNode } from "../../models/DbNode";
 
-    checkDatabase(): Promise<boolean>;
+export interface HealthStatus {
+    status: "OK" | "ERROR";
+    timestamp: Date;
+    message: string;
+}
 
-    checkApis(): Promise<boolean>;
+export interface ApiHealthStatus {
+    status: "OK" | "ERROR";
+    timestamp: Date;
+    latencyMs: number;
+    message: string;
+}
+
+export default interface IHealthService {
+    checkHealth(): Promise<HealthStatus>;
+
+    checkDatabase(): Promise<DbNode[]>;
+
+    checkApis(): Promise<ApiHealthStatus>;
 }
