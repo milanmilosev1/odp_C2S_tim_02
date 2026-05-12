@@ -11,6 +11,9 @@ export default class UserService implements IUserService {
         private readonly userCommands: IUserCommands,
         private readonly logger: ILoggerService
     ) {}
+    deactivate(id: number): Promise<boolean> {
+        throw new Error("Method not implemented.");
+    }
 
     async getAll(): Promise<User[]> {
         const users = await this.userQueries.findAll();
