@@ -14,13 +14,13 @@ export class AuthController {
   }
 
   private async login(req: Request, res: Response): Promise<void> {
-    const { username, password } = req.body as { username?: string; password?: string };
-    const v: ValidationResult = validateLogin(username ?? "", password ?? "");
+    const { gamerTag, password } = req.body as { gamerTag?: string; password?: string };
+    const v: ValidationResult = validateLogin(gamerTag ?? "", password ?? "");
     if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
-    const result = await this.authService.login(username!, password!);
-    if (result.id === 0) { res.status(401).json({ success: false, message: "Invalid username or password" }); return; }
+    const result = await this.authService.login(gamerTag!, password!);
+    if (result.id === 0) { res.status(401).json({ success: false, message: "Invalid gamerTag or password" }); return; }
     const token = jwt.sign(
-      { id: result.id, username: result.username, role: result.role },
+      { id: result.id, gamerTag: result.gamerTag, role: result.role },
       process.env.JWT_SECRET ?? "",
       { expiresIn: "24h" }
     );
@@ -28,13 +28,13 @@ export class AuthController {
   }
 
   private async register(req: Request, res: Response): Promise<void> {
-    const { username, email, password, role, fullName } = req.body as { username?: string; email?: string; password?: string; role?: string; fullName?: string; };
-    const v: ValidationResult = validateRegister(username ?? "", email ?? "", password ?? "");
+    const { gamerTag, email, password, role, fullName } = req.body as { gamerTag?: string; email?: string; password?: string; role?: string; fullName?: string; };
+    const v: ValidationResult = validateRegister(gamerTag ?? "", email ?? "", password ?? "");
     if (!v.valid) { res.status(400).json({ success: false, message: v.message }); return; }
-    const result = await this.authService.register(username!, email!, role ?? "user", password!, fullName!);
-    if (result.id === 0) { res.status(409).json({ success: false, message: "Username or email already taken" }); return; }
+    const result = await this.authService.register(gamerTag!, email!, role ?? "user", password!, fullName!);
+    if (result.id === 0) { res.status(409).json({ success: false, message: "gamerTag or email already taken" }); return; }
     const token = jwt.sign(
-      { id: result.id, username: result.username, role: result.role },
+      { id: result.id, gamerTag: result.gamerTag, role: result.role },
       process.env.JWT_SECRET ?? "",
       { expiresIn: "24h" }
     );

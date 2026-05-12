@@ -52,7 +52,7 @@ export default function UserDashboard() {
 
   return (
     <div>
-      <PageHeader eyebrow="Player" title={`Welcome, ${user?.username ?? "Player"}`} />
+      <PageHeader eyebrow="Player" title={`Welcome, ${user?.gamerTag ?? "Player"}`} />
 
       <div className="grid md:grid-cols-4 gap-4 mb-8">
         <StatCard label="My Teams" value={teams.length} sub="captain or member" />

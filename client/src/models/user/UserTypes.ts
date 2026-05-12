@@ -1,6 +1,6 @@
 export type UserDto = {
   id: number;
-  username: string;
+  gamerTag: string;
   email: string;
   role: string;
   isActive: number;

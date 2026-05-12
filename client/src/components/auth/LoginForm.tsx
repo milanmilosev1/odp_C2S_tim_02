@@ -4,7 +4,7 @@ import type { IAuthAPIService } from "../../api_services/auth/IAuthAPIService";
 
 export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
   const { login } = useAuth();
-  const [username, setUsername] = useState("");
+  const [gamerTag, setgamerTag] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -13,7 +13,7 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    const res = await authApi.login(username, password);
+    const res = await authApi.login(gamerTag, password);
     setLoading(false);
     if (!res.success || !res.data) {
       setError(res.message ?? "Invalid credentials");
@@ -43,14 +43,14 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
 
       <form onSubmit={submit} className="space-y-6 relative z-10">
         <div>
-          <label className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-4 mb-2">Username</label>
+          <label className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-4 mb-2">gamerTag</label>
           <input 
             type="text" 
-            value={username} 
-            onChange={e => setUsername(e.target.value)} 
+            value={gamerTag} 
+            onChange={e => setgamerTag(e.target.value)} 
             required
             className="w-full bg-white/5 border-2 border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 transition-all duration-300"
-            placeholder="Enter username" 
+            placeholder="Enter gamerTag" 
           />
         </div>
         

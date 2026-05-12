@@ -15,11 +15,11 @@ export class UserCommands implements IUserCommands {
         if (!res) return new User();
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                `INSERT INTO users (username, fullName, email, role, profilePhoto, passwordHash) VALUES (?, ?, ?, ?, ?, ?)`,
-                [user.username, user.fullName, user.email, user.role, "", user.passwordHash]
+                `INSERT INTO users (gamerTag, fullName, email, role, profilePhoto, passwordHash) VALUES (?, ?, ?, ?, ?, ?)`,
+                [user.gamerTag, user.fullName, user.email, user.role, "", user.passwordHash]
             );
             if (result.insertId === 0) return new User();
-                return new User(result.insertId, user.username, user.fullName, user.email, user.role, "", user.passwordHash);
+                return new User(result.insertId, user.gamerTag, user.fullName, user.email, user.role, "", user.passwordHash);
         } 
         catch (err) {
             this.logger.error("UserRepository", "create failed", err);
@@ -32,8 +32,8 @@ export class UserCommands implements IUserCommands {
         if (!res) return false;
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-            `UPDATE users SET username = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
-            [user.username, user.email, user.role, user.isActive, user.id]
+            `UPDATE users SET gamerTag = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
+            [user.gamerTag, user.email, user.role, user.isActive, user.id]
         );
         return result.affectedRows > 0;
         } 

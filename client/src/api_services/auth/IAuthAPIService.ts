@@ -1,6 +1,6 @@
 import type { AuthResponse } from "../../types/auth/AuthResponse";
 
 export interface IAuthAPIService {
-  login(username: string, password: string): Promise<AuthResponse>;
-  register(username: string, email: string, password: string, role: string, fullName?: string): Promise<AuthResponse>;
+  login(gamerTag: string, password: string): Promise<AuthResponse>;
+  register(gamerTag: string, email: string, password: string, role: string, fullName?: string): Promise<AuthResponse>;
 }

@@ -9,12 +9,12 @@ const err = (e: unknown, fallback: string): AuthResponse => ({
 });
 
 export const authApi: IAuthAPIService = {
-  async login(username, password) {
-    return axios.post<AuthResponse>(`${BASE}/login`, { username, password })
+  async login(gamerTag, password) {
+    return axios.post<AuthResponse>(`${BASE}/login`, { gamerTag, password })
       .then(r => r.data).catch(e => err(e, "Login failed"));
   },
-  async register(username, email, password, role, fullName) {
-    return axios.post<AuthResponse>(`${BASE}/register`, { username, email, password, role, fullName })
+  async register(gamerTag, email, password, role, fullName) {
+    return axios.post<AuthResponse>(`${BASE}/register`, { gamerTag, email, password, role, fullName })
       .then(r => r.data).catch(e => err(e, "Registration failed"));
   },
 };

@@ -48,7 +48,7 @@ export default class UserService implements IUserService {
 
         const userForUpdate = new User(
             existingUser.id,
-            existingUser.username,
+            existingUser.gamerTag,
             existingUser.fullName,
             existingUser.email,
             role,
@@ -83,7 +83,7 @@ export default class UserService implements IUserService {
     private removeSensitiveData(user: User): User {
         return new User(
             user.id,
-            user.username,
+            user.gamerTag,
             user.fullName,
             user.email,
             user.role,
