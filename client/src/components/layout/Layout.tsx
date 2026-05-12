@@ -62,10 +62,10 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-3 mb-3 w-9/12 h-9/12 ">
               <div onClick={() => {navigate("/profile")}} className="cursor-pointer w-9 h-9 rounded-full bg-white/6 border border-white/10 flex items-center justify-center hover:bg-white/50 transition-colors">
                 {/* TODO: Change to profile photo */}
-                <span className="text-xs text-white/80 font-medium ">{user?.username?.[0]?.toUpperCase()}</span>
+                <span className="text-xs text-white/80 font-medium ">{user?.gamerTag?.[0]?.toUpperCase()}</span>
               </div>
               <div onClick={() => {navigate("/profile")}} className="min-w-0 ">
-                <p className="hover:text-white/50 transition-colors cursor-pointer">{user?.username}</p>
+                <p className="hover:text-white/50 transition-colors cursor-pointer">{user?.gamerTag}</p>
               </div>
             </div>  
           <button onClick={() => { logout(); navigate("/login"); }}

@@ -13,7 +13,7 @@ export class UserQueries implements IUserQueries {
 
   private map(r: RowDataPacket): User {
     return new User(r.id, 
-                    r.username, 
+                    r.gamerTag, 
                     r.fullName,
                     r.email, 
                     r.role as UserRole, 
@@ -28,11 +28,11 @@ export class UserQueries implements IUserQueries {
     if (!res) return new User();
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `INSERT INTO users (username, fullName, email, role, profilePhoto, passwordHash) VALUES (?, ?, ?, ?, ?, ?)`,
-        [user.username, user.fullName, user.email, user.role, "", user.passwordHash]
+        `INSERT INTO users (gamerTag, fullName, email, role, profilePhoto, passwordHash) VALUES (?, ?, ?, ?, ?, ?)`,
+        [user.gamerTag, user.fullName, user.email, user.role, "", user.passwordHash]
       );
       if (result.insertId === 0) return new User();
-      return new User(result.insertId, user.username, user.fullName, user.email, user.role, user.passwordHash);
+      return new User(result.insertId, user.gamerTag, user.fullName, user.email, user.role, user.passwordHash);
     } catch (err) {
       this.logger.error("UserRepository", "create failed", err);
       return new User();
@@ -51,14 +51,14 @@ export class UserQueries implements IUserQueries {
     } finally { res.conn.release(); }
   }
 
-  async findByUsername(username: string): Promise<User> {
+  async findBygamerTag(gamerTag: string): Promise<User> {
     const res = await this.db.getReadConnection();
     if (!res) return new User();
     try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE username = ?`, [username]);
+      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE gamerTag = ?`, [gamerTag]);
       return rows.length > 0 ? this.map(rows[0]) : new User();
     } catch (err) {
-      this.logger.error("UserRepository", "findByUsername failed", err);
+      this.logger.error("UserRepository", "findBygamerTag failed", err);
       return new User();
     } finally { res.conn.release(); }
   }
@@ -92,8 +92,8 @@ export class UserQueries implements IUserQueries {
     if (!res) return false;
     try {
       const [result] = await res.conn.execute<ResultSetHeader>(
-        `UPDATE users SET username = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
-        [user.username, user.email, user.role, user.isActive, user.id]
+        `UPDATE users SET gamerTag = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
+        [user.gamerTag, user.email, user.role, user.isActive, user.id]
       );
       return result.affectedRows > 0;
     } catch (err) {
