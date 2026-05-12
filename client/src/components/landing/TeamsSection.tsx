@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import type { Team } from "../../types/landing/types";
 
 type TeamsSectionProps = {
@@ -19,6 +20,8 @@ export function TeamsSection({
   onTeamFilterChange,
   onClearFilters,
 }: TeamsSectionProps) {
+  const navigate = useNavigate();
+
   return (
     <section id="teams" className="max-w-6xl mx-auto px-6 pb-16">
       <div className="flex items-end justify-between flex-wrap gap-4 mb-4">
@@ -48,7 +51,7 @@ export function TeamsSection({
       <div className="grid md:grid-cols-3 gap-4">
         {teamsReady ? (
           teamsFilteredReady ? (
-            filteredTeams.map((team) => (
+            filteredTeams.slice(0, 3).map((team) => (
               <div key={team.id} className="rounded-3xl border border-white/10 bg-white/5 p-5">
                 <div className="flex items-center justify-between mb-4">
                   <div>
@@ -76,6 +79,15 @@ export function TeamsSection({
             </div>
           ))
         )}
+      </div>
+      <div className="mt-8 flex justify-center">
+        <button
+          type="button"
+          onClick={() => navigate("/teams")}
+          className="px-6 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium transition"
+        >
+          Show All Teams
+        </button>
       </div>
     </section>
   );

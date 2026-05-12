@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 type LandingHeaderProps = {
   isAuthenticated: boolean;
@@ -6,6 +6,7 @@ type LandingHeaderProps = {
 };
 
 export function LandingHeader({ isAuthenticated, dashboardPath }: LandingHeaderProps) {
+  const navigate = useNavigate();
   return (
     <header className="max-w-6xl mx-auto px-6 pt-6 flex items-center justify-between">
       <div className="flex items-center gap-3">
@@ -14,16 +15,21 @@ export function LandingHeader({ isAuthenticated, dashboardPath }: LandingHeaderP
           PG
         </div>
         <div>
-          <p className="text-sm font-semibold tracking-tight">Pulsegrid</p>
+          <p className="text-xl font-semibold tracking-tight">Pulsegrid</p>
         </div>
       </div>
 
       <div className="flex items-center gap-8">
-        <nav className="hidden md:flex items-center gap-6 text-xs uppercase tracking-[0.28em] text-[#b4aa97]">
-          <a href="#tournaments" className="hover:text-[#f3eee3] transition">Tournaments</a>
-          <a href="#games" className="hover:text-[#f3eee3] transition">Games</a>
-          <a href="#teams" className="hover:text-[#f3eee3] transition">Teams</a>
-          <a href="#bracket" className="hover:text-[#f3eee3] transition">Bracket</a>
+        <nav className="hidden md:flex items-center gap-6 text-s uppercase tracking-[0.28em] text-[#b4aa97]">
+          <button onClick={() => navigate("/tournaments")} className="hover:text-[#f3eee3] transition cursor-pointer">
+            TOURNAMENTS
+          </button>
+          <button onClick={() => navigate("/games")} className="hover:text-[#f3eee3] transition cursor-pointer">
+            GAMES
+          </button>
+          <button onClick={() => navigate("/teams")} className="hover:text-[#f3eee3] transition cursor-pointer">
+            TEAMS
+          </button>
         </nav>
 
         <div>
