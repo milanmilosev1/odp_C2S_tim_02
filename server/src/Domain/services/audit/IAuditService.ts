@@ -1,6 +1,13 @@
 import AuditLog from "../../models/AuditLog";
 
-export interface IAuditService {
+export interface AuditLogPage {
+    logs: AuditLog[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+}
 
-    getLogs(): Promise<AuditLog[]>;
+export default interface IAuditLogService {
+    getAll(page?: number, pageSize?: number): Promise<AuditLogPage>;
 }
