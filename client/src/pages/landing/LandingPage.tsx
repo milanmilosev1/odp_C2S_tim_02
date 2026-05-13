@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { FeatureCard, Game, Team, Tournament } from "../../types/landing/types";
 import { LandingHeader } from "../../components/landing/LandingHeader";
@@ -15,11 +16,19 @@ import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIServ
 import type { ApiResponse } from "../../types/response/ApiResponse";
 
 export default function LandingPage() {
-
-    // Fetching data from db
+    const navigate = useNavigate();
+    const { isAuthenticated, user } = useAuth();
+    
     const [games, setGames] = useState<Game[]>([]);
     const [teams, setTeams] = useState<Team[]>([]);
     const [tournaments, setTournaments] = useState<Tournament[]>([]);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            const path = user?.role === "admin" ? "/admin" : "/dashboard";
+            navigate(path, { replace: true });
+        }
+    }, [isAuthenticated, user, navigate]);
 
     const setDataState = <T,>(response: ApiResponse<T>, setState: React.Dispatch<React.SetStateAction<T>>) => {
         if(response.success && response.data){
@@ -28,26 +37,13 @@ export default function LandingPage() {
     }
 
     useEffect(() => {
-        gamesApi.getAll().then(response => {
-            setDataState(response, setGames)
-        });
-
-        teamsApi.getAll().then(response => {
-            setDataState(response, setTeams)
-        })
-
-        tournametsApi.getAll().then(response => {
-            setDataState(response,setTournaments)
-        })
+        gamesApi.getAll().then(response => setDataState(response, setGames));
+        teamsApi.getAll().then(response => setDataState(response, setTeams));
+        tournametsApi.getAll().then(response => setDataState(response,setTournaments));
     }, []);
-    // End of data fetching section
 
-    // Auth + dashboard setup 
-    const { isAuthenticated, user } = useAuth();
     const dashboardPath = user?.role === "admin" ? "/admin" : "/dashboard";
-    // End of Auth + dashboard section
 
-    // Filters
     const [tournamentStatusFilter, setTournamentStatusFilter] = useState<string | null>(null);
     const [tournamentFormatFilter, setTournamentFormatFilter] = useState<string | null>(null);
     const [tournamentGameFilter, setTournamentGameFilter] = useState<string | null>(null);
@@ -57,7 +53,6 @@ export default function LandingPage() {
     const [matchRoundFilter, setMatchRoundFilter] = useState<string | null>(null);
     const [matchStatusFilter, setMatchStatusFilter] = useState<string | null>(null);
     const [matchTeamFilter, setMatchTeamFilter] = useState<string | null>(null);
-    // End of filters section
 
     const tournamentsReady = tournaments.length > 0;
     const gamesReady = games.length > 0;
@@ -72,18 +67,18 @@ export default function LandingPage() {
         if (tournamentStatusFilter && tournament.status.toLowerCase() !== tournamentStatusFilter.toLowerCase()) return false;
         if (tournamentFormatFilter && !tournament.format.toLowerCase().includes(tournamentFormatFilter.toLowerCase())) return false;
         if (tournamentGameFilter && tournament.game.toLowerCase() !== tournamentGameFilter.toLowerCase()) return false;
-            return true;
+        return true;
     });
 
     const filteredGames = games.filter((game) => {
         if (gameGenreFilter && game.genre.toLowerCase() !== gameGenreFilter.toLowerCase()) return false;
-            return true;
+        return true;
     });
 
     const normalizedTeamFilter = teamTagFilter.trim().toLowerCase();
     const filteredTeams = teams.filter((team) => {
         if (!normalizedTeamFilter) return true;
-            return team.tag.toLowerCase().includes(normalizedTeamFilter) || team.name.toLowerCase().includes(normalizedTeamFilter);
+        return team.tag.toLowerCase().includes(normalizedTeamFilter) || team.name.toLowerCase().includes(normalizedTeamFilter);
     });
 
     const tournamentsFilteredReady = filteredTournaments.length > 0;
@@ -143,9 +138,10 @@ export default function LandingPage() {
         },
     ];
 
+    if (isAuthenticated) return null;
+
     return (
         <main className="min-h-screen bg-[#080b0f] text-[#e6e2d8] relative overflow-hidden">
-            {/* Colorful vibrant background blobs */}
             <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-1/3 -right-32 h-112 w-md rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2),rgba(16,185,129,0)_70%)] blur-[100px]" />
