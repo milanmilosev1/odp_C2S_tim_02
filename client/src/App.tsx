@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import { ProtectedRoute } from "./components/protected_route/ProtectedRoute";
+import { useAuth } from "./hooks/auth/useAuthHook";
 
 import LoginPage    from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -22,6 +23,8 @@ import AdminHealthPage from "./pages/admin/AdminHealthPage";
 import AdminAuditPage from "./pages/admin/AdminAuditPage";
 
 export default function App() {
+  const { user } = useAuth();
+
   return (
     <Routes>
       <Route path="/login"    element={<LoginPage />} />
@@ -40,10 +43,10 @@ export default function App() {
       <Route path="/admin/health"      element={<ProtectedRoute requiredRole="admin"><AdminHealthPage /></ProtectedRoute>} />
       <Route path="/admin/audit"       element={<ProtectedRoute requiredRole="admin"><AdminAuditPage /></ProtectedRoute>} />
 
-      <Route path="/"    element={<LandingPage />} />
-      <Route path="/tournaments" element={<TournamentsPage />} />
-      <Route path="/games"     element={<GamesPage />} />
-      <Route path="/teams"     element={<TeamsPage />} />
+      <Route path="/"            element={user?.role === "admin" ? <Navigate to="/admin" replace /> : <LandingPage />} />
+      <Route path="/tournaments" element={user?.role === "admin" ? <Navigate to="/admin/tournaments" replace /> : <TournamentsPage />} />
+      <Route path="/games"       element={user?.role === "admin" ? <Navigate to="/admin/games" replace /> : <GamesPage />} />
+      <Route path="/teams"       element={user?.role === "admin" ? <Navigate to="/admin/teams" replace /> : <TeamsPage />} />
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*"    element={<Navigate to="/404" replace />} />
     </Routes>
