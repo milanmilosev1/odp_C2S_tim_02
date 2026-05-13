@@ -4,6 +4,17 @@ import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 import ITeamMemberQueries from "../../../Domain/repositories/teamMember/ITeamMemberQueries";
+import Team from "../../../Domain/models/Team";
+
+interface TeamRow extends RowDataPacket {
+    id: number;
+    name: string;
+    tag: string;
+    logo: string;
+    description: string;
+    gameId: number;
+    createdAt: Date;
+}
 
 export default class TeamMemberQueries implements ITeamMemberQueries {
     public constructor(
@@ -110,4 +121,45 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
         const teamMember = await this.findById([teamId, userId]);
         return teamMember.userId !== 0;
     }
+
+    async findAllTeamsByUserId(userId: number): Promise<Team[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return [];
+
+    const query = `
+        SELECT 
+            t.id,
+            t.name,
+            t.tag,
+            t.logo,
+            t.description,
+            t.gameId,
+            t.createdAt
+        FROM teams t
+        INNER JOIN teamMembers tm ON tm.teamId = t.id
+        WHERE tm.userId = ?
+    `;
+
+    try {
+        const [rows] = await res.conn.execute<TeamRow[]>(query, [userId]);
+
+        return rows.map((row: TeamRow) => new Team(
+            row.id,
+            row.name,
+            row.tag,
+            row.logo,
+            row.description,
+            row.gameId,
+            new Date(row.createdAt)
+        ));
+    }
+    catch (err) {
+        this.logger.error("TeamMemberRepository", "findAllTeamsByUserId failed", err);
+        return [];
+    }
+    finally {
+        res.conn.release();
+    }
+}
 }

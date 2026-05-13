@@ -5,4 +5,5 @@ export default interface ITeamQueries{
     findById(id: number): Promise<Team>;
     findByName(name: string): Promise<Team>;
     findAll(): Promise<Team[]>;
+    isCaptain(gameId : number,id:number) : Promise<boolean>;
 }

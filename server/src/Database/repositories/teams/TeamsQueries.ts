@@ -81,5 +81,35 @@ export default class TeamsQueries implements ITeamQueries{
         }
     }
 
+    async isCaptain(
+        teamId: number,
+        userId: number
+    ): Promise<boolean> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) return false;
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `
+                SELECT userId
+                FROM teamMembers
+                WHERE teamId = ?
+                  AND userId = ?
+                  AND role = 'captain'
+                LIMIT 1
+                `,
+                [teamId, userId]
+            );
+
+            return rows.length > 0;
+        } catch (err) {
+            this.logger.error("TeamService", "isCaptain failed", err);
+            return false;
+        } finally {
+            res.conn.release();
+        }
+    }
+
    
 }

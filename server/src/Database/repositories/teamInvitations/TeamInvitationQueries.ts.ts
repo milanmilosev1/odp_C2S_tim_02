@@ -10,6 +10,48 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries{
         private readonly db: DbManager,
         private readonly logger: ILoggerService
     ) { }
+    async findByTeamId(teamId: number): Promise<TeamInvitation[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return [];
+
+    try {
+        const [rows] = await res.conn.execute<RowDataPacket[]>(
+            `SELECT * FROM teamInvitations WHERE teamId = ? ORDER BY createdAt DESC`,
+            [teamId]
+        );
+
+        return rows.map((r) => this.map(r));
+    }
+    catch (err) {
+        this.logger.error("TeamInvitationRepository", "findByTeamId failed", err);
+        return [];
+    }
+    finally {
+        res.conn.release();
+    }
+}
+    async findByInviteeId(inviteeId: number): Promise<TeamInvitation[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return [];
+
+    try {
+        const [rows] = await res.conn.execute<RowDataPacket[]>(
+            `SELECT * FROM teamInvitations WHERE inviteeId = ? ORDER BY createdAt DESC`,
+            [inviteeId]
+        );
+
+        return rows.map((r) => this.map(r));
+    }
+    catch (err) {
+        this.logger.error("TeamInvitationRepository", "findByInviteId failed", err);
+        return [];
+    }
+    finally {
+        res.conn.release();
+    }
+}
     
     private map(r: RowDataPacket): TeamInvitation {
         return new TeamInvitation(r.id,
@@ -84,4 +126,39 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries{
             res.conn.release();
         }
     }
+    async findPendingByTeamIdAndInviteeId(
+    teamId: number,
+    inviteeId: number
+): Promise<TeamInvitation> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return new TeamInvitation();
+
+    try {
+        const [rows] = await res.conn.execute<RowDataPacket[]>(
+            `
+            SELECT *
+            FROM teamInvitations
+            WHERE teamId = ?
+              AND inviteeId = ?
+              AND status = ?
+            LIMIT 1
+            `,
+            [teamId, inviteeId, TeamInvitationStatus.PENDING]
+        );
+
+        return rows.length > 0 ? this.map(rows[0]) : new TeamInvitation();
+    }
+    catch (err) {
+        this.logger.error(
+            "TeamInvitationRepository",
+            "findPendingByTeamIdAndInviteeId failed",
+            err
+        );
+        return new TeamInvitation();
+    }
+    finally {
+        res.conn.release();
+    }
+}
 }
