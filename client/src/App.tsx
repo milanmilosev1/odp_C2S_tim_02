@@ -11,6 +11,9 @@ import GamesPage from "./pages/landing/GamesPage";
 import TeamsPage from "./pages/landing/TeamsPage";
 
 import UserDashboard from "./pages/user/UserDashboard";
+import UserTournamentsPage from "./pages/user/UserTournamentsPage";
+import UserGamesPage from "./pages/user/UserGamesPage";
+import UserTeamsPage from "./pages/user/UserTeamsPage";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -32,6 +35,9 @@ export default function App() {
 
       {/* User routes */}
       <Route path="/dashboard" element={<ProtectedRoute requiredRole="user"><UserDashboard /></ProtectedRoute>} />
+      <Route path="/tournaments" element={<ProtectedRoute requiredRole="user"><UserTournamentsPage /></ProtectedRoute>} />
+      <Route path="/games" element={<ProtectedRoute requiredRole="user"><UserGamesPage /></ProtectedRoute>} />
+      <Route path="/teams" element={<ProtectedRoute requiredRole="user"><UserTeamsPage /></ProtectedRoute>} />
 
       {/* Admin routes */}
       <Route path="/admin"             element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
