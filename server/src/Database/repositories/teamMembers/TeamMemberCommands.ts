@@ -91,4 +91,9 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
         const teamMember = new TeamMember(id, id[0], id[1], TeamMemberRole.CAPTAIN);
         return this.update(teamMember);
     }
+
+    async changeCaptainToMember(id: number[]): Promise<boolean> {
+    const teamMember = new TeamMember(id, id[0], id[1], TeamMemberRole.MEMBER);
+    return this.update(teamMember);
+    }
 }

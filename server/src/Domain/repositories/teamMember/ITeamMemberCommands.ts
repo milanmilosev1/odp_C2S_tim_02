@@ -6,5 +6,5 @@ export default interface ITeamMemberCommands{
     update(teamMember: TeamMember): Promise<boolean>;
     delete(id: number[]): Promise<boolean>;
     changeUserToCaptain(id: number[]): Promise<boolean>;
-   
+    changeCaptainToMember(id: number[]) : Promise<boolean>;
 }
