@@ -1,132 +1,184 @@
-import {  RowDataPacket } from "mysql2";
-import { TournamentStatus } from "../../../Domain/enums/TournamentStatus";
-import { Tournament } from "../../../Domain/models/Tournament";
-import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
-import { DbManager } from "../../connection/DbConnectionPool";
-import { TournamentFormat } from "../../../Domain/enums/TournamentFormat";
+import { RowDataPacket } from "mysql2";
 import ITournamentsQueries from "../../../Domain/repositories/tournaments/ITournamentsQueries";
+import { Tournament } from "../../../Domain/models/Tournament";
+import { TournamentStatus } from "../../../Domain/enums/TournamentStatus";
+import { TournamentFormat } from "../../../Domain/enums/TournamentFormat";
+import { DbManager } from "../../connection/DbConnectionPool";
+import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 
-export class TournamentsQueries implements ITournamentsQueries {
+export default class TournamentsQueries implements ITournamentsQueries {
     public constructor(
         private readonly db: DbManager,
-        private readonly logger: ILoggerService,
+        private readonly logger: ILoggerService
     ) {}
 
-    private map(r: RowDataPacket): Tournament {
-    return new Tournament(r.id, 
-                          r.name,
-                          r.gameId,  
-                          r.format as TournamentFormat, 
-                          r.maxTeams,
-                          r.minTeamSize,
-                          r.prizePool,
-                          r.registrationDeadline,
-                          r.startDate,
-                          r.status as TournamentStatus,
-                          new Date(r.createdAt));
-    }
-
-
-    async findById(id: number): Promise<Tournament> {
-         const res = await this.db.getReadConnection();
-        
-                if (!res) return new Tournament();
-                
-                try {
-                    const [rows] = await res.conn.execute<RowDataPacket[]>(
-                        `SELECT * FROM tournaments WHERE id = ?`, [id]
-                    );
-                    return rows.length > 0 ? this.map(rows[0]) : new Tournament();
-                } 
-                catch (err) {
-                    this.logger.error("TournamentsRepository", "findById failed", err);
-                    return new Tournament();
-                } 
-                finally {
-                    res.conn.release(); 
-                }
-    }
-
-    async findByName(name: string): Promise<Tournament> {
+    public async findById(id: number): Promise<Tournament> {
         const res = await this.db.getReadConnection();
-        
-        if (!res)
+
+        if (!res) {
             return new Tournament();
-                
+        }
+
         try {
             const [rows] = await res.conn.execute<RowDataPacket[]>(
-                  `SELECT * FROM tournaments WHERE name = ?`, [name]);
-        
-                return rows.length > 0 ? this.map(rows[0]) : new Tournament();
-            }
-            catch (err) {
-                this.logger.error("TournamentsRepository", "findByName failed", err);
+                `SELECT id, name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt
+                 FROM tournaments
+                 WHERE id = ?`,
+                [id]
+            );
+
+            if (rows.length === 0) {
                 return new Tournament();
             }
-            finally {
-                res.conn.release();
-            }
+
+            return this.mapTournament(rows[0]);
+        } catch (err) {
+            this.logger.error("TournamentsQueries", "findById failed", err);
+            return new Tournament();
+        } finally {
+            res.conn.release();
+        }
     }
 
-    async findAll(): Promise<Tournament[]> {
+    public async findByName(name: string): Promise<Tournament> {
         const res = await this.db.getReadConnection();
 
-        if (!res) return [];
+        if (!res) {
+            return new Tournament();
+        }
 
         try {
             const [rows] = await res.conn.execute<RowDataPacket[]>(
-                `SELECT * FROM tournaments ORDER BY id ASC`);
-            
-            return rows.map((r) => this.map(r));
+                `SELECT id, name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt
+                 FROM tournaments
+                 WHERE name = ?`,
+                [name]
+            );
+
+            if (rows.length === 0) {
+                return new Tournament();
+            }
+
+            return this.mapTournament(rows[0]);
+        } catch (err) {
+            this.logger.error("TournamentsQueries", "findByName failed", err);
+            return new Tournament();
+        } finally {
+            res.conn.release();
         }
-        catch (err) {
-            this.logger.error("TournamentsRepository", "findAll failed", err);
+    }
+
+    public async findAll(): Promise<Tournament[]> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) {
             return [];
-        } 
-        finally { 
-            res.conn.release(); 
+        }
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `SELECT id, name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt
+                 FROM tournaments
+                 ORDER BY startDate ASC`
+            );
+
+            return rows.map((row: RowDataPacket) => this.mapTournament(row));
+        } catch (err) {
+            this.logger.error("TournamentsQueries", "findAll failed", err);
+            return [];
+        } finally {
+            res.conn.release();
         }
     }
-    async findByStatus(status: TournamentStatus): Promise<Tournament[]> {
-         const res = await this.db.getReadConnection();
-        
-                if (!res) return [];
-                
-                try {
-                    const [rows] = await res.conn.execute<RowDataPacket[]>(
-                        `SELECT * FROM tournaments WHERE status = ?`, [status]
-                    );
-                    return rows.map((row) => this.map(row));
-                } 
-                catch (err) {
-                    this.logger.error("TournamentsRepository", "findByStatus failed", err);
-                    return [];
-                } 
-                finally {
-                    res.conn.release(); 
-                }
+
+    public async findByStatus(status: TournamentStatus): Promise<Tournament[]> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) {
+            return [];
+        }
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `SELECT id, name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt
+                 FROM tournaments
+                 WHERE status = ?
+                 ORDER BY startDate ASC`,
+                [status]
+            );
+
+            return rows.map((row: RowDataPacket) => this.mapTournament(row));
+        } catch (err) {
+            this.logger.error("TournamentsQueries", "findByStatus failed", err);
+            return [];
+        } finally {
+            res.conn.release();
+        }
     }
 
-    async findByGameId(gameId: number): Promise<Tournament[]> {
-         const res = await this.db.getReadConnection();
-        
-                if (!res) return [];
-                
-                try {
-                    const [rows] = await res.conn.execute<RowDataPacket[]>(
-                        `SELECT * FROM tournaments WHERE gameId = ?`, [gameId]
-                    );
-                    return rows.map((row) => this.map(row) );
-                } 
-                catch (err) {
-                    this.logger.error("TournamentsRepository", "findByGameId failed", err);
-                    return [];
-                } 
-                finally {
-                    res.conn.release(); 
-                }
+    public async findByGameId(gameId: number): Promise<Tournament[]> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) {
+            return [];
+        }
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `SELECT id, name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt
+                 FROM tournaments
+                 WHERE gameId = ?
+                 ORDER BY startDate ASC`,
+                [gameId]
+            );
+
+            return rows.map((row: RowDataPacket) => this.mapTournament(row));
+        } catch (err) {
+            this.logger.error("TournamentsQueries", "findByGameId failed", err);
+            return [];
+        } finally {
+            res.conn.release();
+        }
     }
 
+    public async findByFormat(format: TournamentFormat): Promise<Tournament[]> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) {
+            return [];
+        }
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `SELECT id, name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt
+                 FROM tournaments
+                 WHERE format = ?
+                 ORDER BY startDate ASC`,
+                [format]
+            );
+
+            return rows.map((row: RowDataPacket) => this.mapTournament(row));
+        } catch (err) {
+            this.logger.error("TournamentsQueries", "findByFormat failed", err);
+            return [];
+        } finally {
+            res.conn.release();
+        }
+    }
+
+    private mapTournament(row: RowDataPacket): Tournament {
+        return new Tournament(
+            row.id,
+            row.name,
+            row.gameId,
+            row.format as TournamentFormat,
+            row.maxTeams,
+            row.minTeamSize,
+            Number(row.prizePool ?? 0),
+            new Date(row.registrationDeadline),
+            new Date(row.startDate),
+            row.status as TournamentStatus,
+            new Date(row.createdAt)
+        );
+    }
 }
-
-    
