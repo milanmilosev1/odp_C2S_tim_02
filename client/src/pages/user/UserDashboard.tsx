@@ -37,14 +37,16 @@ export default function UserDashboard() {
           
           {/* Naslov poravnat ulevo */}
           <div className="space-y-2 text-left">
-            <PageHeader 
-              eyebrow="DASHBOARD" 
-              title={`Welcome back, ${user?.gamerTag?.toLowerCase()}`} 
-            />
-            <p className="text-[#f2f0e4]/40 text-[11px] tracking-[0.4em] uppercase font-bold">
-              Pulsegrid Network Command Center
-            </p>
-          </div>
+           <p className="text-[11px] font-bold tracking-[0.2em] text-[#f2f0e4]/30 uppercase">
+              Dashboard
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-[#f2f0e4]">
+           Welcome back,{' '}
+            <span className="text-blue-400 italic">
+            {user?.gamerTag?.toLowerCase() || 'player'}
+            </span>
+          </h1>
+        </div>
 
           {/* GORNJI DEO: 2x2 Stats + Upcoming Matches */}
           <div className="grid lg:grid-cols-12 gap-8">
