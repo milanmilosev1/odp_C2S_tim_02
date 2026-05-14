@@ -2,12 +2,16 @@
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
-import { ITournamentService } from "../../Domain/services/tournaments/ITournamentService";
+import ITournamentService from "../../Domain/services/tournaments/ITournamentService";
+import ITournamentRegistrationService from "../../Domain/services/tournamentRegistration/ITournamentRegistrationService";
 
 export default class TournamentController {
     private readonly router = Router();
 
-    public constructor(private readonly tournamentService: ITournamentService) {
+    public constructor(
+        private readonly tournamentService: ITournamentService,
+        private readonly tournamentRegistrationService: ITournamentRegistrationService
+    ) {
         this.router.get("/", this.getAll.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.post("/", authenticate, this.create.bind(this));
@@ -15,7 +19,8 @@ export default class TournamentController {
         this.router.delete("/:id", authenticate, this.delete.bind(this));
         this.router.post("/:tournamentId/register/:teamId", authenticate, this.register.bind(this));
         this.router.delete("/:tournamentId/deregister/:teamId", authenticate, this.deregister.bind(this));
-        this.router.put("/:tournamentId/confirm/:teamId", authenticate, this.confirmRegistration.bind(this));
+        //TODO: Fix
+        // this.router.put("/:tournamentId/confirm/:teamId", authenticate, this.confirmRegistration.bind(this));
         this.router.post("/:tournamentId/bracket", authenticate, authorize(UserRole.ADMIN), this.generateBracket.bind(this));
         this.router.post("/:tournamentId/watchlist", authenticate, this.addToWatchlist.bind(this));
         this.router.delete("/:tournamentId/watchlist", authenticate, this.removeFromWatchlist.bind(this));
@@ -46,7 +51,7 @@ export default class TournamentController {
 
     private async create(req: Request, res: Response): Promise<void> {
         try {
-            const tournament = await this.tournamentService.add(req.body);
+            const tournament = await this.tournamentService.create(req.body);
             if (!tournament) { res.status(400).json({ success: false, message: "Failed to create tournament" }); return; }
 
             res.status(201).json({ success: true, data: tournament });
@@ -93,7 +98,7 @@ export default class TournamentController {
                 return;
             }
 
-            const success = await this.tournamentService.register(teamId, tournamentId);
+            const success = await this.tournamentRegistrationService.registerTeam(teamId, tournamentId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to register team" }); return; }
 
             res.status(200).json({ success: true, message: "Team registered successfully" });
@@ -112,7 +117,7 @@ export default class TournamentController {
                 return;
             }
 
-            const success = await this.tournamentService.deregister(teamId, tournamentId);
+            const success = await this.tournamentRegistrationService.deregisterTeam(teamId, tournamentId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to deregister team" }); return; }
 
             res.status(200).json({ success: true, message: "Team deregistered successfully" });
@@ -121,25 +126,26 @@ export default class TournamentController {
         }
     }
 
-    private async confirmRegistration(req: Request, res: Response): Promise<void> {
-        try {
-            const tournamentId = parseInt(<string>req.params.tournamentId, 10);
-            const teamId = parseInt(<string>req.params.teamId, 10);
-            const { accepted } = req.body;
+    // TODO: Fix
+    // private async confirmRegistration(req: Request, res: Response): Promise<void> {
+    //     try {
+    //         const tournamentId = parseInt(<string>req.params.tournamentId, 10);
+    //         const teamId = parseInt(<string>req.params.teamId, 10);
+    //         const { accepted } = req.body;
 
-            if (isNaN(tournamentId) || isNaN(teamId) || typeof accepted !== "boolean") {
-                res.status(400).json({ success: false, message: "Invalid request data" });
-                return;
-            }
+    //         if (isNaN(tournamentId) || isNaN(teamId) || typeof accepted !== "boolean") {
+    //             res.status(400).json({ success: false, message: "Invalid request data" });
+    //             return;
+    //         }
 
-            const success = await this.tournamentService.confirmRegistration(teamId, tournamentId, accepted);
-            if (!success) { res.status(400).json({ success: false, message: "Failed to confirm registration" }); return; }
+    //         const success = await this.tournamentService.(teamId, tournamentId, accepted);
+    //         if (!success) { res.status(400).json({ success: false, message: "Failed to confirm registration" }); return; }
 
-            res.status(200).json({ success: true, message: "Registration confirmed" });
-        } catch (error) {
-            res.status(500).json({ success: false, message: "Internal server error" });
-        }
-    }
+    //         res.status(200).json({ success: true, message: "Registration confirmed" });
+    //     } catch (error) {
+    //         res.status(500).json({ success: false, message: "Internal server error" });
+    //     }
+    // }
 
     private async generateBracket(req: Request, res: Response): Promise<void> {
         try {
@@ -158,9 +164,12 @@ export default class TournamentController {
     private async addToWatchlist(req: Request, res: Response): Promise<void> {
         try {
             const tournamentId = parseInt(<string>req.params.tournamentId, 10);
-            if (isNaN(tournamentId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+            const userId = parseInt(<string>req.params.userId, 10);
 
-            const success = await this.tournamentService.addToWatchlist(tournamentId);
+            if (isNaN(tournamentId)) { res.status(400).json({ success: false, message: "Invalid tournament id" }); return; }
+            if (isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid user id" }); return; }
+
+            const success = await this.tournamentService.addToWatchlist(tournamentId, userId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to add to watchlist" }); return; }
 
             res.status(200).json({ success: true, message: "Added to watchlist" });
@@ -172,9 +181,12 @@ export default class TournamentController {
     private async removeFromWatchlist(req: Request, res: Response): Promise<void> {
         try {
             const tournamentId = parseInt(<string>req.params.tournamentId, 10);
-            if (isNaN(tournamentId)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+            const userId = parseInt(<string>req.params.userId, 10);
+            if (isNaN(tournamentId)) { res.status(400).json({ success: false, message: "Invalid tournament id" }); return; }
+            if (isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid user id" }); return; }
+        
 
-            const success = await this.tournamentService.removeFromWatchlist(tournamentId);
+            const success = await this.tournamentService.removeFromWatchlist(tournamentId, userId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to remove from watchlist" }); return; }
 
             res.status(200).json({ success: true, message: "Removed from watchlist" });

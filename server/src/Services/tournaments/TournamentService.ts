@@ -129,6 +129,7 @@ export default class TournamentService implements ITournamentService {
         return await this.tournamentCommands.delete(id);
     }
 
+    //TODO: Fix
     public async generateBracket(tournamentId: number): Promise<boolean> {
         if (!this.isValidId(tournamentId)) {
             return false;
