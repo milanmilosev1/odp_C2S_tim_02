@@ -1,138 +1,221 @@
-import { useNavigate } from "react-router-dom";
+import { useState, useMemo, useEffect } from "react";
 import { TopNav } from "../../components/layout/TopNav";
+import type { Tournament, Team } from "../../types/landing/types";
 
 export default function UserTournamentsPage() {
-    const navigate = useNavigate();
+  // --- STATE ZA PODATKE ---
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [myTeams, setMyTeams] = useState<Team[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-    const styles = {
-        fontMain: { fontFamily: '"Space Grotesk", sans-serif' },
-        h1: { fontSize: '48px', fontWeight: 900, letterSpacing: '-0.04em', margin: 0 },
-        h3: { fontSize: '24px', fontWeight: 700, letterSpacing: '-0.02em', margin: '0 0 8px 0' },
-        label: { fontSize: '11px', fontWeight: 700, letterSpacing: '0.3em', textTransform: 'uppercase' as const, opacity: 0.3 },
-        body: { fontSize: '14px', lineHeight: '1.6', opacity: 0.5 },
-        buttonText: { fontSize: '12px', fontWeight: 900, letterSpacing: '0.15em', textTransform: 'uppercase' as const },
-        input: {
-            backgroundColor: 'rgba(242, 240, 228, 0.03)',
-            border: '1px solid rgba(242, 240, 228, 0.1)',
-            borderRadius: '12px',
-            padding: '12px 16px',
-            color: '#f2f0e4',
-            fontSize: '13px',
-            outline: 'none',
-            width: '100%'
-        }
+  // --- STATE ZA FILTERE ---
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterGame, setFilterGame] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterFormat, setFilterFormat] = useState("all");
+
+  // --- STATE ZA SELEKCIJU ---
+  const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
+  const [selectedTeamId, setSelectedTeamId] = useState<string>("");
+
+  // --- 1. DOBAVLJANJE PODATAKA SA BACKENDA ---
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        // OVDE POVEZUJEŠ SVOJE RUTE:
+        // const [tRes, teamsRes] = await Promise.all([
+        //   fetch('/api/tournaments'),
+        //   fetch('/api/users/me/teams')
+        // ]);
+        // setTournaments(await tRes.json());
+        // setMyTeams(await teamsRes.json());
+      } catch (error) {
+        console.error("Greška pri učitavanju:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // --- 2. LOGIKA FILTRIRANJA ---
+  const filteredTournaments = useMemo(() => {
+    return tournaments.filter(t => {
+      const matchesSearch = t.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesGame = filterGame === "all" || t.game === filterGame;
+      const matchesStatus = filterStatus === "all" || t.status === filterStatus;
+      const matchesFormat = filterFormat === "all" || t.format === filterFormat;
+      return matchesSearch && matchesGame && matchesStatus && matchesFormat;
+    });
+  }, [searchTerm, filterGame, filterStatus, filterFormat, tournaments]);
+
+  // --- 3. SLANJE REGISTRACIJE ---
+  const handleRegister = async () => {
+    if (!selectedTeamId || !selectedTournament) return;
+    
+    const payload = {
+      tournamentId: selectedTournament.id,
+      teamId: selectedTeamId
     };
 
-    return (
-        <div style={{ minHeight: '100vh', backgroundColor: '#080b0f', color: '#f2f0e4', display: 'flex', flexDirection: 'column', ...styles.fontMain }}>
+    try {
+      // Primer slanja na backend:
+      // await axios.post('/api/registrations', payload);
+      console.log("Registration Payload:", payload);
+      alert(`Success: Team registered for ${selectedTournament.name}`);
+    } catch (error) {
+      alert("Registration failed.");
+    }
+  };
+
+  const selectStyle = "bg-[#0d1117] border border-white/10 rounded-lg px-3 py-2 text-[10px] font-bold text-[#f2f0e4] focus:border-blue-500/50 outline-none cursor-pointer uppercase tracking-wider transition-all hover:border-white/20";
+
+  return (
+    <div style={{ fontFamily: '"Space Grotesk", sans-serif' }} className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden">
+      <div className="relative z-10">
+        <TopNav />
+
+        <div className="max-w-7xl mx-auto px-6 py-12 space-y-12">
+          
+          {/* Header sekcija */}
+          <div className="space-y-2 text-left">
+            <p className="text-[11px] font-bold tracking-[0.2em] text-[#f2f0e4]/30 uppercase">TOURNAMENTS</p>
+            <h1 className="text-3xl font-bold tracking-tight text-[#f2f0e4]">
+              Tournament <span className="text-blue-400 italic">registration</span>
+            </h1>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-8 items-stretch">
             
-            <TopNav />
+            {/* --- LEVA KOLONA: FILTERI I LISTA --- */}
+            <div className="lg:col-span-7 flex flex-col space-y-6">
+              <div className="flex items-center justify-between px-2">
+                <h2 className="text-xl font-bold tracking-[0.1em] text-white uppercase italic">Available Tournaments</h2>
+                <div className="h-[1px] flex-1 ml-8 bg-white/10"></div>
+              </div>
 
-            <main style={{ flex: 1, maxWidth: '1400px', width: '100%', margin: '0 auto', padding: '50px 24px' }}>
-                
-                <header style={{ marginBottom: '60px', borderBottom: '1px solid rgba(242, 240, 228, 0.05)', paddingBottom: '40px' }}>
-                    <div style={{ ...styles.label, marginBottom: '16px' }}>Competitive / Arena</div>
-                    <h1 style={styles.h1}>
-                        TOURNAMENT <span style={{ fontWeight: 300, fontStyle: 'italic', opacity: 0.2 }}>SYSTEM</span>
-                    </h1>
-                </header>
+              <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md flex-1">
+                {/* Search i Select Filteri */}
+                <div className="space-y-4 mb-8">
+                  <input 
+                    type="text"
+                    placeholder="SEARCH TOURNAMENTS..."
+                    className="w-full bg-[#0d1117]/50 border border-white/10 rounded-xl px-5 py-4 text-[11px] tracking-[0.2em] font-bold text-[#f2f0e4] outline-none transition-all placeholder:text-white/10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                  
+                  <div className="grid grid-cols-3 gap-3">
+                    <select className={selectStyle} value={filterGame} onChange={(e) => setFilterGame(e.target.value)}>
+                      <option value="all">ALL GAMES</option>
+                      {/* Ovde možeš dinamički mapirati igre ako ih imaš u bazi */}
+                    </select>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
-                    
-                    {/* LEVA STRANA: Pregled turnira i Filter */}
-                    <section style={{
-                        backgroundColor: 'rgba(242, 240, 228, 0.02)',
-                        border: '1px solid rgba(242, 240, 228, 0.05)',
-                        borderRadius: '32px',
-                        padding: '40px',
-                        height: '600px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        position: 'relative'
-                    }}>
-                        <div style={{ marginBottom: '32px' }}>
-                            <div style={styles.label}>Browse</div>
-                            <h3 style={styles.h3}>Active Events</h3>
-                            
-                            {/* Filter Input */}
-                            <div style={{ marginTop: '20px' }}>
-                                <input 
-                                    type="text" 
-                                    placeholder="Search by game or title..." 
-                                    style={styles.input}
-                                />
-                            </div>
-                        </div>
-                        
-                        <div style={{ 
-                            flex: 1, 
-                            overflowY: 'auto', 
-                            paddingRight: '10px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '12px'
-                        }}>
-                            {/* Placeholder za listu turnira iz baze */}
-                            {[1, 2, 3].map((i) => (
-                                <div key={i} style={{ 
-                                    padding: '20px', 
-                                    backgroundColor: 'rgba(242, 240, 228, 0.02)', 
-                                    borderRadius: '20px',
-                                    border: '1px solid rgba(242, 240, 228, 0.05)',
-                                    cursor: 'pointer'
-                                }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <span style={{ ...styles.buttonText, color: '#f2f0e4' }}>Major League #{i}</span>
-                                        <span style={{ fontSize: '10px', color: '#f2f0e4', opacity: 0.3 }}>CS2</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
+                    <select className={selectStyle} value={filterFormat} onChange={(e) => setFilterFormat(e.target.value)}>
+                      <option value="all">ALL FORMATS</option>
+                      <option value="single_elimination">SINGLE ELIM</option>
+                      <option value="double_elimination">DOUBLE ELIM</option>
+                      <option value="round_robin">ROUND ROBIN</option>
+                    </select>
 
-                    {/* DESNA STRANA: Prijava */}
-                    <section style={{
-                        backgroundColor: 'rgba(242, 240, 228, 0.04)',
-                        border: '1px solid rgba(242, 240, 228, 0.1)',
-                        borderRadius: '32px',
-                        padding: '40px',
-                        height: '600px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between'
-                    }}>
-                        <div>
-                            <div style={styles.label}>Application</div>
-                            <h3 style={styles.h3}>Join Tournament</h3>
-                            <p style={{ ...styles.body, marginTop: '20px' }}>
-                                Please select a tournament from the list on the left to begin your registration process.
-                            </p>
-                        </div>
-
-                        <div style={{ 
-                            padding: '30px', 
-                            border: '1px dashed rgba(242, 240, 228, 0.1)', 
-                            borderRadius: '24px',
-                            textAlign: 'center'
-                        }}>
-                            <p style={{ ...styles.buttonText, opacity: 0.2 }}>No Tournament Selected</p>
-                        </div>
-
-                        <button style={{ 
-                            ...styles.buttonText,
-                            width: '100%', 
-                            padding: '22px', 
-                            borderRadius: '16px', 
-                            backgroundColor: '#f2f0e4', 
-                            color: '#080b0f', 
-                            border: 'none', 
-                            cursor: 'pointer'
-                        }}>
-                            Confirm Entry
-                        </button>
-                    </section>
+                    <select className={selectStyle} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+                      <option value="all">ALL STATUSES</option>
+                      <option value="registration_open">OPEN</option>
+                      <option value="upcoming">UPCOMING</option>
+                    </select>
+                  </div>
                 </div>
-            </main>
+
+                {/* Dinamički prikaz turnira */}
+                <div className="grid gap-6">
+                  {isLoading ? (
+                    <p className="text-center py-10 opacity-20 uppercase tracking-[0.3em] text-[10px]">Synchronizing...</p>
+                  ) : filteredTournaments.length === 0 ? (
+                    <p className="text-center py-10 opacity-20 uppercase tracking-[0.3em] text-[10px]">No tournaments found</p>
+                  ) : (
+                    filteredTournaments.map((t) => (
+                      <div 
+                        key={t.id}
+                        onClick={() => { setSelectedTournament(t); setSelectedTeamId(""); }}
+                        className={`p-6 rounded-2xl border transition-all cursor-pointer ${
+                          selectedTournament?.id === t.id 
+                          ? 'bg-blue-500/10 border-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.1)]' 
+                          : 'bg-white/[0.03] border-white/5 hover:border-white/20'
+                        }`}
+                      >
+                         <div className="flex justify-between items-start">
+                           <div>
+                             <p className="text-blue-400 text-[10px] font-bold tracking-widest uppercase mb-1">{t.game}</p>
+                             <h4 className="text-xl font-black uppercase tracking-tight">{t.name}</h4>
+                             <p className="text-[9px] text-white/30 font-bold uppercase tracking-widest mt-2">{t.format.replace('_', ' ')}</p>
+                           </div>
+                           <div className="text-right">
+                              <span className="bg-white/5 px-3 py-1 rounded text-[9px] font-bold uppercase tracking-widest text-white/50">
+                                  {t.status.replace('_', ' ')}
+                              </span>
+                              <p className="text-green-400 text-[11px] font-black mt-3 tracking-wider">{t.prizePool}</p>
+                           </div>
+                         </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* --- DESNA KOLONA: REGISTRACIJA --- */}
+            <div className="lg:col-span-5 flex flex-col space-y-6">
+              <div className="flex items-center justify-between px-2">
+                <h2 className="text-xl font-bold tracking-[0.1em] text-white uppercase italic">Registration Panel</h2>
+                <div className="h-[1px] flex-1 ml-8 bg-white/10"></div>
+              </div>
+
+              <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-10 backdrop-blur-md flex-1 flex flex-col min-h-[450px]">
+                {selectedTournament ? (
+                  <div className="space-y-10 flex flex-col h-full">
+                    <div className="flex-1">
+                      <p className="text-blue-400 text-[10px] font-bold tracking-[0.2em] uppercase mb-2 italic">Selected Mission</p>
+                      <h3 className="text-4xl font-black uppercase tracking-tighter leading-tight">{selectedTournament.name}</h3>
+                      
+                      <div className="mt-12">
+                        <label className="text-[10px] font-black text-[#f2f0e4]/20 uppercase tracking-[0.3em] block mb-3 ml-1">
+                          Select Your Team
+                        </label>
+                        <select 
+                          className="w-full bg-[#080b0f] border border-white/10 rounded-xl px-6 py-5 text-[11px] tracking-[0.2em] font-bold text-[#f2f0e4] focus:border-blue-400 outline-none appearance-none cursor-pointer"
+                          value={selectedTeamId}
+                          onChange={(e) => setSelectedTeamId(e.target.value)}
+                        >
+                          <option value="">CHOOSE TEAM...</option>
+                          {myTeams.map(team => (
+                            <option key={team.id} value={team.id}>
+                              [{team.tag}] {team.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <button 
+                      className="w-full bg-[#f2f0e4] text-[#080b0f] py-5 rounded-xl text-[11px] font-black tracking-[0.3em] uppercase hover:bg-white transition-all duration-300 disabled:opacity-10 disabled:cursor-not-allowed"
+                      disabled={!selectedTeamId || selectedTournament.status !== 'registration_open'}
+                      onClick={handleRegister}
+                    >
+                      {selectedTournament.status === 'registration_open' ? 'Confirm Registration' : 'Registration Closed'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center opacity-20 italic">
+                    <p className="text-[10px] font-black uppercase tracking-[0.4em]">Select a tournament from the list</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+          </div>
         </div>
-    );
+      </div>
+    </div>
+  );
 }
