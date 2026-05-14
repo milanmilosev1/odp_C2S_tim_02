@@ -38,6 +38,28 @@ export default class MatchCommands implements IMatchCommands{
         }
     }
 
+    async createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<boolean> {
+        const res = await this.db.getWriteConnection();
+
+        if (!res) return false;
+        
+        try {
+            const [result] = await res.conn.execute<ResultSetHeader>(
+                `INSERT INTO matches (team1Id, team2Id, tournamentId, round, status) VALUES (?, ?, ?, ?, ?)`,
+                [team1Id, team2Id, tournamentId, round, status]
+            );
+
+            return result.insertId !== 0;
+        } 
+        catch (err) {
+            this.logger.error("MatchRepository", "createFromTournament failed", err);
+            return false;
+        } 
+        finally {
+            res.conn.release();
+        }
+    }
+
     async update(match: Match): Promise<boolean> {
         const res = await this.db.getWriteConnection();
 

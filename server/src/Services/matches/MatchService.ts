@@ -2,6 +2,7 @@ import IMatchService from "../../Domain/services/matches/IMatchService";
 import IMatchQueries from "../../Domain/repositories/match/IMatchQueries";
 import IMatchCommands from "../../Domain/repositories/match/IMatchCommands";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
+import { MatchStatus } from "../../Domain/enums/MatchStatus";
 import Match from "../../Domain/models/Match";
 
 export default class MatchService implements IMatchService {
@@ -10,6 +11,10 @@ export default class MatchService implements IMatchService {
         private readonly matchCommands: IMatchCommands,
         private readonly logger: ILoggerService
     ) {}
+
+    async createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<boolean> {
+        return await this.matchCommands.createFromTournament(tournamentId, team1Id, team2Id, round, status);
+    }
 
     async updateResult(matchId: number, result: string): Promise<boolean> {
         let match = await this.matchQueries.findById(matchId)
