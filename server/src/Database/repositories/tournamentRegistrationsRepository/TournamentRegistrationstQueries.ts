@@ -10,6 +10,9 @@ export default class TournamentRegistrationsQueries implements ITournamentRegist
         private readonly db: DbManager,
         private readonly logger: ILoggerService
     ) { }
+    countByTournamentId(tournamentId: number): Promise<number> {
+        throw new Error("Method not implemented.");
+    }
 
      private map(r: RowDataPacket): TournamentRegistration {
         return new TournamentRegistration(r.tournamentId,

@@ -25,6 +25,15 @@ import MatchService from "./Services/matches/MatchService";
 import MatchPlayerService from "./Services/matchPlayers/MatchPlayerService";
 import MatchController from "./WebAPI/controllers/MatchController";
 import UserService from "./Services/users/UserService";
+import TournamentsQueries from "./Database/repositories/tournaments/TournamentsQueries";
+import TournamentsCommands from './Database/repositories/tournaments/TournamentsCommands';
+import TournamentService from "./Services/tournaments/TournamentService";
+import TournamentRegistrationsCommands from "./Database/repositories/tournamentRegistrationsRepository/TournamentRegistrationsCommands";
+import TournamentRegistrationsQueries from './Database/repositories/tournamentRegistrationsRepository/TournamentRegistrationstQueries';
+import UserWatchlistCommands from "./Database/repositories/userWatchlist/UserWatchlistCommands";
+import UserWatchlistQueries from './Database/repositories/userWatchlist/UserWatchlistRepository';
+import TournamentController from "./WebAPI/controllers/TournamentController";
+import TournamentRegistrationService from "./Services/tournamentRegistration/TournamentRegistrationService";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -42,12 +51,25 @@ const matchCommands = new MatchCommands(db, logger);
 const matchPlayerQueries = new MatchPlayerQueries(db, logger);
 const matchPlayerCommands = new MatchPlayerCommands(db, logger);
 
+const tournamentQueries = new TournamentsQueries(db, logger);
+const tournamentCommands = new TournamentsCommands(db, logger);
+
+const tournamentRegistrationCommands = new TournamentRegistrationsCommands(db, logger);
+const tournamentRegistrationsQueries = new TournamentRegistrationsQueries(db, logger);
+
+const userWatchListCommands = new UserWatchlistCommands(db, logger);
+const userWatchlistQueries = new UserWatchlistQueries(db, logger);
+
+
 // Services
 const authService   = new AuthService(userQueries, userCommands);
 const userService   = new UserService(userQueries, userCommands, logger);
 const gameService   = new GameServices(gameCommands, gameQueries, auditLogCommands);
 const matchService = new MatchService(matchQueries, matchCommands, logger);
 const matchPlayerService = new MatchPlayerService(matchPlayerCommands, matchPlayerQueries, logger);
+const tournamentService = new TournamentService(tournamentQueries, tournamentCommands, tournamentRegistrationsQueries,
+    matchQueries, matchCommands, userWatchlistQueries, userWatchListCommands, logger);
+const tournamentRegistrationService = new TournamentRegistrationService(tournamentQueries, tournamentRegistrationsQueries, tournamentRegistrationCommands, logger);
 
 // Express
 const app = express();
@@ -58,5 +80,6 @@ app.use("/api/v1", new AuthController(authService).getRouter());
 app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1/games", new GameController(gameService).getRouter());
 app.use("/api/v1/matches", new MatchController(matchService, matchPlayerService).getRouter());
+app.use("/api/v1/tournaments", new TournamentController(tournamentService, tournamentRegistrationService).getRouter());
 
 export default app;
