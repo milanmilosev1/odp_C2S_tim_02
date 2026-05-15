@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PageHeader, StatCard, Empty, ErrorBox, Spinner } from "../../components/ui/UI";
+import { StatCard, Empty , Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
@@ -10,8 +10,6 @@ export default function UserDashboard() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamsError, setTeamsError] = useState("");
   const [isTeamsLoading, setIsTeamsLoading] = useState(true);
-
-  const dashboardStyle = { fontFamily: '"Space Grotesk", "Segoe UI", sans-serif' };
 
   useEffect(() => {
     teamsApi.getAll()
@@ -24,11 +22,15 @@ export default function UserDashboard() {
   }, []);
 
   return (
-    <div style={dashboardStyle} className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden">
-      
+    <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden font-['Space_Grotesk','Segoe_UI',sans-serif]">
+      <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute top-1/3 -right-32 h-112 w-md rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2),rgba(16,185,129,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute top-2/3 -left-32 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.2),rgba(234,179,8,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/4 h-144 w-200 -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.25),rgba(139,92,246,0)_70%)] blur-[120px]" />
       {/* Background Visuals */}
-      <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-[500px] w-[600px] rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.07),transparent_70%)] blur-[100px]" />
-      <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-[600px] w-[600px] rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.07),transparent_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-125 w-150 rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.07),transparent_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-150 w-150 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.07),transparent_70%)] blur-[100px]" />
 
       <div className="relative z-10">
         <TopNav />
@@ -61,7 +63,7 @@ export default function UserDashboard() {
 
             {/* DESNO: Upcoming Matches */}
             <div className="lg:col-span-4">
-              <div className="h-full bg-white/[0.02] border border-white/5 rounded-[2rem] p-8 backdrop-blur-md flex flex-col min-h-[340px]">
+              <div className="h-full bg-white/2 border border-white/5 rounded-4xl p-8 backdrop-blur-md flex flex-col min-h-85">
                 <div className="flex items-center gap-3 mb-6">
                   <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
                   <h3 className="text-xs font-black tracking-[0.2em] uppercase text-white/80">Upcoming Matches</h3>
@@ -79,10 +81,10 @@ export default function UserDashboard() {
             {/* 1. MY TEAMS */}
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-[0.1em] text-white uppercase italic">My Teams</h2>
-                <div className="h-[1px] flex-1 ml-8 bg-white/10"></div>
+                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">My Teams</h2>
+                <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
-              <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
+              <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
                 {isTeamsLoading ? (
                   <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
                 ) : teams.length === 0 ? (
@@ -108,10 +110,10 @@ export default function UserDashboard() {
             {/* 2. MY TOURNAMENTS */}
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-[0.1em] text-white uppercase italic">My Tournaments</h2>
-                <div className="h-[1px] flex-1 ml-8 bg-white/10"></div>
+                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">My Tournaments</h2>
+                <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
-              <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
+              <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
                 <Empty message="You are not currently enrolled in any tournaments." />
               </div>
             </section>
@@ -119,10 +121,10 @@ export default function UserDashboard() {
             {/* 3. RECENT MATCHES */}
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-[0.1em] text-white uppercase italic">Recent Matches</h2>
-                <div className="h-[1px] flex-1 ml-8 bg-white/10"></div>
+                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Recent Matches</h2>
+                <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
-              <div className="bg-gradient-to-r from-white/[0.02] to-transparent border border-white/5 rounded-[2.5rem] p-10 backdrop-blur-md">
+              <div className="bg-linear-to-r from-white/2 to-transparent border border-white/5 rounded-[2.5rem] p-10 backdrop-blur-md">
                 <div className="flex flex-col items-center justify-center py-10 space-y-4">
                   <Empty message="No recent match history found." />
                 </div>

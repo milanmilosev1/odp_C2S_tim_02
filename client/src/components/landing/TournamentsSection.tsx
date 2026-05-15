@@ -111,8 +111,9 @@ export function TournamentsSection({
                 }`}
               >
                 <div>
-                  <p className="text-lg font-semibold">{tournament.name}</p>
-                  <p className="text-sm text-white/60">{tournament.game} - {tournament.format}</p>
+                  <p className="text-lg font-semibold">{tournament.name} - Start: {tournament.startDate?.split('T')[0]}</p>
+                  {/*TODO: FIX GAMEID */}
+                  <p className="text-sm text-white/60">{tournament.gameId} - {tournament.format}</p>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-white/50">Prize</span>
@@ -143,7 +144,7 @@ export function TournamentsSection({
       <div className="mt-8 flex justify-center">
         <button
           type="button"
-          onClick={() => navigate("/tournaments")}
+          onClick={() => navigate("/all-tournaments")}
           className="px-6 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium transition"
         >
           Show All Tournaments
