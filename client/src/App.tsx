@@ -14,6 +14,7 @@ import UserDashboard from "./pages/user/UserDashboard";
 import UserTournamentsPage from "./pages/user/UserTournamentsPage";
 import UserGamesPage from "./pages/user/UserGamesPage";
 import UserTeamsPage from "./pages/user/UserTeamsPage";
+import TeamPublicPage from "./pages/teamPublicPage/TeamPublicPage";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -53,6 +54,10 @@ export default function App() {
       <Route path="/all-tournaments" element={user?.role === "admin" ? <Navigate to="/admin/tournaments" replace /> : <TournamentsPage />} />
       <Route path="/all-games"       element={user?.role === "admin" ? <Navigate to="/admin/games" replace /> : <GamesPage />} />
       <Route path="/all-teams"       element={user?.role === "admin" ? <Navigate to="/admin/teams" replace /> : <TeamsPage />} />
+      
+      {/* Public dynamic routes */}
+      <Route path="/team/:id" element={<TeamPublicPage />} />
+
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*"    element={<Navigate to="/404" replace />} />
     </Routes>

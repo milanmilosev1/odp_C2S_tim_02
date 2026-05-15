@@ -18,7 +18,7 @@ export function TopNav() {
   };
 
   return (
-    <nav className="sticky top-0 z-[100] w-full border-b border-white/[0.05] bg-[#080b0f] backdrop-blur-xl">
+    <nav className="sticky top-0 z-100 w-full border-b border-white/5 bg-[#080b0f] backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-6 h-24 flex items-center justify-between">
         
         {/* LEVA STRANA: Logo i Pulsegrid */}

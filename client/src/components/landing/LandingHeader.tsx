@@ -8,46 +8,50 @@ type LandingHeaderProps = {
 export function LandingHeader({ isAuthenticated, dashboardPath }: LandingHeaderProps) {
   const navigate = useNavigate();
   return (
-    <header className="max-w-6xl mx-auto px-6 pt-6 flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-xl bg-[#f6f2e8] text-[#0b0f14] flex items-center justify-center text-sm font-semibold tracking-tight">
-          {/*TODO: Change this to a logo of the app*/}
-          PG
+    <header className="sticky top-0 z-50 w-full border-b border-white/5 bg-[#080b0f]/90 backdrop-blur-xl">
+      <div className="max-w-6xl mx-auto px-6 h-24 flex items-center justify-between">
+        <div 
+          className="flex items-center gap-4 cursor-pointer" 
+          onClick={() => navigate("/")}
+        >
+          <div className="w-12 h-12 rounded-2xl bg-[#f2f0e4] flex items-center justify-center shadow-lg">
+            <span className="text-[#080b0f] font-bold text-base tracking-tighter">PG</span>
+          </div>
+          <span className="text-[#f2f0e4] font-semibold text-2xl tracking-tight">
+            Pulsegrid
+          </span>
         </div>
-        <div>
-          <p className="text-xl font-semibold tracking-tight">Pulsegrid</p>
-        </div>
-      </div>
 
-      <div className="flex items-center gap-8">
-        <nav className="hidden md:flex items-center gap-6 text-s uppercase tracking-[0.28em] text-[#b4aa97]">
-          <button onClick={() => navigate("/all-tournaments")} className="hover:text-[#f3eee3] transition cursor-pointer">
-            TOURNAMENTS
-          </button>
-          <button onClick={() => navigate("/all-games")} className="hover:text-[#f3eee3] transition cursor-pointer">
-            GAMES
-          </button>
-          <button onClick={() => navigate("/all-teams")} className="hover:text-[#f3eee3] transition cursor-pointer">
-            TEAMS
-          </button>
-        </nav>
+        <div className="flex items-center gap-8">
+          <nav className="hidden md:flex flex-1 justify-center items-center gap-12 text-[13px] font-bold tracking-[0.25em] text-[#f2f0e4] opacity-70">
+            <button onClick={() => navigate("/all-tournaments")} className="hover:text-blue-400 hover:opacity-100 transition cursor-pointer">
+              TOURNAMENTS
+            </button>
+            <button onClick={() => navigate("/all-games")} className="hover:text-blue-400 hover:opacity-100 transition cursor-pointer">
+              GAMES
+            </button>
+            <button onClick={() => navigate("/all-teams")} className="hover:text-blue-400 hover:opacity-100 transition cursor-pointer">
+              TEAMS
+            </button>
+          </nav>
 
-        <div>
-        {!isAuthenticated ? (
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 rounded-full bg-[#f6f2e8] px-5 py-2 text-sm font-semibold text-[#0b0f14] shadow-[0_16px_40px_-24px_rgba(246,242,232,0.6)] hover:-translate-y-0.5 transition"
-          >
-            Login / Register
-          </Link>
-        ) : (
-          <Link
-            to={dashboardPath}
-            className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2 text-sm font-semibold text-white/90 hover:border-white/40 transition"
-          >
-            Go to dashboard
-          </Link>
-        )}
+          <div>
+          {!isAuthenticated ? (
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-2 rounded-full bg-[#f2f0e4] px-8 py-2.5 text-[11px] font-extrabold tracking-[0.1em] text-[#080b0f] shadow-xl hover:-translate-y-0.5 transition"
+            >
+              LOGIN / REGISTER
+            </Link>
+          ) : (
+            <Link
+              to={dashboardPath}
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 px-8 py-2.5 text-[11px] font-extrabold tracking-[0.1em] text-[#f2f0e4] hover:border-white/40 transition"
+            >
+              GO TO DASHBOARD
+            </Link>
+          )}
+          </div>
         </div>
       </div>
     </header>
