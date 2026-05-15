@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import pulsegridLogo from "../../assets/pulisegrid_logo_only.png"
 
 type LandingHeaderProps = {
   isAuthenticated: boolean;
@@ -14,8 +15,12 @@ export function LandingHeader({ isAuthenticated, dashboardPath }: LandingHeaderP
           className="flex items-center gap-4 cursor-pointer" 
           onClick={() => navigate("/")}
         >
-          <div className="w-12 h-12 rounded-2xl bg-[#f2f0e4] flex items-center justify-center shadow-lg">
-            <span className="text-[#080b0f] font-bold text-base tracking-tighter">PG</span>
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden">
+            <img
+              src={pulsegridLogo}
+              alt="PG"
+              className="w-full h-full object-contain bg-transparent"
+            />
           </div>
           <span className="text-[#f2f0e4] font-semibold text-2xl tracking-tight">
             Pulsegrid
