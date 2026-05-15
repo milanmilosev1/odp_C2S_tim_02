@@ -50,9 +50,9 @@ export default function App() {
       <Route path="/admin/audit"       element={<ProtectedRoute requiredRole="admin"><AdminAuditPage /></ProtectedRoute>} />
 
       <Route path="/"            element={user?.role === "admin" ? <Navigate to="/admin" replace /> : <LandingPage />} />
-      <Route path="/tournaments" element={user?.role === "admin" ? <Navigate to="/admin/tournaments" replace /> : <TournamentsPage />} />
-      <Route path="/games"       element={user?.role === "admin" ? <Navigate to="/admin/games" replace /> : <GamesPage />} />
-      <Route path="/teams"       element={user?.role === "admin" ? <Navigate to="/admin/teams" replace /> : <TeamsPage />} />
+      <Route path="/all-tournaments" element={user?.role === "admin" ? <Navigate to="/admin/tournaments" replace /> : <TournamentsPage />} />
+      <Route path="/all-games"       element={user?.role === "admin" ? <Navigate to="/admin/games" replace /> : <GamesPage />} />
+      <Route path="/all-teams"       element={user?.role === "admin" ? <Navigate to="/admin/teams" replace /> : <TeamsPage />} />
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*"    element={<Navigate to="/404" replace />} />
     </Routes>

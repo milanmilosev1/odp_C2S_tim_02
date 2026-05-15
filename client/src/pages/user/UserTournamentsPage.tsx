@@ -72,7 +72,13 @@ export default function UserTournamentsPage() {
   const selectStyle = "bg-[#0d1117] border border-white/10 rounded-lg px-3 py-2 text-[10px] font-bold text-[#f2f0e4] focus:border-blue-500/50 outline-none cursor-pointer uppercase tracking-wider transition-all hover:border-white/20";
 
   return (
-    <div style={{ fontFamily: '"Space Grotesk", sans-serif' }} className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden">
+    <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden font-['Space_Grotesk',sans-serif]">
+      <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute top-1/3 -right-32 h-112 w-md rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2),rgba(16,185,129,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute top-2/3 -left-32 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.2),rgba(234,179,8,0)_70%)] blur-[100px]" />
+      <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/4 h-144 w-200 -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.25),rgba(139,92,246,0)_70%)] blur-[120px]" />
+      
       <div className="relative z-10">
         <TopNav />
 
@@ -91,11 +97,11 @@ export default function UserTournamentsPage() {
             {/* --- LEVA KOLONA: FILTERI I LISTA --- */}
             <div className="lg:col-span-7 flex flex-col space-y-6">
               <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-[0.1em] text-white uppercase italic">Available Tournaments</h2>
-                <div className="h-[1px] flex-1 ml-8 bg-white/10"></div>
+                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Available Tournaments</h2>
+                <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
 
-              <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md flex-1">
+              <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md flex-1">
                 {/* Search i Select Filteri */}
                 <div className="space-y-4 mb-8">
                   <input 
@@ -141,7 +147,7 @@ export default function UserTournamentsPage() {
                         className={`p-6 rounded-2xl border transition-all cursor-pointer ${
                           selectedTournament?.id === t.id 
                           ? 'bg-blue-500/10 border-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.1)]' 
-                          : 'bg-white/[0.03] border-white/5 hover:border-white/20'
+                          : 'bg-white/3 border-white/5 hover:border-white/20'
                         }`}
                       >
                          <div className="flex justify-between items-start">
@@ -167,11 +173,11 @@ export default function UserTournamentsPage() {
             {/* --- DESNA KOLONA: REGISTRACIJA --- */}
             <div className="lg:col-span-5 flex flex-col space-y-6">
               <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-[0.1em] text-white uppercase italic">Registration Panel</h2>
-                <div className="h-[1px] flex-1 ml-8 bg-white/10"></div>
+                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Registration Panel</h2>
+                <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
 
-              <div className="bg-white/[0.02] border border-white/5 rounded-[2.5rem] p-10 backdrop-blur-md flex-1 flex flex-col min-h-[450px]">
+              <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-10 backdrop-blur-md flex-1 flex flex-col min-h-112.5">
                 {selectedTournament ? (
                   <div className="space-y-10 flex flex-col h-full">
                     <div className="flex-1">

@@ -16,9 +16,10 @@ export function TournamentModal({ tournament, isOpen, onClose }: TournamentModal
     return () => {
       document.body.style.overflow = overflow;
     };
-  }, [isOpen]);
+  }, [isOpen, tournament?.minTeamSize]);
 
   if (!isOpen || !tournament) return null;
+
 
   return (
     <div className="fixed inset-0 z-50">
@@ -40,7 +41,7 @@ export function TournamentModal({ tournament, isOpen, onClose }: TournamentModal
               <h3 id="tournament-modal-title" className="text-xl font-semibold">
                 {tournament.name}
               </h3>
-              <p className="text-sm text-white/60 mt-1">{tournament.game} - {tournament.format}</p>
+              <p className="text-sm text-white/60 mt-1">{tournament.gameId} - {tournament.format}</p>
             </div>
             <button
               type="button"
@@ -63,16 +64,16 @@ export function TournamentModal({ tournament, isOpen, onClose }: TournamentModal
                 <p className="font-semibold mt-1">{tournament.prizePool ?? "-"}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                <p className="text-xs uppercase tracking-[0.24em] text-white/50">Max team size</p>
-                <p className="font-semibold mt-1">{tournament.maxTeamSize ?? "-"}</p>
+                <p className="text-xs uppercase tracking-[0.24em] text-white/50">Min team size</p>
+                <p className="font-semibold mt-1">{tournament.minTeamSize ?? "-"}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                <p className="text-xs uppercase tracking-[0.24em] text-white/50">Application deadline</p>
-                <p className="font-semibold mt-1">{tournament.applicationDeadline ?? "-"}</p>
+                <p className="text-xs uppercase tracking-[0.24em] text-white/50">Registration deadline</p>
+                <p className="font-semibold mt-1">{tournament.registrationDeadline?.split("T")[0] ?? "-"}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.24em] text-white/50">Game</p>
-                <p className="font-semibold mt-1">{tournament.game}</p>
+                <p className="font-semibold mt-1">{tournament.gameId}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.24em] text-white/50">Format</p>

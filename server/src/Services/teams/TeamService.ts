@@ -4,12 +4,17 @@ import ITeamCommands from "../../Domain/repositories/teams/ITeamCommands";
 import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
 import { ResultSetHeader, RowDataPacket } from "mysql2";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
+import ITeamService from '../../Domain/services/teams/ITeamService';
 
-export default class TeamService {
+export default class TeamService implements ITeamService {
     public constructor(
         private readonly teamQueries: ITeamQueries,
         private readonly teamCommands: ITeamCommands
     ) {}
+
+    async getAll(): Promise<Team[]> {
+        return await this.teamQueries.findAll();
+    }
 
     async getById(id: number): Promise<Team> {
         return await this.teamQueries.findById(id);

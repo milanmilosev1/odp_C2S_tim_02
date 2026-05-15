@@ -34,6 +34,10 @@ import UserWatchlistCommands from "./Database/repositories/userWatchlist/UserWat
 import UserWatchlistQueries from './Database/repositories/userWatchlist/UserWatchlistRepository';
 import TournamentController from "./WebAPI/controllers/TournamentController";
 import TournamentRegistrationService from "./Services/tournamentRegistration/TournamentRegistrationService";
+import TeamsCommands from "./Database/repositories/teams/TeamsCommands";
+import TeamsQueries from './Database/repositories/teams/TeamsQueries';
+import TeamService from "./Services/teams/TeamService";
+import TeamController from "./WebAPI/controllers/TeamController";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -60,6 +64,9 @@ const tournamentRegistrationsQueries = new TournamentRegistrationsQueries(db, lo
 const userWatchListCommands = new UserWatchlistCommands(db, logger);
 const userWatchlistQueries = new UserWatchlistQueries(db, logger);
 
+const teamsCommands = new TeamsCommands(db, logger);
+const teamsQueries = new TeamsQueries(db, logger); 
+
 
 // Services
 const authService   = new AuthService(userQueries, userCommands);
@@ -70,6 +77,8 @@ const matchPlayerService = new MatchPlayerService(matchPlayerCommands, matchPlay
 const tournamentService = new TournamentService(tournamentQueries, tournamentCommands, tournamentRegistrationsQueries,
     matchQueries, matchCommands, userWatchlistQueries, userWatchListCommands, logger);
 const tournamentRegistrationService = new TournamentRegistrationService(tournamentQueries, tournamentRegistrationsQueries, tournamentRegistrationCommands, logger);
+const teamsService = new TeamService(teamsQueries, teamsCommands);
+
 
 // Express
 const app = express();
@@ -81,5 +90,6 @@ app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1/games", new GameController(gameService).getRouter());
 app.use("/api/v1/matches", new MatchController(matchService, matchPlayerService).getRouter());
 app.use("/api/v1/tournaments", new TournamentController(tournamentService, tournamentRegistrationService).getRouter());
+app.use("/api/v1/teams", new TeamController(teamsService).getRouter());
 
 export default app;

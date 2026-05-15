@@ -1,12 +1,13 @@
 export type Tournament = {
   id: string;
   name: string;
-  game: string;
+  gameId: number;
   format: string;
   prizePool: string;
   status: string;
-  maxTeamSize?: number;
-  applicationDeadline?: string;
+  minTeamSize?: number;
+  registrationDeadline?: string;
+  startDate?: string;
   teamCount?: number;
 };
 

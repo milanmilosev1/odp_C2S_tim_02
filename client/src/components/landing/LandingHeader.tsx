@@ -21,13 +21,13 @@ export function LandingHeader({ isAuthenticated, dashboardPath }: LandingHeaderP
 
       <div className="flex items-center gap-8">
         <nav className="hidden md:flex items-center gap-6 text-s uppercase tracking-[0.28em] text-[#b4aa97]">
-          <button onClick={() => navigate("/tournaments")} className="hover:text-[#f3eee3] transition cursor-pointer">
+          <button onClick={() => navigate("/all-tournaments")} className="hover:text-[#f3eee3] transition cursor-pointer">
             TOURNAMENTS
           </button>
-          <button onClick={() => navigate("/games")} className="hover:text-[#f3eee3] transition cursor-pointer">
+          <button onClick={() => navigate("/all-games")} className="hover:text-[#f3eee3] transition cursor-pointer">
             GAMES
           </button>
-          <button onClick={() => navigate("/teams")} className="hover:text-[#f3eee3] transition cursor-pointer">
+          <button onClick={() => navigate("/all-teams")} className="hover:text-[#f3eee3] transition cursor-pointer">
             TEAMS
           </button>
         </nav>
