@@ -1,6 +1,6 @@
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
-import type { Team } from "../../types/landing/types";
+import type { Team, TeamDetails } from "../../types/landing/types";
 import type ITeamsAPIService from "./ITeamsAPIService";
 import type { ApiResponse } from "../../types/response/ApiResponse";
 
@@ -20,5 +20,9 @@ export const teamsApi: ITeamsAPIService = {
     async getAll(): Promise<ApiResponse<Team[]>> {
         return await axios.get<ApiResponse<Team[]>>(BASE, { headers: authHeader() })
             .then(r => r.data).catch(e => err(e, "Failed to load tournaments"));
+    },
+    async getById(id: string): Promise<ApiResponse<TeamDetails>> {
+        return await axios.get<ApiResponse<TeamDetails>>(`${BASE}/${id}`, { headers: authHeader() })
+            .then(r => r.data).catch(e => err(e, "Failed to load team"));
     }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { StatCard, Empty , Spinner } from "../../components/ui/UI";
+import { useNavigate } from "react-router-dom";
+import { PageHeader, StatCard, Empty, ErrorBox, Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
@@ -7,6 +8,7 @@ import type { Team } from "../../types/landing/types";
 
 export default function UserDashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamsError, setTeamsError] = useState("");
   const [isTeamsLoading, setIsTeamsLoading] = useState(true);
@@ -92,9 +94,13 @@ export default function UserDashboard() {
                 ) : (
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {teams.map((team) => (
-                      <div key={team.id} className="group flex items-center justify-between p-6 rounded-2xl bg-[#0d1117]/50 border border-white/5 hover:border-[#f2f0e4]/20 transition-all">
+                      <div 
+                        key={team.id} 
+                        onClick={() => navigate(`/team/${team.id}`)}
+                        className="group flex items-center justify-between p-6 rounded-2xl bg-[#0d1117]/50 border border-white/5 hover:border-[#f2f0e4]/20 transition-all cursor-pointer"
+                      >
                         <div>
-                          <p className="font-bold text-[#f2f0e4] tracking-tight">{team.name}</p>
+                          <p className="font-bold text-[#f2f0e4] tracking-tight group-hover:text-blue-400 transition-colors">{team.name}</p>
                           <p className="text-[10px] text-blue-400 font-bold tracking-widest uppercase mt-1">{team.tag}</p>
                         </div>
                         <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-[#f2f0e4] group-hover:text-[#080b0f] transition-all">

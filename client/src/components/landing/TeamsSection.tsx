@@ -52,14 +52,18 @@ export function TeamsSection({
         {teamsReady ? (
           teamsFilteredReady ? (
             filteredTeams.slice(0, 3).map((team) => (
-              <div key={team.id} className="rounded-3xl border border-white/10 bg-white/5 p-5">
+              <div 
+                key={team.id} 
+                onClick={() => navigate(`/team/${team.id}`)}
+                className="rounded-3xl border border-white/10 bg-white/5 p-5 cursor-pointer hover:bg-white/10 hover:border-white/20 transition-all group"
+              >
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <p className="text-lg font-semibold">{team.name}</p>
+                    <p className="text-lg font-semibold group-hover:text-blue-400 transition-colors">{team.name}</p>
                     <p className="text-xs uppercase tracking-[0.28em] text-white/50">{team.tag}</p>
                   </div>
-                  <div className="h-10 w-10 rounded-2xl border border-white/15 bg-[#f6f2e8] text-[#0b0f14] flex items-center justify-center text-xs font-semibold">
-                    {team.tag}
+                  <div className="h-10 w-10 rounded-2xl border border-white/15 bg-[#f6f2e8] text-[#0b0f14] flex items-center justify-center text-xs font-semibold overflow-hidden">
+                    {/* TODO: ADD TEAM LOGO */}
                   </div>
                 </div>
                 <p className="text-sm text-white/60">{team.members} active members</p>

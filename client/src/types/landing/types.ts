@@ -26,6 +26,16 @@ export type Team = {
   members: number;
 };
 
+export type TeamDetails = Team & {
+  logo?: string;
+  description?: string;
+  membersList?: {
+    id: string;
+    gamerTag: string;
+    role: string;
+  }[];
+};
+
 export type FeatureCard = {
   title: string;
   description: string;
