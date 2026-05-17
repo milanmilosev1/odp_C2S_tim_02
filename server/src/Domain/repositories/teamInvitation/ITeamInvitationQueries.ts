@@ -2,7 +2,7 @@ import TeamInvitation from "../../models/TeamInvitation";
 import { TeamInvitationStatus } from "../../enums/TeamInvitationStatus";
 
 export default interface ITeamInvitationQueries {
-    findById(id: number): Promise<TeamInvitation | null>;
+    findById(id: number): Promise<TeamInvitation>;
 
     findAll(): Promise<TeamInvitation[]>;
 
@@ -12,5 +12,5 @@ export default interface ITeamInvitationQueries {
 
     findByInviteeId(inviteeId: number): Promise<TeamInvitation[]>;
 
-    findPendingByTeamIdAndInviteeId(teamId: number,inviteeId: number): Promise<TeamInvitation>;
+    findPendingByTeamIdAndInviteeId(teamId: number, inviteeId: number): Promise<TeamInvitation>;
 }
