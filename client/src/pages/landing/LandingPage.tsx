@@ -12,8 +12,8 @@ import { LandingFooter } from "../../components/landing/LandingFooter";
 import { TournamentModal } from "../../components/landing/TournamentModal";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
-import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import type { ApiResponse } from "../../types/response/ApiResponse";
+import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 
 export default function LandingPage() {
     const navigate = useNavigate();

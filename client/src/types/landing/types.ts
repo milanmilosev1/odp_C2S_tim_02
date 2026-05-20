@@ -1,14 +1,35 @@
+export const TournamentFormat = {
+  SINGLE_ELIMINATION: "SINGLE_ELIMINATION",
+  DOUBLE_ELIMINATION: "DOUBLE_ELIMINATION",
+  ROUND_ROBIN: "ROUND_ROBIN",
+} as const;
+
+export type TournamentFormat = typeof TournamentFormat[keyof typeof TournamentFormat];
+
+export const TournamentStatus = {
+  UPCOMING: "UPCOMING",
+  ONGOING: "ONGOING",
+  COMPLETED: "COMPLETED",
+  CANCELLED: "CANCELLED",
+  REGISTRATION_OPEN: "REGISTRATION_OPEN",
+  REGISTRATION_CLOSED: "REGISTRATION_CLOSED",
+} as const;
+
+export type TournamentStatus = typeof TournamentStatus[keyof typeof TournamentStatus];
+
 export type Tournament = {
-  id: string;
+  id: string | number;
   name: string;
   gameId: number;
-  format: string;
-  prizePool: string;
-  status: string;
+  format: string | TournamentFormat;
+  prizePool: string | number;
+  status: string | TournamentStatus;
+  maxTeams?: number;
   minTeamSize?: number;
   registrationDeadline?: string;
   startDate?: string;
   teamCount?: number;
+  createdAt?: string;
 };
 
 export type Game = {
