@@ -27,13 +27,14 @@ export const tournametsApi: ITournametsAPIService = {
             .then(r => r.data).catch(e => err(e, "Failed to fetch tournament details"));
     },
     async createTournament(tournament: CreateTournamentDto){
+        console.log("Creating tournament\nName: ", tournament.name);
         return await axios.post<ApiResponse<Tournament>>(BASE + "/", 
-            {tournament: tournament}, {headers: authHeader()})
+            tournament, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to create tournament"))
     },
     async updateTournamentInfo(tournamentId: number, updated: Tournament){
         return await axios.put<ApiResponse<Tournament>>(BASE + "/" + tournamentId,
-            {updated: updated}, {headers: authHeader()})
+            updated, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to update tournament info"));
     },
     async deleteTournament(tournamentId: number){

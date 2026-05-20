@@ -64,23 +64,23 @@ export default class TournamentService implements ITournamentService {
     }
 
     public async create(dto: TournamentDto): Promise<Tournament> {
-        if (!this.isValidTournamentDto(dto)) {
+        const normalizedDto = this.normalizeDto(dto);
+        if (!this.isValidTournamentDto(normalizedDto)) {
             return new Tournament();
         }
 
-        const existingTournament = await this.tournamentQueries.findByName(dto.name.trim());
+        const existingTournament = await this.tournamentQueries.findByName(normalizedDto.name);
 
         if (this.exists(existingTournament)) {
             return new Tournament();
         }
 
-        const normalizedDto = this.normalizeDto(dto);
-
         return await this.tournamentCommands.create(normalizedDto);
     }
 
     public async update(id: number, dto: TournamentDto): Promise<boolean> {
-        if (!this.isValidId(id) || !this.isValidTournamentDto(dto)) {
+        const normalizedDto = this.normalizeDto(dto);
+        if (!this.isValidId(id) || !this.isValidTournamentDto(normalizedDto)) {
             return false;
         }
 
@@ -90,13 +90,11 @@ export default class TournamentService implements ITournamentService {
             return false;
         }
 
-        const tournamentWithSameName = await this.tournamentQueries.findByName(dto.name.trim());
+        const tournamentWithSameName = await this.tournamentQueries.findByName(normalizedDto.name);
 
         if (this.exists(tournamentWithSameName) && tournamentWithSameName.id !== id) {
             return false;
         }
-
-        const normalizedDto = this.normalizeDto(dto);
 
         const tournamentForUpdate = new Tournament(
             id,
@@ -244,17 +242,27 @@ export default class TournamentService implements ITournamentService {
         return tournament.id > 0;
     }
 
-    private normalizeDto(dto: TournamentDto): TournamentDto {
+    private normalizeDto(dto?: TournamentDto | null): TournamentDto {
+        const name = typeof dto?.name === "string" ? dto.name.trim() : "";
+        const gameId = Number(dto?.gameId);
+        const format = dto?.format as TournamentFormat;
+        const maxTeams = Number(dto?.maxTeams);
+        const minTeamSize = Number(dto?.minTeamSize);
+        const prizePool = Number(dto?.prizePool);
+        const registrationDeadline = this.toDate(dto?.registrationDeadline);
+        const startDate = this.toDate(dto?.startDate);
+        const status = dto?.status as TournamentStatus;
+
         return new TournamentDto(
-            dto.name.trim(),
-            dto.gameId,
-            dto.format,
-            dto.maxTeams,
-            dto.minTeamSize,
-            dto.prizePool,
-            dto.registrationDeadline,
-            dto.startDate,
-            dto.status
+            name,
+            gameId,
+            format,
+            maxTeams,
+            minTeamSize,
+            prizePool,
+            registrationDeadline,
+            startDate,
+            status
         );
     }
 
@@ -317,12 +325,32 @@ export default class TournamentService implements ITournamentService {
         return typeof prizePool === "number" && prizePool >= 0;
     }
 
-    private isValidDate(date: Date): boolean {
-        return date instanceof Date && !isNaN(date.getTime());
+    private isValidDate(date: Date | string): boolean {
+        const parsed = this.toDate(date);
+        return !isNaN(parsed.getTime());
     }
 
-    private isRegistrationBeforeStart(registrationDeadline: Date, startDate: Date): boolean {
-        return registrationDeadline.getTime() < startDate.getTime();
+    private isRegistrationBeforeStart(registrationDeadline: Date | string, startDate: Date | string): boolean {
+        const registration = this.toDate(registrationDeadline);
+        const start = this.toDate(startDate);
+
+        if (isNaN(registration.getTime()) || isNaN(start.getTime())) {
+            return false;
+        }
+
+        return registration.getTime() < start.getTime();
+    }
+
+    private toDate(value: Date | string | null | undefined): Date {
+        if (value instanceof Date) {
+            return value;
+        }
+
+        if (typeof value === "string") {
+            return new Date(value);
+        }
+
+        return new Date(NaN);
     }
 
     private isValidStatus(status: TournamentStatus): boolean {

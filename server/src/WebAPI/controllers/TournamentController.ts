@@ -51,7 +51,10 @@ export default class TournamentController {
 
     private async create(req: Request, res: Response): Promise<void> {
         try {
-            const tournament = await this.tournamentService.create(req.body);
+            const payload = req.body?.tournament ?? req.body;
+            if (!payload) { res.status(400).json({ success: false, message: "Invalid request data" }); return; }
+
+            const tournament = await this.tournamentService.create(payload);
             if (!tournament) { res.status(400).json({ success: false, message: "Failed to create tournament" }); return; }
 
             res.status(201).json({ success: true, data: tournament });
@@ -65,7 +68,10 @@ export default class TournamentController {
             const id = parseInt(<string>req.params.id, 10);
             if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
 
-            const success = await this.tournamentService.update(id, req.body);
+            const payload = req.body?.updated ?? req.body;
+            if (!payload) { res.status(400).json({ success: false, message: "Invalid request data" }); return; }
+
+            const success = await this.tournamentService.update(id, payload);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update tournament" }); return; }
 
             res.status(200).json({ success: true, message: "Tournament updated successfully" });
