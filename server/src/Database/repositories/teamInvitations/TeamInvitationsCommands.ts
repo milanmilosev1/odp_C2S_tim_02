@@ -5,6 +5,8 @@ import ITeamInvitationCommands from "../../../Domain/repositories/teamInvitation
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { TeamInvitationStatus } from "../../../Domain/enums/TeamInvitationStatus";
+import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
+
 
 export default class TeamInvitationsCommands implements ITeamInvitationCommands {
     public constructor(
@@ -118,4 +120,66 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
             res.conn.release();
         }
     }
+
+async acceptInvitationAndAddMember(
+    invitationId: number,
+    teamId: number,
+    inviteeId: number
+): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) return false;
+
+    try {
+        await res.conn.beginTransaction();
+
+        const [invitationResult] = await res.conn.execute<ResultSetHeader>(
+            `UPDATE teamInvitations
+             SET status = ?, respondedAt = ?
+             WHERE id = ? AND status = ?`,
+            [
+                TeamInvitationStatus.ACCEPTED,
+                new Date(),
+                invitationId,
+                TeamInvitationStatus.PENDING
+            ]
+        );
+
+        if (invitationResult.affectedRows === 0) {
+            await res.conn.rollback();
+            return false;
+        }
+
+        const [memberResult] = await res.conn.execute<ResultSetHeader>(
+            `INSERT INTO teamMembers (teamId, userId, role)
+             VALUES (?, ?, ?)`,
+            [
+                teamId,
+                inviteeId,
+                TeamMemberRole.MEMBER
+            ]
+        );
+
+        if (memberResult.affectedRows === 0) {
+            await res.conn.rollback();
+            return false;
+        }
+
+        await res.conn.commit();
+        return true;
+    }
+    catch (err) {
+        await res.conn.rollback();
+        this.logger.error(
+            "TeamInvitationCommands",
+            "acceptInvitationAndAddMember failed",
+            err
+        );
+        return false;
+    }
+    finally {
+        res.conn.release();
+    }
+}
+    
 }
