@@ -4,7 +4,6 @@ import Game from "../../../Domain/models/Game";
 import IGameCommands from "../../../Domain/repositories/game/IGameCommands";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
-import { GameGenres } from "../../../Domain/enums/GameGenres";
 
 export default class GameCommands implements IGameCommands {
     public constructor(
@@ -12,18 +11,7 @@ export default class GameCommands implements IGameCommands {
         private readonly logger: ILoggerService
     ) { }
 
-    private map(r: RowDataPacket): Game {
-        return new Game(
-            r.id,
-            r.name,
-            r.logo,
-            r.genre as GameGenres,
-            r.maxTeamSize,
-            new Date(r.createdAt)
-        );
-    }
-
-    async create(game: GameDto): Promise<Game> {
+    async create(game: Game): Promise<Game> {
         const res = await this.db.getWriteConnection();
 
         if (!res) return new Game();
@@ -49,7 +37,7 @@ export default class GameCommands implements IGameCommands {
                 [result.insertId]
             );
 
-            return rows.length > 0 ? this.map(rows[0]) : new Game();
+            return rows.length > 0 ? game : new Game();
         }
         catch (err) {
             this.logger.error("GameCommands", "create failed", err);

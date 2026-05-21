@@ -141,12 +141,7 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             res.conn.release();
         }
     }
-
-    async checkIfUserAlreadyInTeam(userId: number, teamId: number): Promise<boolean> {
-        const teamMember = await this.findById([teamId, userId]);
-        return teamMember.teamId !== 0 && teamMember.userId !== 0;
-    }
-
+    
     async findAllTeamsByUserId(userId: number): Promise<Team[]> {
         const res = await this.db.getReadConnection();
 

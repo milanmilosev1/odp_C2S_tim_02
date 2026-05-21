@@ -2,9 +2,7 @@ import { ResultSetHeader } from "mysql2";
 import Team from "../../../Domain/models/Team";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
-import TeamDto from "../../../Domain/DTOs/team/TeamDto";
 import ITeamCommands from "../../../Domain/repositories/teams/ITeamCommands";
-import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 
 export default class TeamsCommands implements ITeamCommands {
     public constructor(
@@ -12,7 +10,7 @@ export default class TeamsCommands implements ITeamCommands {
         private readonly logger: ILoggerService
     ) {}
 
-    async create(team: TeamDto): Promise<Team> {
+    async create(team: Team): Promise<Team> {
         const res = await this.db.getWriteConnection();
 
         if (!res) return new Team();
@@ -94,33 +92,6 @@ export default class TeamsCommands implements ITeamCommands {
             return result.affectedRows > 0;
         } catch (err) {
             this.logger.error("TeamsCommands", "delete failed", err);
-            return false;
-        } finally {
-            res.conn.release();
-        }
-    }
-
-    async addMember(
-        teamId: number,
-        userId: number,
-        role: TeamMemberRole
-    ): Promise<boolean> {
-        const res = await this.db.getWriteConnection();
-
-        if (!res) return false;
-
-        try {
-            const [result] = await res.conn.execute<ResultSetHeader>(
-                `
-                INSERT INTO teamMembers (teamId, userId, role)
-                VALUES (?, ?, ?)
-                `,
-                [teamId, userId, role]
-            );
-
-            return result.affectedRows > 0;
-        } catch (err) {
-            this.logger.error("TeamsCommands", "addMember failed", err);
             return false;
         } finally {
             res.conn.release();

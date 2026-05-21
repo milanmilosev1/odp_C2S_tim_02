@@ -6,6 +6,5 @@ export default interface ITeamCommands{
     create(dto: TeamDto): Promise<Team>;
     update(game: Team): Promise<boolean>;
     delete(id: number): Promise<boolean>;
-    addMember(teamId: number,userId : number, role :TeamMemberRole ) : Promise<boolean>;
 }
 

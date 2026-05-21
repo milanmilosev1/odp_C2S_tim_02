@@ -12,23 +12,7 @@ export default class MatchCommands implements IMatchCommands {
         private readonly logger: ILoggerService
     ) {}
 
-    private map(r: RowDataPacket): Match {
-        return new Match(
-            r.id,
-            r.tournamentId,
-            r.team1Id,
-            r.team2Id,
-            r.winnerId,
-            r.score,
-            r.round,
-            r.status as MatchStatus,
-            r.scheduledAt ? new Date(r.scheduledAt) : null,
-            r.playedAt ? new Date(r.playedAt) : null,
-            new Date(r.createdAt)
-        );
-    }
-
-    async create(dto: MatchDto): Promise<Match> {
+    async create(match: Match): Promise<Match> {
         const res = await this.db.getWriteConnection();
 
         if (!res) return new Match();
@@ -38,15 +22,15 @@ export default class MatchCommands implements IMatchCommands {
                 `INSERT INTO matches (tournamentId, team1Id, team2Id, winnerId, score, round, status, scheduledAt, playedAt)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 [
-                    dto.tournamentId,
-                    dto.team1Id,
-                    dto.team2Id,
-                    dto.winnerId ?? null,
-                    dto.score ?? null,
-                    dto.round,
-                    dto.status,
-                    dto.scheduledAt ?? null,
-                    dto.playedAt ?? null
+                    match.tournamentId,
+                    match.team1Id,
+                    match.team2Id,
+                    match.winnerId ?? null,
+                    match.score ?? null,
+                    match.round,
+                    match.status,
+                    match.scheduledAt ?? null,
+                    match.playedAt ?? null,
                 ]
             );
 
@@ -59,7 +43,7 @@ export default class MatchCommands implements IMatchCommands {
                 [result.insertId]
             );
 
-            return rows.length > 0 ? this.map(rows[0]) : new Match();
+            return rows.length > 0 ? match : new Match();
         }
         catch (err) {
             this.logger.error("MatchCommands", "create failed", err);
@@ -151,87 +135,6 @@ export default class MatchCommands implements IMatchCommands {
         }
         catch (err) {
             this.logger.error("MatchCommands", "delete failed", err);
-            return false;
-        }
-        finally {
-            res.conn.release();
-        }
-    }
-
-    async schedule(id: number, scheduledAt: Date): Promise<boolean> {
-        const res = await this.db.getWriteConnection();
-
-        if (!res) return false;
-
-        try {
-            const [result] = await res.conn.execute<ResultSetHeader>(
-                `UPDATE matches
-                 SET scheduledAt = ?, status = ?
-                 WHERE id = ?`,
-                [scheduledAt, MatchStatus.SCHEDULED, id]
-            );
-
-            return result.affectedRows > 0;
-        }
-        catch (err) {
-            this.logger.error("MatchCommands", "schedule failed", err);
-            return false;
-        }
-        finally {
-            res.conn.release();
-        }
-    }
-
-    async start(id: number): Promise<boolean> {
-        const res = await this.db.getWriteConnection();
-
-        if (!res) return false;
-
-        try {
-            const [result] = await res.conn.execute<ResultSetHeader>(
-                `UPDATE matches
-                 SET status = ?
-                 WHERE id = ?`,
-                [MatchStatus.ONGOING, id]
-            );
-
-            return result.affectedRows > 0;
-        }
-        catch (err) {
-            this.logger.error("MatchCommands", "start failed", err);
-            return false;
-        }
-        finally {
-            res.conn.release();
-        }
-    }
-
-    async complete(id: number, winnerId: number, score: string, playedAt?: Date): Promise<boolean> {
-        const res = await this.db.getWriteConnection();
-
-        if (!res) return false;
-
-        try {
-            const [result] = await res.conn.execute<ResultSetHeader>(
-                `UPDATE matches
-                 SET status = ?,
-                     winnerId = ?,
-                     score = ?,
-                     playedAt = ?
-                 WHERE id = ?`,
-                [
-                    MatchStatus.COMPLETED,
-                    winnerId,
-                    score,
-                    playedAt ?? new Date(),
-                    id
-                ]
-            );
-
-            return result.affectedRows > 0;
-        }
-        catch (err) {
-            this.logger.error("MatchCommands", "complete failed", err);
             return false;
         }
         finally {

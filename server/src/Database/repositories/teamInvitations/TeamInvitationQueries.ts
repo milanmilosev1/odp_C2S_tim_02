@@ -20,7 +20,7 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             r.status as TeamInvitationStatus,
             new Date(r.createdAt),
             //TODO
-            r.respondedAt ? new Date(r.respondedAt) : undefined
+            r.respondedAt ? new Date(r.respondedAt) : new Date()
         );
     }
 

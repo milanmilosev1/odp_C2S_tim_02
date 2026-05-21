@@ -26,7 +26,7 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
         );
     }
 
-    async create(teamInvitation: TeamInvitationDto): Promise<TeamInvitation> {
+    async create(teamInvitation: TeamInvitation): Promise<TeamInvitation> {
         const res = await this.db.getWriteConnection();
 
         if (!res) return new TeamInvitation();
@@ -120,66 +120,4 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
             res.conn.release();
         }
     }
-
-async acceptInvitationAndAddMember(
-    invitationId: number,
-    teamId: number,
-    inviteeId: number
-): Promise<boolean> {
-    const res = await this.db.getWriteConnection();
-
-    if (!res) return false;
-
-    try {
-        await res.conn.beginTransaction();
-
-        const [invitationResult] = await res.conn.execute<ResultSetHeader>(
-            `UPDATE teamInvitations
-             SET status = ?, respondedAt = ?
-             WHERE id = ? AND status = ?`,
-            [
-                TeamInvitationStatus.ACCEPTED,
-                new Date(),
-                invitationId,
-                TeamInvitationStatus.PENDING
-            ]
-        );
-
-        if (invitationResult.affectedRows === 0) {
-            await res.conn.rollback();
-            return false;
-        }
-
-        const [memberResult] = await res.conn.execute<ResultSetHeader>(
-            `INSERT INTO teamMembers (teamId, userId, role)
-             VALUES (?, ?, ?)`,
-            [
-                teamId,
-                inviteeId,
-                TeamMemberRole.MEMBER
-            ]
-        );
-
-        if (memberResult.affectedRows === 0) {
-            await res.conn.rollback();
-            return false;
-        }
-
-        await res.conn.commit();
-        return true;
-    }
-    catch (err) {
-        await res.conn.rollback();
-        this.logger.error(
-            "TeamInvitationCommands",
-            "acceptInvitationAndAddMember failed",
-            err
-        );
-        return false;
-    }
-    finally {
-        res.conn.release();
-    }
-}
-    
 }

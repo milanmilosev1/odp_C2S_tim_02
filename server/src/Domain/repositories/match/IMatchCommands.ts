@@ -10,10 +10,4 @@ export default interface IMatchCommands {
     update(match: Match): Promise<boolean>;
 
     delete(id: number): Promise<boolean>;
-
-    schedule(id: number, scheduledAt: Date): Promise<boolean>;
-
-    start(id: number): Promise<boolean>;
-
-    complete(id: number, winnerId: number, score: string, playedAt?: Date): Promise<boolean>;
 }

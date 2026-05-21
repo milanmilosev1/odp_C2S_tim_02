@@ -143,28 +143,4 @@ export default class TournamentRegistrationsQueries implements ITournamentRegist
             res.conn.release();
         }
     }
-
-    async countByTournamentId(tournamentId: number): Promise<number> {
-        const res = await this.db.getReadConnection();
-
-        if (!res) return 0;
-
-        try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(
-                `
-                SELECT COUNT(*) AS count
-                FROM tournamentRegistrations
-                WHERE tournamentId = ?
-                `,
-                [tournamentId]
-            );
-
-            return Number(rows[0]?.count ?? 0);
-        } catch (err) {
-            this.logger.error("TournamentRegistrationsQueries", "countByTournamentId failed", err);
-            return 0;
-        } finally {
-            res.conn.release();
-        }
-    }
 }

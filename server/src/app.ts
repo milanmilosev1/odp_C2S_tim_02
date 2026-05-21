@@ -15,7 +15,7 @@ import GameQueries from "./Database/repositories/games/GameQueries";
 import GameServices from "./Services/games/GameServices";
 import AuditLogCommands from "./Database/repositories/auditLogs/AuditLogCommands";
 import GameController from "./WebAPI/controllers/GameController";
-import { UserQueries } from "./Database/repositories/users/UserRepository";
+import { UserQueries } from "./Database/repositories/users/UserQueries";
 import { UserCommands } from "./Database/repositories/users/UserCommands";
 import MatchQueries from "./Database/repositories/matches/MatchQueries";
 import MatchCommands from "./Database/repositories/matches/MatchCommands";
