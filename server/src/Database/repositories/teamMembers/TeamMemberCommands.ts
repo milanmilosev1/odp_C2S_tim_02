@@ -96,4 +96,53 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
     const teamMember = new TeamMember(id, id[0], id[1], TeamMemberRole.MEMBER);
     return this.update(teamMember);
     }
+
+    async transferCaptain(
+    teamId: number,
+    oldCaptainId: number,
+    newCaptainId: number
+): Promise<boolean> {
+    const res = await this.db.getWriteConnection();
+
+    if (!res) return false;
+
+    try {
+        await res.conn.beginTransaction();
+
+        const [oldCaptainResult] = await res.conn.execute<ResultSetHeader>(
+            `UPDATE teamMembers
+             SET role = ?
+             WHERE teamId = ? AND userId = ?`,
+            [TeamMemberRole.MEMBER, teamId, oldCaptainId]
+        );
+
+        if (oldCaptainResult.affectedRows === 0) {
+            await res.conn.rollback();
+            return false;
+        }
+
+        const [newCaptainResult] = await res.conn.execute<ResultSetHeader>(
+            `UPDATE teamMembers
+             SET role = ?
+             WHERE teamId = ? AND userId = ?`,
+            [TeamMemberRole.CAPTAIN, teamId, newCaptainId]
+        );
+
+        if (newCaptainResult.affectedRows === 0) {
+            await res.conn.rollback();
+            return false;
+        }
+
+        await res.conn.commit();
+        return true;
+    }
+    catch (err) {
+        await res.conn.rollback();
+        this.logger.error("TeamMemberRepository", "transferCaptain failed", err);
+        return false;
+    }
+    finally {
+        res.conn.release();
+    }
+}
 }

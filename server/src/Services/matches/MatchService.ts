@@ -12,35 +12,126 @@ export default class MatchService implements IMatchService {
         private readonly logger: ILoggerService
     ) {}
 
-    async createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<boolean> {
-        return await this.matchCommands.createFromTournament(tournamentId, team1Id, team2Id, round, status);
-    }
-
-    async updateResult(matchId: number, result: string): Promise<boolean> {
-        let match = await this.matchQueries.findById(matchId)
-        if(match.id === 0){
-            this.logger.info("Match service", "Match not found");
+    async createFromTournament(
+        tournamentId: number,
+        team1Id: number,
+        team2Id: number,
+        round: number,
+        status: MatchStatus
+    ): Promise<boolean> {
+        if (
+            tournamentId <= 0 ||
+            team1Id <= 0 ||
+            team2Id <= 0 ||
+            round <= 0
+        ) {
             return false;
         }
-        match.score = result;
-        return await this.matchCommands.update(match);
+
+        if (team1Id === team2Id) {
+            return false;
+        }
+
+        return await this.matchCommands.createFromTournament(
+            tournamentId,
+            team1Id,
+            team2Id,
+            round,
+            status
+        );
+    }
+
+    async updateResult(
+        matchId: number,
+        winnerId: number,
+        score: string
+    ): Promise<boolean> {
+        if (matchId <= 0 || winnerId <= 0) {
+            return false;
+        }
+
+        if (!this.isValidScore(score)) {
+            this.logger.info("MatchService", "Invalid match score format");
+            return false;
+        }
+
+        const match = await this.matchQueries.findById(matchId);
+
+        if (match.id === 0) {
+            this.logger.info("MatchService", "Match not found");
+            return false;
+        }
+
+        if (match.status === MatchStatus.COMPLETED) {
+            this.logger.info("MatchService", "Match already completed");
+            return false;
+        }
+
+        if (winnerId !== match.team1Id && winnerId !== match.team2Id) {
+            this.logger.info("MatchService", "Winner is not part of this match");
+            return false;
+        }
+
+        return await this.matchCommands.complete(
+            matchId,
+            winnerId,
+            score,
+            new Date()
+        );
     }
 
     async getMatchesByTournamentId(tournamentId: number): Promise<Match[]> {
-        let matches = await this.matchQueries.findByTournamentId(tournamentId);
-        if(matches.length === 0){
-            this.logger.info("Match service", "No matches linked to this tournament");
+        if (tournamentId <= 0) {
+            return [];
+        }
+
+        const matches = await this.matchQueries.findByTournamentId(tournamentId);
+
+        if (matches.length === 0) {
+            this.logger.info(
+                "MatchService",
+                "No matches linked to this tournament"
+            );
         }
 
         return matches;
     }
-    
+
     async getById(id: number): Promise<Match> {
-        let match = await this.matchQueries.findById(id);
-        if(match.id === 0){
-            this.logger.info("Match service", "Match not found");
+        if (id <= 0) {
+            return new Match();
+        }
+
+        const match = await this.matchQueries.findById(id);
+
+        if (match.id === 0) {
+            this.logger.info("MatchService", "Match not found");
         }
 
         return match;
+    }
+
+    private isValidScore(score: string): boolean {
+        if (!score) {
+            return false;
+        }
+
+        const regex = /^\d+:\d+$/;
+
+        if (!regex.test(score)) {
+            return false;
+        }
+
+        const [left, right] = score.split(":").map(Number);
+
+        if (left < 0 || right < 0) {
+            return false;
+        }
+
+        if (left === right) {
+            return false;
+        }
+
+        return true;
     }
 }
