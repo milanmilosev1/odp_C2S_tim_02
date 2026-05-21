@@ -2,7 +2,7 @@ import TournamentRegistrationDto from "../../DTOs/tournamentRegistration/Tournam
 import TournamentRegistration from "../../models/TournamentRegistration";
 
 export default interface ITournamentRegistrationsCommands {
-    create(registration: TournamentRegistrationDto): Promise<TournamentRegistration>;
+    create(registration: TournamentRegistration): Promise<TournamentRegistration>;
     update(registration: TournamentRegistration): Promise<boolean>;
     delete(tournamentId: number, teamId: number): Promise<boolean>;
 }

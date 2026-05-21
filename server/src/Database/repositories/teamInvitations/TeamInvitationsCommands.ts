@@ -1,11 +1,9 @@
 import { ResultSetHeader, RowDataPacket } from "mysql2";
-import TeamInvitationDto from "../../../Domain/DTOs/teamInvitation/TeamInvitationDto";
 import TeamInvitation from "../../../Domain/models/TeamInvitation";
 import ITeamInvitationCommands from "../../../Domain/repositories/teamInvitation/ITeamInvitationCommands";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { TeamInvitationStatus } from "../../../Domain/enums/TeamInvitationStatus";
-import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 
 
 export default class TeamInvitationsCommands implements ITeamInvitationCommands {
@@ -33,14 +31,15 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                `INSERT INTO teamInvitations (teamId, inviterId, inviteeId, status, respondedAt)
-                 VALUES (?, ?, ?, ?, ?)`,
+                `INSERT INTO teamInvitations (teamId, inviterId, inviteeId, status, respondedAt, createdAt)
+                 VALUES (?, ?, ?, ?, ?, ?)`,
                 [
                     teamInvitation.teamId,
                     teamInvitation.inviterId,
                     teamInvitation.inviteeId,
                     teamInvitation.status,
-                    teamInvitation.respondedAt ?? null
+                    teamInvitation.respondedAt ?? null,
+                    teamInvitation.createdAt ?? null
                 ]
             );
 

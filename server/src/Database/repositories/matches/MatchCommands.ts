@@ -1,5 +1,4 @@
 import { ResultSetHeader, RowDataPacket } from "mysql2";
-import MatchDto from "../../../Domain/DTOs/match/MatchDto";
 import { MatchStatus } from "../../../Domain/enums/MatchStatus";
 import Match from "../../../Domain/models/Match";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";

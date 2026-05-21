@@ -18,6 +18,13 @@ export default class MatchPlayerService implements IMatchPlayerService {
         private readonly logger: ILoggerService
     ) {}
 
+    async getPlayersByMatchId(matchId: number): Promise<MatchPlayer[]> {
+        if (!matchId || matchId <= 0) {
+            return [];
+        }
+        return await this.queries.findByMatchId(matchId);
+    }
+
     async addMatchPlayer(
         dto: CreateMatchPlayerDto,
         captainId: number

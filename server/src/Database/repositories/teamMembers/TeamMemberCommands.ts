@@ -1,9 +1,7 @@
 import { ResultSetHeader, RowDataPacket } from "mysql2";
-import TeamMemberDto from "../../../Domain/DTOs/teamMember/TeamMemberDto";
 import TeamMember from "../../../Domain/models/TeamMember";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
-import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 import ITeamMemberCommands from "../../../Domain/repositories/teamMember/ITeamMemberCommands";
 
 export default class TeamMemberCommands implements ITeamMemberCommands {
@@ -42,8 +40,6 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
             res.conn.release();
         }
     }
-
-   
 
     async update(teamMember: TeamMember): Promise<boolean> {
         const res = await this.db.getWriteConnection();

@@ -48,7 +48,7 @@ export default class GameCommands implements IGameCommands {
         }
     }
 
-    async update(id: number, dto: GameDto): Promise<boolean> {
+    async update(id: number, game: Game): Promise<boolean> {
         const res = await this.db.getWriteConnection();
 
         if (!res) return false;
@@ -59,10 +59,10 @@ export default class GameCommands implements IGameCommands {
                  SET name = ?, logo = ?, genre = ?, maxTeamSize = ?
                  WHERE id = ?`,
                 [
-                    dto.name,
-                    dto.logo ?? null,
-                    dto.genre,
-                    dto.maxTeamSize,
+                    game.name,
+                    game.logo ?? null,
+                    game.genre,
+                    game.maxTeamSize,
                     id
                 ]
             );

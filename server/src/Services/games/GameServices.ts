@@ -35,7 +35,15 @@ export default class GameServices implements IGameServices {
             return new Game();
         }
 
-        const createdGame = await this.gameCommands.create(dto);
+        const game = new Game(0,
+            dto.name,
+            dto.logo,
+            dto.genre,
+            dto.maxTeamSize,
+            new Date(Date.now())
+        );
+
+        const createdGame = await this.gameCommands.create(game);
 
         if (createdGame.id === 0) {
             return new Game();
