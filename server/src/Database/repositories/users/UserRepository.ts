@@ -1,132 +1,146 @@
-import { RowDataPacket, ResultSetHeader } from "mysql2";
-import { IUserQueries} from "../../../Domain/repositories/users/IUserQueries";
+import { RowDataPacket } from "mysql2";
+import { IUserQueries } from "../../../Domain/repositories/users/IUserQueries";
 import { User } from "../../../Domain/models/User";
 import { UserRole } from "../../../Domain/enums/UserRole";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 
 export class UserQueries implements IUserQueries {
-  public constructor(
-    private readonly db: DbManager,
-    private readonly logger: ILoggerService,
-  ) {}
+    public constructor(
+        private readonly db: DbManager,
+        private readonly logger: ILoggerService
+    ) {}
 
-  private map(r: RowDataPacket): User {
-    return new User(r.id, 
-                    r.gamerTag, 
-                    r.fullName,
-                    r.email, 
-                    r.role as UserRole, 
-                    r.profilePhoto,
-                    r.passwordHash, 
-                    r.isActive,
-                    new Date(r.createdAt));
-  }
+    private map(r: RowDataPacket): User {
+        return new User(
+            r.id,
+            r.gamerTag,
+            r.fullName,
+            r.email,
+            r.role as UserRole,
+            r.profilePhoto,
+            r.passwordHash,
+            r.isActive,
+            new Date(r.createdAt)
+        );
+    }
 
-  async create(user: User): Promise<User> {
-    const res = await this.db.getWriteConnection();
-    if (!res) return new User();
-    try {
-      const [result] = await res.conn.execute<ResultSetHeader>(
-        `INSERT INTO users (gamerTag, fullName, email, role, profilePhoto, passwordHash) VALUES (?, ?, ?, ?, ?, ?)`,
-        [user.gamerTag, user.fullName, user.email, user.role, "", user.passwordHash]
-      );
-      if (result.insertId === 0) return new User();
-      return new User(result.insertId, user.gamerTag, user.fullName, user.email, user.role, user.passwordHash);
-    } catch (err) {
-      this.logger.error("UserRepository", "create failed", err);
-      return new User();
-    } finally { res.conn.release(); }
-  }
+    async findById(id: number): Promise<User> {
+        const res = await this.db.getReadConnection();
 
-  async findById(id: number): Promise<User> {
-    const res = await this.db.getReadConnection();
-    if (!res) return new User();
-    try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE id = ?`, [id]);
-      return rows.length > 0 ? this.map(rows[0]) : new User();
-    } catch (err) {
-      this.logger.error("UserRepository", "findById failed", err);
-      return new User();
-    } finally { res.conn.release(); }
-  }
+        if (!res) return new User();
 
-  async findBygamerTag(gamerTag: string): Promise<User> {
-    const res = await this.db.getReadConnection();
-    if (!res) return new User();
-    try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE gamerTag = ?`, [gamerTag]);
-      return rows.length > 0 ? this.map(rows[0]) : new User();
-    } catch (err) {
-      this.logger.error("UserRepository", "findBygamerTag failed", err);
-      return new User();
-    } finally { res.conn.release(); }
-  }
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `
+                SELECT *
+                FROM users
+                WHERE id = ?
+                `,
+                [id]
+            );
 
-  async findByEmail(email: string): Promise<User> {
-    const res = await this.db.getReadConnection();
-    if (!res) return new User();
-    try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users WHERE email = ?`, [email]);
-      return rows.length > 0 ? this.map(rows[0]) : new User();
-    } catch (err) {
-      this.logger.error("UserRepository", "findByEmail failed", err);
-      return new User();
-    } finally { res.conn.release(); }
-  }
+            return rows.length > 0 ? this.map(rows[0]) : new User();
+        } catch (err) {
+            this.logger.error("UserQueries", "findById failed", err);
+            return new User();
+        } finally {
+            res.conn.release();
+        }
+    }
 
-  async findAll(): Promise<User[]> {
-    const res = await this.db.getReadConnection();
-    if (!res) return [];
-    try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(`SELECT * FROM users ORDER BY id ASC`);
-      return rows.map((r) => this.map(r));
-    } catch (err) {
-      this.logger.error("UserRepository", "findAll failed", err);
-      return [];
-    } finally { res.conn.release(); }
-  }
+    async findByGamerTag(gamerTag: string): Promise<User> {
+        const res = await this.db.getReadConnection();
 
-  async update(user: User): Promise<boolean> {
-    const res = await this.db.getWriteConnection();
-    if (!res) return false;
-    try {
-      const [result] = await res.conn.execute<ResultSetHeader>(
-        `UPDATE users SET gamerTag = ?, email = ?, role = ?, isActive = ? WHERE id = ?`,
-        [user.gamerTag, user.email, user.role, user.isActive, user.id]
-      );
-      return result.affectedRows > 0;
-    } catch (err) {
-      this.logger.error("UserRepository", "update failed", err);
-      return false;
-    } finally { res.conn.release(); }
-  }
+        if (!res) return new User();
 
-  async deactivate(id: number): Promise<boolean> {
-    const res = await this.db.getWriteConnection();
-    if (!res) return false;
-    try {
-      const [result] = await res.conn.execute<ResultSetHeader>(
-        `UPDATE users SET isActive = 0 WHERE id = ?`, [id]
-      );
-      return result.affectedRows > 0;
-    } catch (err) {
-      this.logger.error("UserRepository", "deactivate failed", err);
-      return false;
-    } finally { res.conn.release(); }
-  }
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `
+                SELECT *
+                FROM users
+                WHERE gamerTag = ?
+                `,
+                [gamerTag]
+            );
 
-  async exists(id: number): Promise<boolean> {
-    const res = await this.db.getReadConnection();
-    if (!res) return false;
-    try {
-      const [rows] = await res.conn.execute<RowDataPacket[]>(
-        `SELECT COUNT(*) as cnt FROM users WHERE id = ?`, [id]
-      );
-      return (rows[0]?.cnt ?? 0) > 0;
-    } catch (err) {
-      this.logger.error("UserRepository", "exists failed", err);
-      return false;
-    } finally { res.conn.release(); }
-  }
+            return rows.length > 0 ? this.map(rows[0]) : new User();
+        } catch (err) {
+            this.logger.error("UserQueries", "findByGamerTag failed", err);
+            return new User();
+        } finally {
+            res.conn.release();
+        }
+    }
+
+    async findByEmail(email: string): Promise<User> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) return new User();
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `
+                SELECT *
+                FROM users
+                WHERE email = ?
+                `,
+                [email]
+            );
+
+            return rows.length > 0 ? this.map(rows[0]) : new User();
+        } catch (err) {
+            this.logger.error("UserQueries", "findByEmail failed", err);
+            return new User();
+        } finally {
+            res.conn.release();
+        }
+    }
+
+    async findAll(): Promise<User[]> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) return [];
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `
+                SELECT *
+                FROM users
+                ORDER BY id ASC
+                `
+            );
+
+            return rows.map((r) => this.map(r));
+        } catch (err) {
+            this.logger.error("UserQueries", "findAll failed", err);
+            return [];
+        } finally {
+            res.conn.release();
+        }
+    }
+
+    async exists(id: number): Promise<boolean> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) return false;
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `
+                SELECT COUNT(*) AS cnt
+                FROM users
+                WHERE id = ?
+                `,
+                [id]
+            );
+
+            return Number(rows[0]?.cnt ?? 0) > 0;
+        } catch (err) {
+            this.logger.error("UserQueries", "exists failed", err);
+            return false;
+        } finally {
+            res.conn.release();
+        }
+    }
 }
