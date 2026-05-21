@@ -1,4 +1,3 @@
-import AuditLog from "../../Domain/models/AuditLog";
 import IAuditLogService, { AuditLogPage } from "../../Domain/services/audit/IAuditService";
 import IAuditLogQueries from "../../Domain/repositories/auditLog/IAuditLogQueries";
 
@@ -11,18 +10,19 @@ export default class AuditLogService implements IAuditLogService {
         const safePage = this.normalizePage(page);
         const safePageSize = this.normalizePageSize(pageSize);
 
-        const logs = await this.auditLogQueries.findAll();
+        const offset = (safePage - 1) * safePageSize;
 
-        const total = logs.length;
-        const totalPages = this.calculateTotalPages(total, safePageSize);
-        const paginatedLogs = this.paginate(logs, safePage, safePageSize);
+        const [logs, total] = await Promise.all([
+            this.auditLogQueries.findPage(safePageSize, offset),
+            this.auditLogQueries.countAll()
+        ]);
 
         return {
-            logs: paginatedLogs,
+            logs,
             total,
             page: safePage,
             pageSize: safePageSize,
-            totalPages
+            totalPages: this.calculateTotalPages(total, safePageSize)
         };
     }
 
@@ -48,12 +48,5 @@ export default class AuditLogService implements IAuditLogService {
 
     private calculateTotalPages(total: number, pageSize: number): number {
         return Math.ceil(total / pageSize);
-    }
-
-    private paginate(logs: AuditLog[], page: number, pageSize: number): AuditLog[] {
-        const startIndex = (page - 1) * pageSize;
-        const endIndex = startIndex + pageSize;
-
-        return logs.slice(startIndex, endIndex);
     }
 }

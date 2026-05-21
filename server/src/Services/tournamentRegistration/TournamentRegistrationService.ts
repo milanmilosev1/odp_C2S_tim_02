@@ -1,5 +1,6 @@
 import TournamentRegistration from "../../Domain/models/TournamentRegistration";
 import TournamentRegistrationDto from "../../Domain/DTOs/tournamentRegistration/TournamentRegistrationDto";
+import { Tournament } from "../../Domain/models/Tournament";
 import { TournamentRegistrationStatus } from "../../Domain/enums/TournamentRegistrationStatus";
 import { TournamentStatus } from "../../Domain/enums/TournamentStatus";
 import ITournamentRegistrationService from "../../Domain/services/tournamentRegistration/ITournamentRegistrationService";
@@ -16,14 +17,17 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         private readonly logger: ILoggerService
     ) {}
 
-    public async registerTeam(tournamentId: number, teamId: number): Promise<TournamentRegistration> {
+    public async registerTeam(
+        tournamentId: number,
+        teamId: number
+    ): Promise<TournamentRegistration> {
         if (!this.isValidId(tournamentId) || !this.isValidId(teamId)) {
             return new TournamentRegistration();
         }
 
         const tournament = await this.tournamentQueries.findById(tournamentId);
 
-        if (tournament.id === 0) {
+        if (!this.existsTournament(tournament)) {
             return new TournamentRegistration();
         }
 
@@ -31,13 +35,17 @@ export default class TournamentRegistrationService implements ITournamentRegistr
             return new TournamentRegistration();
         }
 
-        const existingRegistration = await this.registrationQueries.findById(tournamentId, teamId);
+        const existingRegistration = await this.registrationQueries.findById(
+            tournamentId,
+            teamId
+        );
 
-        if (existingRegistration.tournamentId !== 0 && existingRegistration.teamId !== 0) {
+        if (this.existsRegistration(existingRegistration)) {
             return new TournamentRegistration();
         }
 
-        const registeredTeamsCount = await this.registrationQueries.countByTournamentId(tournamentId);
+        const registeredTeamsCount =
+            await this.registrationQueries.countByTournamentId(tournamentId);
 
         if (registeredTeamsCount >= tournament.maxTeams) {
             return new TournamentRegistration();
@@ -50,53 +58,111 @@ export default class TournamentRegistrationService implements ITournamentRegistr
             TournamentRegistrationStatus.PENDING
         );
 
-        return await this.registrationCommands.create(dto);
+        const createdRegistration = await this.registrationCommands.create(dto);
+
+        if (!this.existsRegistration(createdRegistration)) {
+            this.logger.error(
+                "TournamentRegistrationService",
+                "registerTeam failed",
+                `Team ${teamId} was not registered for tournament ${tournamentId}`
+            );
+        }
+
+        return createdRegistration;
     }
 
-    public async deregisterTeam(tournamentId: number, teamId: number): Promise<boolean> {
+    public async deregisterTeam(
+        tournamentId: number,
+        teamId: number
+    ): Promise<boolean> {
         if (!this.isValidId(tournamentId) || !this.isValidId(teamId)) {
             return false;
         }
 
         const tournament = await this.tournamentQueries.findById(tournamentId);
 
-        if (tournament.id === 0) {
+        if (!this.existsTournament(tournament)) {
             return false;
         }
 
-        if (tournament.status === TournamentStatus.ONGOING || tournament.status === TournamentStatus.COMPLETED) {
+        if (!this.canDeregisterFromTournament(tournament)) {
             return false;
         }
 
-        const existingRegistration = await this.registrationQueries.findById(tournamentId, teamId);
+        const existingRegistration = await this.registrationQueries.findById(
+            tournamentId,
+            teamId
+        );
 
-        if (existingRegistration.tournamentId === 0 || existingRegistration.teamId === 0) {
+        if (!this.existsRegistration(existingRegistration)) {
             return false;
         }
 
-        return await this.registrationCommands.delete(tournamentId, teamId);
+        const deleted = await this.registrationCommands.delete(
+            tournamentId,
+            teamId
+        );
+
+        if (!deleted) {
+            this.logger.error(
+                "TournamentRegistrationService",
+                "deregisterTeam failed",
+                `Team ${teamId} was not deregistered from tournament ${tournamentId}`
+            );
+        }
+
+        return deleted;
     }
 
-    public async updateRegistrationStatus(tournamentId: number, teamId: number, status: TournamentRegistrationStatus): Promise<boolean> {
-        if (!this.isValidId(tournamentId) || !this.isValidId(teamId) || !this.isValidRegistrationStatus(status)) {
+    public async updateRegistrationStatus(
+        tournamentId: number,
+        teamId: number,
+        status: TournamentRegistrationStatus
+    ): Promise<boolean> {
+        if (
+            !this.isValidId(tournamentId) ||
+            !this.isValidId(teamId) ||
+            !this.isValidRegistrationStatus(status)
+        ) {
             return false;
         }
 
         const tournament = await this.tournamentQueries.findById(tournamentId);
 
-        if (tournament.id === 0) {
+        if (!this.existsTournament(tournament)) {
             return false;
         }
 
-        const registration = await this.registrationQueries.findById(tournamentId, teamId);
+        const registration = await this.registrationQueries.findById(
+            tournamentId,
+            teamId
+        );
 
-        if (registration.tournamentId === 0 || registration.teamId === 0) {
+        if (!this.existsRegistration(registration)) {
             return false;
         }
 
         registration.status = status;
 
-        return await this.registrationCommands.update(registration);
+        const updated = await this.registrationCommands.update(registration);
+
+        if (!updated) {
+            this.logger.error(
+                "TournamentRegistrationService",
+                "updateRegistrationStatus failed",
+                `Registration status was not updated for tournament ${tournamentId} and team ${teamId}`
+            );
+        }
+
+        return updated;
+    }
+
+    private existsTournament(tournament: Tournament): boolean {
+        return tournament.id > 0;
+    }
+
+    private existsRegistration(registration: TournamentRegistration): boolean {
+        return registration.tournamentId > 0 && registration.teamId > 0;
     }
 
     private isValidId(id: number): boolean {
@@ -107,12 +173,19 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         return Object.values(TournamentRegistrationStatus).includes(status);
     }
 
-    private canRegisterForTournament(tournament: any): boolean {
+    private canRegisterForTournament(tournament: Tournament): boolean {
         const now = new Date();
 
         return (
             tournament.status === TournamentStatus.REGISTRATION_OPEN &&
             tournament.registrationDeadline.getTime() > now.getTime()
+        );
+    }
+
+    private canDeregisterFromTournament(tournament: Tournament): boolean {
+        return (
+            tournament.status === TournamentStatus.UPCOMING ||
+            tournament.status === TournamentStatus.REGISTRATION_OPEN
         );
     }
 }
