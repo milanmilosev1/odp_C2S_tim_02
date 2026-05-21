@@ -5,7 +5,10 @@ import TournamentRegistration from "../../Domain/models/TournamentRegistration";
 import { TournamentStatus } from "../../Domain/enums/TournamentStatus";
 import { TournamentFormat } from "../../Domain/enums/TournamentFormat";
 import { TournamentRegistrationStatus } from "../../Domain/enums/TournamentRegistrationStatus";
-import ITournamentService, { TournamentDetails, TournamentFilters } from "../../Domain/services/tournaments/ITournamentService";
+import ITournamentService, {
+    TournamentDetails,
+    TournamentFilters
+} from "../../Domain/services/tournaments/ITournamentService";
 import ITournamentsQueries from "../../Domain/repositories/tournaments/ITournamentsQueries";
 import ITournamentsCommands from "../../Domain/repositories/tournaments/ITournamentsCommands";
 import ITournamentRegistrationsQueries from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsQueries";
@@ -16,6 +19,7 @@ import IUserWatchlistQueries from "../../Domain/repositories/userWatchlist/IUser
 import { MatchStatus } from "../../Domain/enums/MatchStatus";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 import UserWatchlist from "../../Domain/models/UserWatchlist";
+
 export default class TournamentService implements ITournamentService {
     public constructor(
         private readonly tournamentQueries: ITournamentsQueries,
@@ -35,6 +39,8 @@ export default class TournamentService implements ITournamentService {
             tournaments = await this.tournamentQueries.findByStatus(filters.status);
         } else if (filters?.gameId && this.isValidId(filters.gameId)) {
             tournaments = await this.tournamentQueries.findByGameId(filters.gameId);
+        } else if (filters?.format && this.isValidFormat(filters.format)) {
+            tournaments = await this.tournamentQueries.findByFormat(filters.format);
         } else {
             tournaments = await this.tournamentQueries.findAll();
         }
@@ -65,21 +71,35 @@ export default class TournamentService implements ITournamentService {
 
     public async create(dto: TournamentDto): Promise<Tournament> {
         const normalizedDto = this.normalizeDto(dto);
+
         if (!this.isValidTournamentDto(normalizedDto)) {
             return new Tournament();
         }
 
-        const existingTournament = await this.tournamentQueries.findByName(normalizedDto.name);
+        const existingTournament = await this.tournamentQueries.findByName(
+            normalizedDto.name
+        );
 
         if (this.exists(existingTournament)) {
             return new Tournament();
         }
 
-        return await this.tournamentCommands.create(normalizedDto);
+        const createdTournament = await this.tournamentCommands.create(normalizedDto);
+
+        if (!this.exists(createdTournament)) {
+            this.logger.error(
+                "TournamentService",
+                "create failed",
+                `Tournament ${normalizedDto.name} was not created`
+            );
+        }
+
+        return createdTournament;
     }
 
     public async update(id: number, dto: TournamentDto): Promise<boolean> {
         const normalizedDto = this.normalizeDto(dto);
+
         if (!this.isValidId(id) || !this.isValidTournamentDto(normalizedDto)) {
             return false;
         }
@@ -90,9 +110,14 @@ export default class TournamentService implements ITournamentService {
             return false;
         }
 
-        const tournamentWithSameName = await this.tournamentQueries.findByName(normalizedDto.name);
+        const tournamentWithSameName = await this.tournamentQueries.findByName(
+            normalizedDto.name
+        );
 
-        if (this.exists(tournamentWithSameName) && tournamentWithSameName.id !== id) {
+        if (
+            this.exists(tournamentWithSameName) &&
+            tournamentWithSameName.id !== id
+        ) {
             return false;
         }
 
@@ -110,7 +135,17 @@ export default class TournamentService implements ITournamentService {
             existingTournament.createdAt
         );
 
-        return await this.tournamentCommands.update(tournamentForUpdate);
+        const updated = await this.tournamentCommands.update(tournamentForUpdate);
+
+        if (!updated) {
+            this.logger.error(
+                "TournamentService",
+                "update failed",
+                `Tournament ${id} was not updated`
+            );
+        }
+
+        return updated;
     }
 
     public async delete(id: number): Promise<boolean> {
@@ -124,10 +159,19 @@ export default class TournamentService implements ITournamentService {
             return false;
         }
 
-        return await this.tournamentCommands.delete(id);
+        const deleted = await this.tournamentCommands.delete(id);
+
+        if (!deleted) {
+            this.logger.error(
+                "TournamentService",
+                "delete failed",
+                `Tournament ${id} was not deleted`
+            );
+        }
+
+        return deleted;
     }
 
-    //TODO: Fix
     public async generateBracket(tournamentId: number): Promise<boolean> {
         if (!this.isValidId(tournamentId)) {
             return false;
@@ -139,23 +183,36 @@ export default class TournamentService implements ITournamentService {
             return false;
         }
 
-        if (tournament.status === TournamentStatus.COMPLETED || tournament.status === TournamentStatus.CANCELLED) {
+        if (tournament.format !== TournamentFormat.SINGLE_ELIMINATION) {
             return false;
         }
 
-        const existingMatches = await this.matchQueries.findByTournamentId(tournamentId);
+        if (tournament.status !== TournamentStatus.REGISTRATION_CLOSED) {
+            return false;
+        }
+
+        const existingMatches = await this.matchQueries.findByTournamentId(
+            tournamentId
+        );
 
         if (existingMatches.length > 0) {
             return false;
         }
 
-        const registrations = await this.registrationQueries.findByTournamentId(tournamentId);
+        const registrations = await this.registrationQueries.findByTournamentId(
+            tournamentId
+        );
 
         const confirmedRegistrations = registrations.filter(
-            registration => registration.status === TournamentRegistrationStatus.CONFIRMED
+            (registration) =>
+                registration.status === TournamentRegistrationStatus.CONFIRMED
         );
 
         if (confirmedRegistrations.length < 2) {
+            return false;
+        }
+
+        if (confirmedRegistrations.length % 2 !== 0) {
             return false;
         }
 
@@ -175,6 +232,12 @@ export default class TournamentService implements ITournamentService {
             );
 
             if (!created) {
+                this.logger.error(
+                    "TournamentService",
+                    "generateBracket failed",
+                    `Match was not created for tournament ${tournamentId}`
+                );
+
                 return false;
             }
         }
@@ -182,53 +245,89 @@ export default class TournamentService implements ITournamentService {
         return true;
     }
 
-    public async addToWatchlist(tournamentId: number, userId: number): Promise<boolean> {
-    if (!this.isValidId(tournamentId) || !this.isValidId(userId)) {
-        return false;
+    public async addToWatchlist(
+        tournamentId: number,
+        userId: number
+    ): Promise<boolean> {
+        if (!this.isValidId(tournamentId) || !this.isValidId(userId)) {
+            return false;
+        }
+
+        const tournament = await this.tournamentQueries.findById(tournamentId);
+
+        if (!this.exists(tournament)) {
+            return false;
+        }
+
+        const existingWatchlistItem =
+            await this.watchlistQueries.findByUserIdAndTournamentId(
+                userId,
+                tournamentId
+            );
+
+        if (this.watchlistItemExists(existingWatchlistItem)) {
+            return false;
+        }
+
+        const newWatchlistItem = new UserWatchlist(
+            userId,
+            tournamentId,
+            new Date()
+        );
+
+        const createdWatchlistItem = await this.watchlistCommands.create(
+            newWatchlistItem
+        );
+
+        const created = this.watchlistItemExists(createdWatchlistItem);
+
+        if (!created) {
+            this.logger.error(
+                "TournamentService",
+                "addToWatchlist failed",
+                `User ${userId} was not added to watchlist for tournament ${tournamentId}`
+            );
+        }
+
+        return created;
     }
 
-    const tournament = await this.tournamentQueries.findById(tournamentId);
+    public async removeFromWatchlist(
+        tournamentId: number,
+        userId: number
+    ): Promise<boolean> {
+        if (!this.isValidId(tournamentId) || !this.isValidId(userId)) {
+            return false;
+        }
 
-    if (!this.exists(tournament)) {
-        return false;
+        const tournament = await this.tournamentQueries.findById(tournamentId);
+
+        if (!this.exists(tournament)) {
+            return false;
+        }
+
+        const existingWatchlistItem =
+            await this.watchlistQueries.findByUserIdAndTournamentId(
+                userId,
+                tournamentId
+            );
+
+        if (!this.watchlistItemExists(existingWatchlistItem)) {
+            return false;
+        }
+
+        const removed = await this.watchlistCommands.delete(userId, tournamentId);
+
+        if (!removed) {
+            this.logger.error(
+                "TournamentService",
+                "removeFromWatchlist failed",
+                `User ${userId} was not removed from watchlist for tournament ${tournamentId}`
+            );
+        }
+
+        return removed;
     }
-
-    const watchlistItem = await this.watchlistQueries.findByUserIdAndTournamentId(userId, tournamentId);
-
-    if (watchlistItem.userId !== 0 && watchlistItem.tournamentId !== 0) {
-        return false;
-    }
-
-    const newWatchlistItem = new UserWatchlist(
-        userId,
-        tournamentId,
-        new Date()
-    );
-
-    const createdWatchlistItem = await this.watchlistCommands.create(newWatchlistItem);
-
-    return createdWatchlistItem.userId !== 0 && createdWatchlistItem.tournamentId !== 0;
-}
-
-    public async removeFromWatchlist(tournamentId: number, userId: number): Promise<boolean> {
-    if (!this.isValidId(tournamentId) || !this.isValidId(userId)) {
-        return false;
-    }
-
-    const tournament = await this.tournamentQueries.findById(tournamentId);
-
-    if (!this.exists(tournament)) {
-        return false;
-    }
-
-    const watchlistItem = await this.watchlistQueries.findByUserIdAndTournamentId(userId, tournamentId);
-
-    if (watchlistItem.userId === 0 || watchlistItem.tournamentId === 0) {
-        return false;
-    }
-
-    return await this.watchlistCommands.delete(userId, tournamentId);
-}
 
     private emptyDetails(): TournamentDetails {
         return {
@@ -240,6 +339,10 @@ export default class TournamentService implements ITournamentService {
 
     private exists(tournament: Tournament): boolean {
         return tournament.id > 0;
+    }
+
+    private watchlistItemExists(userWatchlist: UserWatchlist): boolean {
+        return userWatchlist.userId > 0 && userWatchlist.tournamentId > 0;
     }
 
     private normalizeDto(dto?: TournamentDto | null): TournamentDto {
@@ -266,15 +369,23 @@ export default class TournamentService implements ITournamentService {
         );
     }
 
-    private applyFilters(tournaments: Tournament[], filters?: TournamentFilters): Tournament[] {
+    private applyFilters(
+        tournaments: Tournament[],
+        filters?: TournamentFilters
+    ): Tournament[] {
         if (!filters) {
             return tournaments;
         }
 
         return tournaments.filter((tournament) => {
-            const matchesGame = !filters.gameId || tournament.gameId === filters.gameId;
-            const matchesStatus = !filters.status || tournament.status === filters.status;
-            const matchesFormat = !filters.format || tournament.format === filters.format;
+            const matchesGame =
+                !filters.gameId || tournament.gameId === filters.gameId;
+
+            const matchesStatus =
+                !filters.status || tournament.status === filters.status;
+
+            const matchesFormat =
+                !filters.format || tournament.format === filters.format;
 
             return matchesGame && matchesStatus && matchesFormat;
         });
@@ -294,7 +405,10 @@ export default class TournamentService implements ITournamentService {
             this.isValidPrizePool(dto.prizePool) &&
             this.isValidDate(dto.registrationDeadline) &&
             this.isValidDate(dto.startDate) &&
-            this.isRegistrationBeforeStart(dto.registrationDeadline, dto.startDate) &&
+            this.isRegistrationBeforeStart(
+                dto.registrationDeadline,
+                dto.startDate
+            ) &&
             this.isValidStatus(dto.status)
         );
     }
@@ -322,19 +436,26 @@ export default class TournamentService implements ITournamentService {
     }
 
     private isValidPrizePool(prizePool: number): boolean {
-        return typeof prizePool === "number" && prizePool >= 0;
+        return typeof prizePool === "number" && !Number.isNaN(prizePool) && prizePool >= 0;
     }
 
     private isValidDate(date: Date | string): boolean {
         const parsed = this.toDate(date);
-        return !isNaN(parsed.getTime());
+
+        return !Number.isNaN(parsed.getTime());
     }
 
-    private isRegistrationBeforeStart(registrationDeadline: Date | string, startDate: Date | string): boolean {
+    private isRegistrationBeforeStart(
+        registrationDeadline: Date | string,
+        startDate: Date | string
+    ): boolean {
         const registration = this.toDate(registrationDeadline);
         const start = this.toDate(startDate);
 
-        if (isNaN(registration.getTime()) || isNaN(start.getTime())) {
+        if (
+            Number.isNaN(registration.getTime()) ||
+            Number.isNaN(start.getTime())
+        ) {
             return false;
         }
 
@@ -361,7 +482,9 @@ export default class TournamentService implements ITournamentService {
         return Object.values(TournamentFormat).includes(format);
     }
 
-    private createFirstRoundPairings(registrations: TournamentRegistration[]): { team1Id: number; team2Id: number }[] {
+    private createFirstRoundPairings(
+        registrations: TournamentRegistration[]
+    ): { team1Id: number; team2Id: number }[] {
         const pairings: { team1Id: number; team2Id: number }[] = [];
 
         for (let i = 0; i < registrations.length - 1; i += 2) {

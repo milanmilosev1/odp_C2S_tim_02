@@ -69,4 +69,51 @@ export default class AuditLogQueries implements IAuditLogQueries {
             res.conn.release();
         }
     }
+
+    async findPage(limit: number, offset: number): Promise<AuditLog[]> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return [];
+
+    try {
+        const [rows] = await res.conn.execute<RowDataPacket[]>(
+            `
+            SELECT *
+            FROM auditLogs
+            ORDER BY createdAt DESC
+            LIMIT ? OFFSET ?
+            `,
+            [limit, offset]
+        );
+
+        return rows.map((r) => this.map(r));
+    } catch (err) {
+        this.logger.error("AuditLogQueries", "findPage failed", err);
+        return [];
+    } finally {
+        res.conn.release();
+    }
+}
+
+async countAll(): Promise<number> {
+    const res = await this.db.getReadConnection();
+
+    if (!res) return 0;
+
+    try {
+        const [rows] = await res.conn.execute<RowDataPacket[]>(
+            `
+            SELECT COUNT(*) AS count
+            FROM auditLogs
+            `
+        );
+
+        return Number(rows[0]?.count ?? 0);
+    } catch (err) {
+        this.logger.error("AuditLogQueries", "countAll failed", err);
+        return 0;
+    } finally {
+        res.conn.release();
+    }
+}
 }

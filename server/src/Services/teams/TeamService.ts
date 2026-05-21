@@ -2,9 +2,8 @@ import TeamDto from "../../Domain/DTOs/team/TeamDto";
 import Team from "../../Domain/models/Team";
 import ITeamCommands from "../../Domain/repositories/teams/ITeamCommands";
 import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
-import { ResultSetHeader, RowDataPacket } from "mysql2";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
-import ITeamService from '../../Domain/services/teams/ITeamService';
+import ITeamService from "../../Domain/services/teams/ITeamService";
 
 export default class TeamService implements ITeamService {
     public constructor(
@@ -17,17 +16,35 @@ export default class TeamService implements ITeamService {
     }
 
     async getById(id: number): Promise<Team> {
-        return await this.teamQueries.findById(id);
+        if (!this.isValidId(id)) {
+            return new Team();
+        }
+
+        const team = await this.teamQueries.findById(id);
+
+        if (!this.exists(team)) {
+            return new Team();
+        }
+
+        return team;
     }
 
-   /* async findByName(name: string): Promise<Team> {
-        return await this.teamQueries.findByName(name);
-    }*/
-
     async create(dto: TeamDto, userId: number): Promise<Team> {
-        const createdTeam = await this.teamCommands.create(dto);
+        if (!this.isValidId(userId) || !this.isValidTeamDto(dto)) {
+            return new Team();
+        }
 
-        if (!createdTeam.id) {
+        const existingTeam = await this.teamQueries.findByName(dto.name.trim());
+
+        if (this.exists(existingTeam)) {
+            return new Team();
+        }
+
+        const normalizedDto = this.normalizeDto(dto);
+
+        const createdTeam = await this.teamCommands.create(normalizedDto);
+
+        if (!this.exists(createdTeam)) {
             return new Team();
         }
 
@@ -45,9 +62,17 @@ export default class TeamService implements ITeamService {
     }
 
     async update(id: number, dto: TeamDto, userId: number): Promise<boolean> {
+        if (
+            !this.isValidId(id) ||
+            !this.isValidId(userId) ||
+            !this.isValidTeamDto(dto)
+        ) {
+            return false;
+        }
+
         const existingTeam = await this.teamQueries.findById(id);
 
-        if (!existingTeam.gameId) {
+        if (!this.exists(existingTeam)) {
             return false;
         }
 
@@ -57,13 +82,23 @@ export default class TeamService implements ITeamService {
             return false;
         }
 
+        const normalizedDto = this.normalizeDto(dto);
+
+        const teamWithSameName = await this.teamQueries.findByName(
+            normalizedDto.name
+        );
+
+        if (this.exists(teamWithSameName) && teamWithSameName.id !== id) {
+            return false;
+        }
+
         const updatedTeam = new Team(
             id,
-            dto.name,
-            dto.tag,
-            dto.logo,
-            dto.description,
-            dto.gameId,
+            normalizedDto.name,
+            normalizedDto.tag,
+            normalizedDto.logo,
+            normalizedDto.description,
+            normalizedDto.gameId,
             existingTeam.createdAt
         );
 
@@ -71,9 +106,13 @@ export default class TeamService implements ITeamService {
     }
 
     async delete(id: number, userId: number): Promise<boolean> {
+        if (!this.isValidId(id) || !this.isValidId(userId)) {
+            return false;
+        }
+
         const existingTeam = await this.teamQueries.findById(id);
 
-        if (!existingTeam.gameId) {
+        if (!this.exists(existingTeam)) {
             return false;
         }
 
@@ -86,4 +125,44 @@ export default class TeamService implements ITeamService {
         return await this.teamCommands.delete(id);
     }
 
+    private exists(team: Team): boolean {
+        return team.id > 0;
+    }
+
+    private isValidId(id: number): boolean {
+        return Number.isInteger(id) && id > 0;
+    }
+
+    private normalizeDto(dto: TeamDto): TeamDto {
+        return new TeamDto(
+            dto.name.trim(),
+            dto.tag.trim(),
+            dto.logo,
+            dto.description,
+            dto.gameId
+        );
+    }
+
+    private isValidTeamDto(dto: TeamDto): boolean {
+        if (!dto) {
+            return false;
+        }
+
+        const name = dto.name?.trim();
+        const tag = dto.tag?.trim();
+
+        return (
+            this.isValidName(name) &&
+            this.isValidTag(tag) &&
+            this.isValidId(dto.gameId)
+        );
+    }
+
+    private isValidName(name: string): boolean {
+        return typeof name === "string" && name.length >= 2 && name.length <= 80;
+    }
+
+    private isValidTag(tag: string): boolean {
+        return typeof tag === "string" && tag.length >= 2 && tag.length <= 6;
+    }
 }

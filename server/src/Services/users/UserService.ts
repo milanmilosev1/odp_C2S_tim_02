@@ -11,9 +11,6 @@ export default class UserService implements IUserService {
         private readonly userCommands: IUserCommands,
         private readonly logger: ILoggerService
     ) {}
-    deactivate(id: number): Promise<boolean> {
-        throw new Error("Method not implemented.");
-    }
 
     async getAll(): Promise<User[]> {
         const users = await this.userQueries.findAll();
@@ -46,27 +43,44 @@ export default class UserService implements IUserService {
             return false;
         }
 
-        const userForUpdate = new User(
-            existingUser.id,
-            existingUser.gamerTag,
-            existingUser.fullName,
-            existingUser.email,
-            role,
-            existingUser.profilePhoto,
-            existingUser.passwordHash,
-            existingUser.isActive,
-            existingUser.createdAt
-        );
+        existingUser.role = role;
 
-        const updated = await this.userCommands.update(userForUpdate);
+        const updated = await this.userCommands.update(existingUser);
 
         if (!updated) {
-            this.logger.error("UserService", "updateRole failed", `Role was not updated for user ${id}`);
+            this.logger.error(
+                "UserService",
+                "updateRole failed",
+                `Role was not updated for user ${id}`
+            );
         }
 
         return updated;
     }
 
+    async deactivate(id: number): Promise<boolean> {
+        if (!this.isValidId(id)) {
+            return false;
+        }
+
+        const userExists = await this.userQueries.exists(id);
+
+        if (!userExists) {
+            return false;
+        }
+
+        const deactivated = await this.userCommands.deactivate(id);
+
+        if (!deactivated) {
+            this.logger.error(
+                "UserService",
+                "deactivate failed",
+                `User ${id} was not deactivated`
+            );
+        }
+
+        return deactivated;
+    }
 
     private exists(user: User): boolean {
         return user.id > 0;
