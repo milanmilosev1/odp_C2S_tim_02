@@ -2,31 +2,45 @@ import UserWatchlist from "../../../Domain/models/UserWatchlist";
 import IUserWatchlistCommands from "../../../Domain/repositories/userWatchlist/IUserWatchlistCommands";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
-import { ResultSetHeader, RowDataPacket } from 'mysql2';
+import { ResultSetHeader } from "mysql2";
 
-export default class UserWatchlistCommands implements IUserWatchlistCommands{
+export default class UserWatchlistCommands implements IUserWatchlistCommands {
     public constructor(
         private readonly db: DbManager,
         private readonly logger: ILoggerService
-    ){}
+    ) {}
 
     async create(userWatchlist: UserWatchlist): Promise<UserWatchlist> {
         const res = await this.db.getWriteConnection();
 
-        if(!res) return new UserWatchlist();
+        if (!res) return new UserWatchlist();
 
-        try{
+        try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                "INSERT INTO user_watchlist (user_id, tournament_id, added_at) VALUES (?, ?, ?)",
-                [userWatchlist.userId, userWatchlist.tournamentId, userWatchlist.addedAt]
+                `
+                INSERT INTO userWatchlist (userId, tournamentId, addedAt)
+                VALUES (?, ?, ?)
+                `,
+                [
+                    userWatchlist.userId,
+                    userWatchlist.tournamentId,
+                    userWatchlist.addedAt
+                ]
             );
-            return new UserWatchlist(userWatchlist.userId, userWatchlist.tournamentId, userWatchlist.addedAt);
-        }
-        catch(err){
-            this.logger.error("UserWatchlistRepository", "create failed", err);
+
+            if (result.affectedRows === 0) {
+                return new UserWatchlist();
+            }
+
+            return new UserWatchlist(
+                userWatchlist.userId,
+                userWatchlist.tournamentId,
+                userWatchlist.addedAt
+            );
+        } catch (err) {
+            this.logger.error("UserWatchlistCommands", "create failed", err);
             return new UserWatchlist();
-        }
-        finally{
+        } finally {
             res.conn.release();
         }
     }
@@ -34,41 +48,52 @@ export default class UserWatchlistCommands implements IUserWatchlistCommands{
     async delete(userId: number, tournamentId: number): Promise<boolean> {
         const res = await this.db.getWriteConnection();
 
-        if(!res) return false;
+        if (!res) return false;
 
-        try{
+        try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                "DELETE FROM user_watchlist WHERE user_id = ? AND tournament_id = ?",
+                `
+                DELETE FROM userWatchlist
+                WHERE userId = ?
+                  AND tournamentId = ?
+                `,
                 [userId, tournamentId]
             );
+
             return result.affectedRows > 0;
-        }
-        catch(err){
-            this.logger.error("UserWatchlistRepository", "delete failed", err);
+        } catch (err) {
+            this.logger.error("UserWatchlistCommands", "delete failed", err);
             return false;
-        }
-        finally{
+        } finally {
             res.conn.release();
         }
     }
-    
+
     async update(userWatchlist: UserWatchlist): Promise<boolean> {
         const res = await this.db.getWriteConnection();
 
-        if(!res) return false;
+        if (!res) return false;
 
-        try{
+        try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                "UPDATE user_watchlist SET added_at = ? WHERE user_id = ? AND tournament_id = ?",
-                [userWatchlist.addedAt, userWatchlist.userId, userWatchlist.tournamentId]
+                `
+                UPDATE userWatchlist
+                SET addedAt = ?
+                WHERE userId = ?
+                  AND tournamentId = ?
+                `,
+                [
+                    userWatchlist.addedAt,
+                    userWatchlist.userId,
+                    userWatchlist.tournamentId
+                ]
             );
+
             return result.affectedRows > 0;
-        }
-        catch(err){
-            this.logger.error("UserWatchlistRepository", "update failed", err);
+        } catch (err) {
+            this.logger.error("UserWatchlistCommands", "update failed", err);
             return false;
-        }
-        finally{
+        } finally {
             res.conn.release();
         }
     }
