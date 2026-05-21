@@ -17,10 +17,7 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         private readonly logger: ILoggerService
     ) {}
 
-    public async registerTeam(
-        tournamentId: number,
-        teamId: number
-    ): Promise<TournamentRegistration> {
+    public async registerTeam(tournamentId: number, teamId: number): Promise<TournamentRegistration> {
         if (!this.isValidId(tournamentId) || !this.isValidId(teamId)) {
             return new TournamentRegistration();
         }
@@ -45,7 +42,7 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         }
 
         const registeredTeamsCount =
-            await this.registrationQueries.countByTournamentId(tournamentId);
+            (await this.registrationQueries.findByTournamentId(tournamentId)).length;
 
         if (registeredTeamsCount >= tournament.maxTeams) {
             return new TournamentRegistration();
@@ -58,7 +55,15 @@ export default class TournamentRegistrationService implements ITournamentRegistr
             TournamentRegistrationStatus.PENDING
         );
 
-        const createdRegistration = await this.registrationCommands.create(dto);
+        const registration = new TournamentRegistration(
+            dto.tournamentId,
+            dto.teamId,
+            dto.registeredAt,
+            dto.status,
+            0
+        );
+
+        const createdRegistration = await this.registrationCommands.create(registration);
 
         if (!this.existsRegistration(createdRegistration)) {
             this.logger.error(

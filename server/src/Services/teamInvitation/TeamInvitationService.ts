@@ -1,6 +1,7 @@
 import ITeamInvitationService from "../../Domain/services/teamInvitation/ITeamInvitationService";
 import TeamInvitation from "../../Domain/models/TeamInvitation";
 import TeamInvitationDto from "../../Domain/DTOs/teamInvitation/TeamInvitationDto";
+import TeamMember from "../../Domain/models/TeamMember";
 
 import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMemberCommands";
 import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
@@ -19,11 +20,7 @@ export default class TeamInvitationService implements ITeamInvitationService {
         private readonly teamMemberQueries: ITeamMemberQueries
     ) {}
 
-    async sendInvite(
-        inviteeId: number,
-        captainId: number,
-        teamId: number
-    ): Promise<TeamInvitation> {
+    async sendInvite(inviteeId: number, captainId: number, teamId: number): Promise<TeamInvitation> {
         if (inviteeId <= 0 || captainId <= 0 || teamId <= 0) {
             return new TeamInvitation();
         }
@@ -32,10 +29,7 @@ export default class TeamInvitationService implements ITeamInvitationService {
             return new TeamInvitation();
         }
 
-        const inviter = await this.teamMemberQueries.findById([
-            teamId,
-            captainId
-        ]);
+        const inviter = await this.teamMemberQueries.findById([teamId, captainId]);
 
         if (inviter.userId === 0) {
             return new TeamInvitation();
@@ -45,47 +39,36 @@ export default class TeamInvitationService implements ITeamInvitationService {
             return new TeamInvitation();
         }
 
-        const inviteeMember = await this.teamMemberQueries.findById([
-            teamId,
-            inviteeId
-        ]);
+        const inviteeMember = await this.teamMemberQueries.findById([teamId, inviteeId]);
 
         if (inviteeMember.userId !== 0) {
             return new TeamInvitation();
         }
 
-        const pendingInvitation =
-            await this.teamInvitationQueries.findPendingByTeamIdAndInviteeId(
-                teamId,
-                inviteeId
-            );
+        const pendingInvitation = await this.teamInvitationQueries.findPendingByTeamIdAndInviteeId(teamId, inviteeId);
 
         if (pendingInvitation.id !== 0) {
             return new TeamInvitation();
         }
 
-        const dto = new TeamInvitationDto(
+        const dto = new TeamInvitation(0,
             teamId,
             captainId,
             inviteeId,
             TeamInvitationStatus.PENDING,
-            undefined
+            new Date(Date.now()),
+            new Date()
         );
 
         return await this.teamInvitationCommands.create(dto);
     }
 
-    async respondToInvitation(
-        inviteeId: number,
-        teamId: number,
-        response: boolean
-    ): Promise<boolean> {
+    async respondToInvitation(inviteeId: number, teamId: number, response: boolean ): Promise<boolean> {
         if (inviteeId <= 0 || teamId <= 0) {
             return false;
         }
 
-        const invitation =
-            await this.teamInvitationQueries.findPendingByTeamIdAndInviteeId(
+        const invitation = await this.teamInvitationQueries.findPendingByTeamIdAndInviteeId(
                 teamId,
                 inviteeId
             );
@@ -106,11 +89,12 @@ export default class TeamInvitationService implements ITeamInvitationService {
         invitation.respondedAt = new Date();
 
         if (response === true) {
-            return await this.teamInvitationCommands.acceptInvitationAndAddMember(
-                invitation.id,
-                teamId,
-                inviteeId
-            );
+            invitation.status = TeamInvitationStatus.ACCEPTED;
+            await this.teamInvitationCommands.update(invitation);
+            
+            const newMember = new TeamMember([teamId, inviteeId], teamId, inviteeId, TeamMemberRole.MEMBER, new Date());
+            await this.teamMemberCommands.create(newMember);
+            return true;
         }
 
         invitation.status = TeamInvitationStatus.DECLINED;

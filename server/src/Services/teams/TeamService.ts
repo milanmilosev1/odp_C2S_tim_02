@@ -1,14 +1,17 @@
 import TeamDto from "../../Domain/DTOs/team/TeamDto";
 import Team from "../../Domain/models/Team";
+import TeamMember from "../../Domain/models/TeamMember";
 import ITeamCommands from "../../Domain/repositories/teams/ITeamCommands";
 import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
+import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMemberCommands";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import ITeamService from "../../Domain/services/teams/ITeamService";
 
 export default class TeamService implements ITeamService {
     public constructor(
         private readonly teamQueries: ITeamQueries,
-        private readonly teamCommands: ITeamCommands
+        private readonly teamCommands: ITeamCommands,
+        private readonly teamMemberCommands: ITeamMemberCommands
     ) {}
 
     async getAll(): Promise<Team[]> {
@@ -40,21 +43,31 @@ export default class TeamService implements ITeamService {
             return new Team();
         }
 
-        const normalizedDto = this.normalizeDto(dto);
+        const team = new Team(0,
+            dto.name.trim(),
+            dto.tag.trim(),
+            dto.logo,
+            dto.description,
+            dto.gameId,
+            new Date(Date.now())
+        )
 
-        const createdTeam = await this.teamCommands.create(normalizedDto);
+        const createdTeam = await this.teamCommands.create(team);
 
         if (!this.exists(createdTeam)) {
             return new Team();
         }
 
-        const captainAdded = await this.teamCommands.addMember(
+        const newCaptain = new TeamMember(
+            [createdTeam.id, userId],
             createdTeam.id,
             userId,
-            TeamMemberRole.CAPTAIN
+            TeamMemberRole.CAPTAIN,
+            new Date()
         );
+        const captainAdded = await this.teamMemberCommands.create(newCaptain);
 
-        if (!captainAdded) {
+        if (captainAdded.userId === 0) {
             return new Team();
         }
 
@@ -84,9 +97,7 @@ export default class TeamService implements ITeamService {
 
         const normalizedDto = this.normalizeDto(dto);
 
-        const teamWithSameName = await this.teamQueries.findByName(
-            normalizedDto.name
-        );
+        const teamWithSameName = await this.teamQueries.findByName(normalizedDto.name);
 
         if (this.exists(teamWithSameName) && teamWithSameName.id !== id) {
             return false;

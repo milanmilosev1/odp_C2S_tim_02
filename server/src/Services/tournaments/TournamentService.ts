@@ -84,7 +84,21 @@ export default class TournamentService implements ITournamentService {
             return new Tournament();
         }
 
-        const createdTournament = await this.tournamentCommands.create(normalizedDto);
+        const tournament = new Tournament(
+            0,
+            normalizedDto.name,
+            normalizedDto.gameId,
+            normalizedDto.format,
+            normalizedDto.maxTeams,
+            normalizedDto.minTeamSize,
+            normalizedDto.prizePool,
+            normalizedDto.registrationDeadline,
+            normalizedDto.startDate,
+            normalizedDto.status,
+            new Date(Date.now())
+        );
+
+        const createdTournament = await this.tournamentCommands.create(tournament);
 
         if (!this.exists(createdTournament)) {
             this.logger.error(

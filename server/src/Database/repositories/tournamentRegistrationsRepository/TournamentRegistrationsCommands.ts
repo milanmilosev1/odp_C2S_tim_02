@@ -1,10 +1,8 @@
 import { ResultSetHeader } from "mysql2";
-import TournamentRegistrationDto from "../../../Domain/DTOs/tournamentRegistration/TournamentRegistrationDto";
 import TournamentRegistration from "../../../Domain/models/TournamentRegistration";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import ITournamentRegistrationsCommands from "../../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsCommands";
-import { TournamentRegistrationStatus } from "../../../Domain/enums/TournamentRegistrationStatus";
 
 export default class TournamentRegistrationsCommands implements ITournamentRegistrationsCommands {
     public constructor(
@@ -12,42 +10,44 @@ export default class TournamentRegistrationsCommands implements ITournamentRegis
         private readonly logger: ILoggerService
     ) {}
 
-    async create(registration: TournamentRegistrationDto): Promise<TournamentRegistration> {
-    const res = await this.db.getWriteConnection();
+    async create(registration: TournamentRegistration): Promise<TournamentRegistration> {
+        const res = await this.db.getWriteConnection();
 
-    if (!res) return new TournamentRegistration();
+        if (!res) return new TournamentRegistration();
 
-    try {
-        const [result] = await res.conn.execute<ResultSetHeader>(
-            `
-            INSERT INTO tournamentRegistrations (tournamentId, teamId, registeredAt, status)
-            VALUES (?, ?, ?, ?)
-            `,
-            [
+        try {
+            const [result] = await res.conn.execute<ResultSetHeader>(
+                `
+                INSERT INTO tournamentRegistrations (tournamentId, teamId, registeredAt, status, seed)
+                VALUES (?, ?, ?, ?, ?)
+                `,
+                [
+                    registration.tournamentId,
+                    registration.teamId,
+                    registration.registeredAt,
+                    registration.status,
+                    registration.seed
+                ]
+            );
+
+            if (result.affectedRows === 0) {
+                return new TournamentRegistration();
+            }
+
+            return new TournamentRegistration(
                 registration.tournamentId,
                 registration.teamId,
                 registration.registeredAt,
-                registration.status
-            ]
-        );
-
-        if (result.affectedRows === 0) {
+                registration.status,
+                registration.seed
+            );
+        } catch (err) {
+            this.logger.error("TournamentRegistrationsCommands", "create failed", err);
             return new TournamentRegistration();
+        } finally {
+            res.conn.release();
         }
-
-        return new TournamentRegistration(
-            registration.tournamentId,
-            registration.teamId,
-            registration.registeredAt,
-            registration.status
-        );
-    } catch (err) {
-        this.logger.error("TournamentRegistrationsCommands", "create failed", err);
-        return new TournamentRegistration();
-    } finally {
-        res.conn.release();
     }
-}
 
     async update(registration: TournamentRegistration): Promise<boolean> {
         const res = await this.db.getWriteConnection();

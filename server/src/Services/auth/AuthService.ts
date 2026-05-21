@@ -15,7 +15,7 @@ export class AuthService implements IAuthService {
   ) {}
 
   async login(gamerTag: string, password: string): Promise<AuthUserDto> {
-    const user = await this.userQueries.findBygamerTag(gamerTag);
+    const user = await this.userQueries.findByGamerTag(gamerTag);
     if (user.id === 0 || user.isActive === 0) return new AuthUserDto();
     const match = await bcrypt.compare(password, user.passwordHash).catch(() => false);
     if (!match) return new AuthUserDto();
@@ -23,7 +23,7 @@ export class AuthService implements IAuthService {
   }
 
   async register(gamerTag: string, email: string, role: string, password: string, fullName: string): Promise<AuthUserDto> {
-    const byName = await this.userQueries.findBygamerTag(gamerTag);
+    const byName = await this.userQueries.findByGamerTag(gamerTag);
     if (byName.id !== 0) return new AuthUserDto();
     const byEmail = await this.userQueries.findByEmail(email);
     if (byEmail.id !== 0) return new AuthUserDto();

@@ -1,5 +1,5 @@
 import { Request, Response, Router } from "express";
-import { IHealthService } from "../../Domain/services/health/IHealthService";
+import IHealthService from "../../Domain/services/health/IHealthService";
 
 export default class HealthController {
     private readonly router = Router();
@@ -12,7 +12,7 @@ export default class HealthController {
 
     private async healthCheck(req: Request, res: Response): Promise<void> {
         try {
-            const ok = await this.healthService.healthCheck();
+            const ok = await this.healthService.checkHealth();
             res.status(ok ? 200 : 500).json({ success: ok });
         } catch (error) {
             res.status(500).json({ success: false });

@@ -1,6 +1,5 @@
 import { ResultSetHeader } from "mysql2";
 import ITournamentsCommands from "../../../Domain/repositories/tournaments/ITournamentsCommands";
-import TournamentDto from "../../../Domain/DTOs/tournament/TournamentDto";
 import { Tournament } from "../../../Domain/models/Tournament";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
@@ -11,7 +10,7 @@ export default class TournamentsCommands implements ITournamentsCommands {
         private readonly logger: ILoggerService
     ) {}
 
-    public async create(tournament: TournamentDto): Promise<Tournament> {
+    public async create(tournament: Tournament): Promise<Tournament> {
         const res = await this.db.getWriteConnection();
 
         if (!res) {
@@ -22,9 +21,9 @@ export default class TournamentsCommands implements ITournamentsCommands {
             const [result] = await res.conn.execute<ResultSetHeader>(
                 `
                 INSERT INTO tournaments
-                    (name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status)
+                    (name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt)
                 VALUES
-                    (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 `,
                 [
                     tournament.name,
@@ -35,7 +34,8 @@ export default class TournamentsCommands implements ITournamentsCommands {
                     tournament.prizePool,
                     tournament.registrationDeadline,
                     tournament.startDate,
-                    tournament.status
+                    tournament.status,
+                    tournament.createdAt
                 ]
             );
 
@@ -53,7 +53,9 @@ export default class TournamentsCommands implements ITournamentsCommands {
                 tournament.prizePool,
                 tournament.registrationDeadline,
                 tournament.startDate,
-                tournament.status
+                tournament.status,
+                tournament.createdAt
+                
             );
         } catch (err) {
             this.logger.error("TournamentsCommands", "create failed", err);

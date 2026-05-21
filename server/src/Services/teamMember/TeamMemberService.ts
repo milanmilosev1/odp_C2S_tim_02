@@ -18,55 +18,51 @@ export default class TeamMemberService implements ITeamMemberService {
         return await this.teamMemberQueries.findAllTeamsByUserId(userId);
     }
 
-    async promoteToCaptain(
-    teamId: number,
-    captainId: number,
-    promotedCaptainId: number
-): Promise<boolean> {
-    if (!teamId || !captainId || !promotedCaptainId) {
-        return false;
+    async promoteToCaptain(teamId: number, captainId: number, promotedCaptainId: number): Promise<boolean> {
+        if (!teamId || !captainId || !promotedCaptainId) {
+            return false;
+        }
+
+        if (teamId <= 0 || captainId <= 0 || promotedCaptainId <= 0) {
+            return false;
+        }
+
+        if (captainId === promotedCaptainId) {
+            return false;
+        }
+
+        const currentCaptain = await this.teamMemberQueries.findById([
+            teamId,
+            captainId
+        ]);
+
+        if (currentCaptain.userId === 0) {
+            return false;
+        }
+
+        if (currentCaptain.role !== TeamMemberRole.CAPTAIN) {
+            return false;
+        }
+
+        const promotedMember = await this.teamMemberQueries.findById([
+            teamId,
+            promotedCaptainId
+        ]);
+
+        if (promotedMember.userId === 0) {
+            return false;
+        }
+
+        if (promotedMember.role !== TeamMemberRole.MEMBER) {
+            return false;
+        }
+
+        currentCaptain.role = TeamMemberRole.MEMBER;
+        await this.teamMemberCommands.update(currentCaptain);
+
+        promotedMember.role = TeamMemberRole.CAPTAIN;
+        return await this.teamMemberCommands.update(promotedMember);
     }
-
-    if (teamId <= 0 || captainId <= 0 || promotedCaptainId <= 0) {
-        return false;
-    }
-
-    if (captainId === promotedCaptainId) {
-        return false;
-    }
-
-    const currentCaptain = await this.teamMemberQueries.findById([
-        teamId,
-        captainId
-    ]);
-
-    if (currentCaptain.userId === 0) {
-        return false;
-    }
-
-    if (currentCaptain.role !== TeamMemberRole.CAPTAIN) {
-        return false;
-    }
-
-    const promotedMember = await this.teamMemberQueries.findById([
-        teamId,
-        promotedCaptainId
-    ]);
-
-    if (promotedMember.userId === 0) {
-        return false;
-    }
-
-    if (promotedMember.role !== TeamMemberRole.MEMBER) {
-        return false;
-    }
-
-    return await this.teamMemberCommands.transferCaptain(
-        teamId,
-        captainId,
-        promotedCaptainId
-    );
-}
 
     async deleteMember(
         teamId: number,

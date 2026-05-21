@@ -10,15 +10,6 @@ export default class MatchPlayerCommands implements IMatchPlayerCommands {
         private readonly logger: ILoggerService
     ) {}
 
-    private map(r: RowDataPacket): MatchPlayer {
-        return new MatchPlayer(
-            r.matchId,
-            r.userId,
-            r.teamId,
-            r.performanceNotes
-        );
-    }
-
     async create(matchPlayer: MatchPlayer): Promise<MatchPlayer> {
         const res = await this.db.getWriteConnection();
 
@@ -45,7 +36,7 @@ export default class MatchPlayerCommands implements IMatchPlayerCommands {
                 [matchPlayer.matchId, matchPlayer.userId]
             );
 
-            return rows.length > 0 ? this.map(rows[0]) : new MatchPlayer();
+            return rows.length > 0 ? matchPlayer : new MatchPlayer();
         }
         catch (err) {
             this.logger.error("MatchPlayerCommands", "create failed", err);

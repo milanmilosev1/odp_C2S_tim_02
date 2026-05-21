@@ -61,11 +61,11 @@ export default class MatchController {
     private async updateResult(req: Request, res: Response): Promise<void> {
         try {
             const matchId = parseInt(<string>req.params.matchId, 10);
-            const result = req.body;
+            const { winnerId, score } = req.body;
 
             if (isNaN(matchId)) { res.status(400).json({ success: false, message: "Invalid matchId" }); return; }
 
-            const success = await this.matchService.updateResult(matchId, result);
+            const success = await this.matchService.updateResult(matchId, winnerId, score);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update result" }); return; }
 
             res.status(200).json({ success: true, message: "Result updated successfully" });
@@ -80,6 +80,7 @@ export default class MatchController {
             const userId = parseInt(<string>req.params.userId, 10);
             const teamId = parseInt(<string>req.params.teamId, 10);
             const { performanceNotes }= req.body;
+            const captainId = req.user?.id as number;
 
             if (isNaN(matchId) || isNaN(userId) || isNaN(teamId)) {
                 res.status(400).json({ success: false, message: "Invalid ids" });
@@ -88,7 +89,7 @@ export default class MatchController {
 
             const player = new CreateMatchPlayerDto(matchId, userId, teamId, performanceNotes as string | null)
 
-            const success = await this.matchPlayerService.addMatchPlayer(player);
+            const success = await this.matchPlayerService.addMatchPlayer(player, captainId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to add player" }); return; }
 
             res.status(200).json({ success: true, message: "Player added successfully" });
@@ -102,6 +103,7 @@ export default class MatchController {
             const matchId = parseInt(<string>req.params.matchId, 10);
             const userId = parseInt(<string>req.params.userId, 10);
             const { notes } = req.body;
+            const captainId = req.user?.id as number;
 
             if (isNaN(matchId) || isNaN(userId)) {
                 res.status(400).json({ success: false, message: "Invalid ids" });
@@ -110,7 +112,7 @@ export default class MatchController {
 
             let player = new UpdateMatchPlayerDto(matchId, userId, notes)
 
-            const success = await this.matchPlayerService.updatePerfomanceNotes(player);
+            const success = await this.matchPlayerService.updatePerformanceNotes(player, captainId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update player performance" }); return; }
 
             res.status(200).json({ success: true, message: "Player performance updated" });
@@ -123,13 +125,14 @@ export default class MatchController {
         try {
             const matchId = parseInt(<string>req.params.matchId, 10);
             const userId = parseInt(<string>req.params.userId, 10);
+            const captainId = req.user?.id as number;
 
             if (isNaN(matchId) || isNaN(userId)) {
                 res.status(400).json({ success: false, message: "Invalid ids" });
                 return;
             }
 
-            const success = await this.matchPlayerService.removePlayerFromMatch(matchId, userId);
+            const success = await this.matchPlayerService.removePlayerFromMatch(matchId, userId, captainId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to remove player" }); return; }
 
             res.status(200).json({ success: true, message: "Player removed successfully" });

@@ -4,10 +4,7 @@ import cors from "cors";
 
 import { ConsoleLoggerService } from "./Services/logger/ConsoleLoggerService";
 import { DbManager } from "./Database/connection/DbConnectionPool";
-
-
 import { AuthService }   from "./Services/auth/AuthService";
-
 import { AuthController }   from "./WebAPI/controllers/AuthController";
 import { UserController }   from "./WebAPI/controllers/UserController";
 import GameCommands from "./Database/repositories/games/GameCommands";
@@ -15,7 +12,7 @@ import GameQueries from "./Database/repositories/games/GameQueries";
 import GameServices from "./Services/games/GameServices";
 import AuditLogCommands from "./Database/repositories/auditLogs/AuditLogCommands";
 import GameController from "./WebAPI/controllers/GameController";
-import { UserQueries } from "./Database/repositories/users/UserRepository";
+import { UserQueries } from "./Database/repositories/users/UserQueries";
 import { UserCommands } from "./Database/repositories/users/UserCommands";
 import MatchQueries from "./Database/repositories/matches/MatchQueries";
 import MatchCommands from "./Database/repositories/matches/MatchCommands";
@@ -38,6 +35,12 @@ import TeamsCommands from "./Database/repositories/teams/TeamsCommands";
 import TeamsQueries from './Database/repositories/teams/TeamsQueries';
 import TeamService from "./Services/teams/TeamService";
 import TeamController from "./WebAPI/controllers/TeamController";
+import TeamMemberService from "./Services/teamMember/TeamMemberService";
+import TeamMemberQueries from "./Database/repositories/teamMembers/TeamMemberQueries";
+import TeamMemberCommands from "./Database/repositories/teamMembers/TeamMemberCommands";
+import TeamInvitationsCommands from "./Database/repositories/teamInvitations/TeamInvitationsCommands";
+import TeamInvitationQueries from "./Database/repositories/teamInvitations/TeamInvitationQueries";
+import TeamInvitationService from "./Services/teamInvitation/TeamInvitationService";
 
 export const logger = new ConsoleLoggerService();
 export const db     = new DbManager(logger);
@@ -66,18 +69,23 @@ const userWatchlistQueries = new UserWatchlistQueries(db, logger);
 
 const teamsCommands = new TeamsCommands(db, logger);
 const teamsQueries = new TeamsQueries(db, logger); 
-
+const teamMemberCommands = new TeamMemberCommands(db, logger);
+const teamMemberQueries = new TeamMemberQueries(db, logger);
+const teamInvitationCommands = new TeamInvitationsCommands(db, logger);
+const teamInvitationQueries = new TeamInvitationQueries(db, logger);
 
 // Services
 const authService   = new AuthService(userQueries, userCommands);
 const userService   = new UserService(userQueries, userCommands, logger);
 const gameService   = new GameServices(gameCommands, gameQueries, auditLogCommands);
 const matchService = new MatchService(matchQueries, matchCommands, logger);
-const matchPlayerService = new MatchPlayerService(matchPlayerCommands, matchPlayerQueries, logger);
+const matchPlayerService = new MatchPlayerService(matchPlayerCommands, matchPlayerQueries, teamMemberQueries, logger);
 const tournamentService = new TournamentService(tournamentQueries, tournamentCommands, tournamentRegistrationsQueries,
     matchQueries, matchCommands, userWatchlistQueries, userWatchListCommands, logger);
 const tournamentRegistrationService = new TournamentRegistrationService(tournamentQueries, tournamentRegistrationsQueries, tournamentRegistrationCommands, logger);
-const teamsService = new TeamService(teamsQueries, teamsCommands);
+const teamsService = new TeamService(teamsQueries, teamsCommands, teamMemberCommands);
+const teamMemberService = new TeamMemberService(teamMemberQueries, teamMemberCommands);
+const teamInvitationService = new TeamInvitationService(teamInvitationCommands, teamInvitationQueries, teamMemberCommands, teamMemberQueries);
 
 
 // Express
@@ -90,6 +98,6 @@ app.use("/api/v1", new UserController(userService).getRouter());
 app.use("/api/v1/games", new GameController(gameService).getRouter());
 app.use("/api/v1/matches", new MatchController(matchService, matchPlayerService).getRouter());
 app.use("/api/v1/tournaments", new TournamentController(tournamentService, tournamentRegistrationService).getRouter());
-app.use("/api/v1/teams", new TeamController(teamsService).getRouter());
+app.use("/api/v1/teams", new TeamController(teamsService, teamMemberService, teamInvitationService).getRouter());
 
 export default app;

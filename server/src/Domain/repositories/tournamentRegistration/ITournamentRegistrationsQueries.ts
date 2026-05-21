@@ -7,5 +7,4 @@ export default interface ITournamentRegistrationsQueries {
     findByTournamentId(tournamentId: number): Promise<TournamentRegistration[]>;
     findByTeamId(teamId: number): Promise<TournamentRegistration[]>;
     findByStatus(status: TournamentRegistrationStatus): Promise<TournamentRegistration[]>;
-    countByTournamentId(tournamentId: number): Promise<number>;
 }
