@@ -1,5 +1,7 @@
 ﻿import { Request, Response, Router } from "express";
-import { ITeamService } from "../../Domain/services/teams/ITeamService";
+import ITeamService from "../../Domain/services/teams/ITeamService";
+import ITeamMemberService from "../../Domain/services/teamMember/ITeamMemberService";
+import ITeamInvitationService from "../../Domain/services/teamInvitation/ITeamInvitationService";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
@@ -7,12 +9,18 @@ import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 export default class TeamController {
     private readonly router = Router();
 
-    public constructor(private readonly teamService: ITeamService) {
+    public constructor(
+        private readonly teamService: ITeamService,
+        private readonly teamMemberService: ITeamMemberService,
+        private readonly teamInvitationService: ITeamInvitationService
+    ) {
         this.router.get("/", this.getAll.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.post("/", authenticate, this.create.bind(this));
         this.router.put("/:id", authenticate, this.update.bind(this));
         this.router.delete("/:id", authenticate, this.delete.bind(this));
+        
+        // Team member and invitation endpoints
         this.router.post("/:teamId/invite/:userId", authenticate, this.invite.bind(this));
         this.router.put("/:teamId/respond", authenticate, this.respond.bind(this));
         this.router.put("/:teamId/member/:userId/role", authenticate, authorize(UserRole.ADMIN), this.changeMemberRole.bind(this));
@@ -44,8 +52,10 @@ export default class TeamController {
 
     private async create(req: Request, res: Response): Promise<void> {
         try {
-            const team = await this.teamService.add(req.body);
-            if (!team) { res.status(400).json({ success: false, message: "Failed to create team" }); return; }
+            const teamDto = req.body.teamDto;
+            teamDto.captainId = req.user?.id;
+            const team = await this.teamService.create(teamDto, teamDto.captaionId);
+            if (!team || team.id === 0) { res.status(400).json({ success: false, message: "Failed to create team" }); return; }
 
             res.status(201).json({ success: true, data: team });
         } catch (error) {
@@ -56,9 +66,10 @@ export default class TeamController {
     private async update(req: Request, res: Response): Promise<void> {
         try {
             const id = parseInt(<string>req.params.id, 10);
+            const userId = req.user?.id as number;
             if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
 
-            const success = await this.teamService.update(id, req.body);
+            const success = await this.teamService.update(id, req.body, userId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update team" }); return; }
 
             res.status(200).json({ success: true, message: "Team updated successfully" });
@@ -70,9 +81,10 @@ export default class TeamController {
     private async delete(req: Request, res: Response): Promise<void> {
         try {
             const id = parseInt(<string>req.params.id, 10);
+            const userId = req.user?.id as number;
             if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
 
-            const success = await this.teamService.delete(id);
+            const success = await this.teamService.delete(id, userId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to delete team" }); return; }
 
             res.status(200).json({ success: true, message: "Team deleted successfully" });
@@ -85,10 +97,11 @@ export default class TeamController {
         try {
             const teamId = parseInt(<string>req.params.teamId, 10);
             const userId = parseInt(<string>req.params.userId, 10);
+            const captainId = req.user?.id as number;
 
             if (isNaN(teamId) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid Ids" }); return; }
 
-            const success = await this.teamService.invite(teamId, userId);
+            const success = await this.teamInvitationService.sendInvite(userId, captainId, teamId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to invite user" }); return; }
 
             res.status(200).json({ success: true, message: "User invited successfully" });
@@ -100,11 +113,12 @@ export default class TeamController {
     private async respond(req: Request, res: Response): Promise<void> {
         try {
             const teamId = parseInt(<string>req.params.teamId, 10);
-            const { accepted } = req.body;
+            const userId = req.user?.id;
+            const { response } = req.body;
 
-            if (isNaN(teamId) || typeof accepted !== "boolean") { res.status(400).json({ success: false, message: "Invalid request data" }); return; }
+            if (isNaN(teamId) || typeof response !== "boolean" || !userId) { res.status(400).json({ success: false, message: "Invalid request data" }); return; }
 
-            const success = await this.teamService.respond(teamId, accepted);
+            const success = await this.teamInvitationService.respondToInvitation(userId, teamId, response);
             if (!success) { res.status(400).json({ success: false, message: "Failed to respond" }); return; }
 
             res.status(200).json({ success: true, message: "Response successful" });
@@ -121,7 +135,15 @@ export default class TeamController {
 
             if (isNaN(teamId) || isNaN(userId) || !role) { res.status(400).json({ success: false, message: "Invalid request data" }); return; }
 
-            const success = await this.teamService.changeMemberRole(teamId, userId, role);
+            let success = false;
+            if (role === "CAPTAIN") {
+                const captainId = req.user?.id;
+                if (!captainId) {
+                    res.status(401).json({ success: false, message: "Unauthorized" });
+                    return;
+                }
+                success = await this.teamMemberService.promoteToCaptain(teamId, captainId, userId);
+            }
             if (!success) { res.status(400).json({ success: false, message: "Failed to change role" }); return; }
 
             res.status(200).json({ success: true, message: "Role changed successfully" });
@@ -134,10 +156,11 @@ export default class TeamController {
         try {
             const teamId = parseInt(<string>req.params.teamId, 10);
             const userId = parseInt(<string>req.params.userId, 10);
+            const captainId = req.body?.id as number;
 
             if (isNaN(teamId) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid ids" }); return; }
 
-            const success = await this.teamService.removeMember(teamId, userId);
+            const success = await this.teamMemberService.deleteMember(teamId, captainId, userId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to remove member" }); return; }
 
             res.status(200).json({ success: true, message: "Member removed successfully" });

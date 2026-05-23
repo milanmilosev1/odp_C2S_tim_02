@@ -1,11 +1,12 @@
-import MatchDto from "../../DTOs/match/MatchDto";
 import Match from "../../models/Match";
+import { MatchStatus } from "../../enums/MatchStatus";
 
-export interface IMatchService{
-    getAll() : Promise<Match[]>;
-    getById(id : number) : Promise<Match>;
-    updateResult(matchId : number , result : {homeScore : number, awayScore : number}) : Promise<boolean>;
-    addPlayer(matchId : number, userId : number) : Promise<boolean>;
-    updatePlayerPerformance(matchId : number, userId : number, notes : string) : Promise<boolean>;
-    removePlayer(matchId : number, userId : number) : Promise<boolean>;
+export default interface IMatchService {
+    updateResult(matchId: number,winnerId: number,score: string): Promise<boolean>;
+
+    getMatchesByTournamentId(tournamentId: number): Promise<Match[]>;
+
+    getById(id: number): Promise<Match>;
+
+    createFromTournament(tournamentId: number,team1Id: number,team2Id: number,round: number,status: MatchStatus): Promise<boolean>;
 }

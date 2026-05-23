@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import type { Game } from "../../types/landing/types";
 
 type GamesSectionProps = {
@@ -21,6 +22,8 @@ export function GamesSection({
   onGenreFilterToggle,
   onClearFilters,
 }: GamesSectionProps) {
+  const navigate = useNavigate();
+
   return (
     <section id="games" className="max-w-6xl mx-auto px-6 pb-16">
       <div className="flex items-end justify-between flex-wrap gap-4 mb-4">
@@ -62,10 +65,10 @@ export function GamesSection({
           </button>
         )}
       </div>
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid md:grid-cols-3 gap-4">
         {gamesReady ? (
           gamesFilteredReady ? (
-            filteredGames.map((game) => (
+            filteredGames.slice(0, 3).map((game) => (
               <div key={game.id} className="rounded-3xl border border-white/10 bg-white/5 p-5 flex items-center justify-between">
                 <div>
                   <p className="text-lg font-semibold">{game.name}</p>
@@ -83,13 +86,22 @@ export function GamesSection({
             </div>
           )
         ) : (
-          Array.from({ length: 4 }).map((_, index) => (
+          Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="rounded-3xl border border-white/10 bg-white/5 p-5 animate-pulse">
               <div className="h-4 w-1/2 bg-white/10 rounded mb-3" />
               <div className="h-3 w-2/3 bg-white/10 rounded" />
             </div>
           ))
         )}
+      </div>
+      <div className="mt-8 flex justify-center">
+        <button
+          type="button"
+          onClick={() => navigate("/all-games")}
+          className="px-6 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium transition"
+        >
+          Show All Games
+        </button>
       </div>
     </section>
   );

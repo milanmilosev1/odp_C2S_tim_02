@@ -1,18 +1,30 @@
 import TournamentDto from "../../DTOs/tournament/TournamentDto";
-import {Tournament} from "../../models/Tournament";
+import { Tournament } from "../../models/Tournament";
+import Match from "../../models/Match";
+import TournamentRegistration from "../../models/TournamentRegistration";
+import { TournamentStatus } from "../../enums/TournamentStatus";
+import { TournamentFormat } from "../../enums/TournamentFormat";
+import { TournamentRegistrationStatus } from "../../enums/TournamentRegistrationStatus";
 
-export interface ITournamentService{
-    
-    getAll() : Promise<Tournament[]>;
-    getById(id : number) : Promise<Tournament>;
-    add(dto : TournamentDto) : Promise<Tournament>;
-    update(id : number,newTournament : Tournament) : Promise<boolean>;
-    delete(id : number) : Promise<boolean>;
-    register(teamId : number,tournamentId : number) : Promise<boolean>;
-    deregister(teamId : number,tournamentId : number) : Promise<boolean>;
-    confirmRegistration(teamId : number, tournamentId : number, accepted : boolean) : Promise<boolean>;
+export interface TournamentFilters {
+    gameId?: number;
+    status?: TournamentStatus;
+    format?: TournamentFormat;
+}
+
+export interface TournamentDetails {
+    tournament: Tournament;
+    registrations: TournamentRegistration[];
+    matches: Match[];
+}
+
+export default interface ITournamentService {
+    getAll(filters?: TournamentFilters): Promise<Tournament[]>;
+    getById(id: number): Promise<TournamentDetails>;
+    create(dto: TournamentDto): Promise<Tournament>;
+    update(id: number, dto: TournamentDto): Promise<boolean>;
+    delete(id: number): Promise<boolean>;
     generateBracket(tournamentId: number): Promise<boolean>;
-    addToWatchlist(tournamentId: number): Promise<boolean>;
-    removeFromWatchlist(tournamentId: number): Promise<boolean>;
-
+    addToWatchlist(tournamentId: number, userId: number): Promise<boolean>;
+    removeFromWatchlist(tournamentId: number, userId: number): Promise<boolean>;
 }

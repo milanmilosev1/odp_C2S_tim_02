@@ -1,14 +1,13 @@
 import MatchDto from "../../DTOs/match/MatchDto";
-import { MatchStatus } from "../../enums/MatchStatus";
 import Match from "../../models/Match";
+import { MatchStatus } from "../../enums/MatchStatus";
 
 export default interface IMatchCommands {
-    updateResult(matchId: number, result: { homeScore: number; awayScore: number }): Promise<boolean>;
+    create(match: Match): Promise<Match>;
 
-    addPlayer(matchId: number, userId: number): Promise<boolean>;
+    createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<boolean>;
 
-    updatePlayerPerformance(matchId: number, userId: number, notes: string): Promise<boolean>;
+    update(match: Match): Promise<boolean>;
 
-    removePlayer(matchId: number, userId: number): Promise<boolean>;
+    delete(id: number): Promise<boolean>;
 }
-

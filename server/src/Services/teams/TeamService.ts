@@ -1,50 +1,179 @@
 import TeamDto from "../../Domain/DTOs/team/TeamDto";
 import Team from "../../Domain/models/Team";
-import { ITeamService } from "../../Domain/services/teams/ITeamService";
+import TeamMember from "../../Domain/models/TeamMember";
 import ITeamCommands from "../../Domain/repositories/teams/ITeamCommands";
 import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
+import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMemberCommands";
+import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
+import ITeamService from "../../Domain/services/teams/ITeamService";
 
-export default class TeamService implements ITeamService{
+export default class TeamService implements ITeamService {
     public constructor(
-        private readonly teamCommands : ITeamCommands,
-        private readonly teamQueries : ITeamQueries
-    ){}
+        private readonly teamQueries: ITeamQueries,
+        private readonly teamCommands: ITeamCommands,
+        private readonly teamMemberCommands: ITeamMemberCommands
+    ) {}
 
-    async getAll() : Promise<Team[]>
-    {
+    async getAll(): Promise<Team[]> {
         return await this.teamQueries.findAll();
     }
 
-    async getById(id: number): Promise<TeamDto> {
-        return await this.teamQueries.findById(id);
+    async getById(id: number): Promise<Team> {
+        if (!this.isValidId(id)) {
+            return new Team();
+        }
+
+        const team = await this.teamQueries.findById(id);
+
+        if (!this.exists(team)) {
+            return new Team();
+        }
+
+        return team;
     }
 
-    async add(dto: TeamDto): Promise<Team> {
-        return await this.teamCommands.create(dto);
-    }
-    async update(id: number, newTeam: Team): Promise<boolean> {
-        return await this.teamCommands.update(newTeam);
+    async create(dto: TeamDto, userId: number): Promise<Team> {
+        if (!this.isValidId(userId) || !this.isValidTeamDto(dto)) {
+            return new Team();
+        }
+
+        const existingTeam = await this.teamQueries.findByName(dto.name.trim());
+
+        if (this.exists(existingTeam)) {
+            return new Team();
+        }
+
+        const team = new Team(0,
+            dto.name.trim(),
+            dto.tag.trim(),
+            dto.logo,
+            dto.description,
+            dto.gameId,
+            new Date(Date.now())
+        )
+
+        const createdTeam = await this.teamCommands.create(team);
+
+        if (!this.exists(createdTeam)) {
+            return new Team();
+        }
+
+        const newCaptain = new TeamMember(
+            [createdTeam.id, userId],
+            createdTeam.id,
+            userId,
+            TeamMemberRole.CAPTAIN,
+            new Date()
+        );
+        const captainAdded = await this.teamMemberCommands.create(newCaptain);
+
+        if (captainAdded.userId === 0) {
+            return new Team();
+        }
+
+        return createdTeam;
     }
 
-    async delete(id: number): Promise<boolean> {
+    async update(id: number, dto: TeamDto, userId: number): Promise<boolean> {
+        if (
+            !this.isValidId(id) ||
+            !this.isValidId(userId) ||
+            !this.isValidTeamDto(dto)
+        ) {
+            return false;
+        }
+
+        const existingTeam = await this.teamQueries.findById(id);
+
+        if (!this.exists(existingTeam)) {
+            return false;
+        }
+
+        const isCaptain = await this.teamQueries.isCaptain(id, userId);
+
+        if (!isCaptain) {
+            return false;
+        }
+
+        const normalizedDto = this.normalizeDto(dto);
+
+        const teamWithSameName = await this.teamQueries.findByName(normalizedDto.name);
+
+        if (this.exists(teamWithSameName) && teamWithSameName.id !== id) {
+            return false;
+        }
+
+        const updatedTeam = new Team(
+            id,
+            normalizedDto.name,
+            normalizedDto.tag,
+            normalizedDto.logo,
+            normalizedDto.description,
+            normalizedDto.gameId,
+            existingTeam.createdAt
+        );
+
+        return await this.teamCommands.update(updatedTeam);
+    }
+
+    async delete(id: number, userId: number): Promise<boolean> {
+        if (!this.isValidId(id) || !this.isValidId(userId)) {
+            return false;
+        }
+
+        const existingTeam = await this.teamQueries.findById(id);
+
+        if (!this.exists(existingTeam)) {
+            return false;
+        }
+
+        const isCaptain = await this.teamQueries.isCaptain(id, userId);
+
+        if (!isCaptain) {
+            return false;
+        }
+
         return await this.teamCommands.delete(id);
     }
 
-    async invite(teamId: number, userId: number): Promise<boolean> {
-        return await this.teamCommands.invite(teamId, userId);
+    private exists(team: Team): boolean {
+        return team.id > 0;
     }
 
-     async respond(teamId: number, accepted: boolean): Promise<boolean> {
-        return await this.teamCommands.respond(teamId, accepted);
+    private isValidId(id: number): boolean {
+        return Number.isInteger(id) && id > 0;
     }
 
-    async changeMemberRole(teamId: number,userId: number, role: string): Promise<boolean> {
-        return await this.teamCommands.changeMemberRole(teamId, userId, role);
+    private normalizeDto(dto: TeamDto): TeamDto {
+        return new TeamDto(
+            dto.name.trim(),
+            dto.tag.trim(),
+            dto.logo,
+            dto.description,
+            dto.gameId
+        );
     }
 
-    async removeMember(teamId: number, userId: number): Promise<boolean> {
-        return await this.teamCommands.removeMember(teamId, userId);
+    private isValidTeamDto(dto: TeamDto): boolean {
+        if (!dto) {
+            return false;
+        }
+
+        const name = dto.name?.trim();
+        const tag = dto.tag?.trim();
+
+        return (
+            this.isValidName(name) &&
+            this.isValidTag(tag) &&
+            this.isValidId(dto.gameId)
+        );
     }
 
-    
+    private isValidName(name: string): boolean {
+        return typeof name === "string" && name.length >= 2 && name.length <= 80;
+    }
+
+    private isValidTag(tag: string): boolean {
+        return typeof tag === "string" && tag.length >= 2 && tag.length <= 6;
+    }
 }

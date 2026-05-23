@@ -1,85 +1,136 @@
 import { ResultSetHeader } from "mysql2";
-import TournamentDto from "../../../Domain/DTOs/tournament/TournamentDto";
-import { Tournament } from "../../../Domain/models/Tournament";
-import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
-import { DbManager } from "../../connection/DbConnectionPool";
 import ITournamentsCommands from "../../../Domain/repositories/tournaments/ITournamentsCommands";
+import { Tournament } from "../../../Domain/models/Tournament";
+import { DbManager } from "../../connection/DbConnectionPool";
+import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 
-export class TournamentsCommands implements ITournamentsCommands {
+export default class TournamentsCommands implements ITournamentsCommands {
     public constructor(
         private readonly db: DbManager,
-        private readonly logger: ILoggerService,
+        private readonly logger: ILoggerService
     ) {}
-    async create(tournament: TournamentDto): Promise<Tournament> {
+
+    public async create(tournament: Tournament): Promise<Tournament> {
         const res = await this.db.getWriteConnection();
 
-        if (!res) return new Tournament();
-        
+        if (!res) {
+            return new Tournament();
+        }
+
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                `INSERT INTO tournaments (name, gameId, format, maxTeams, minTeamSize, 
-                prizePool, registrationDeadline, startDate, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [tournament.name, tournament.gameId, tournament.format, tournament.maxTeams, 
-                tournament.minTeamSize, tournament.prizePool, tournament.registrationDeadline, 
-                tournament.startDate, tournament.status]
+                `
+                INSERT INTO tournaments
+                    (name, gameId, format, maxTeams, minTeamSize, prizePool, registrationDeadline, startDate, status, createdAt)
+                VALUES
+                    (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `,
+                [
+                    tournament.name,
+                    tournament.gameId,
+                    tournament.format,
+                    tournament.maxTeams,
+                    tournament.minTeamSize,
+                    tournament.prizePool,
+                    tournament.registrationDeadline,
+                    tournament.startDate,
+                    tournament.status,
+                    tournament.createdAt
+                ]
             );
 
-            if (result.insertId === 0)
+            if (result.insertId === 0) {
                 return new Tournament();
+            }
 
-            return new Tournament(result.insertId, tournament.name, tournament.gameId, tournament.format, tournament.maxTeams, tournament.minTeamSize, tournament.prizePool, tournament.registrationDeadline, tournament.startDate, tournament.status);
-        } 
-        catch (err) {
-            this.logger.error("TournamentsRepository", "create failed", err);
+            return new Tournament(
+                result.insertId,
+                tournament.name,
+                tournament.gameId,
+                tournament.format,
+                tournament.maxTeams,
+                tournament.minTeamSize,
+                tournament.prizePool,
+                tournament.registrationDeadline,
+                tournament.startDate,
+                tournament.status,
+                tournament.createdAt
+                
+            );
+        } catch (err) {
+            this.logger.error("TournamentsCommands", "create failed", err);
             return new Tournament();
-        } 
-        finally {
+        } finally {
             res.conn.release();
         }
     }
-    
-    async update(tournament: Tournament): Promise<boolean> {
+
+    public async update(tournament: Tournament): Promise<boolean> {
         const res = await this.db.getWriteConnection();
 
-        if (!res) return false;
+        if (!res) {
+            return false;
+        }
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                `UPDATE tournaments SET name = ?, gameId = ?, format = ?, maxTeams = ?, minTeamSize = ?, 
-                prizePool = ?, registrationDeadline = ?, startDate = ?, status = ?
-                WHERE id = ?`,
-                [tournament.name, tournament.gameId, tournament.format, tournament.maxTeams, 
-                tournament.minTeamSize, tournament.prizePool, tournament.registrationDeadline, 
-                tournament.startDate, tournament.status, tournament.id]
+                `
+                UPDATE tournaments
+                SET name = ?,
+                    gameId = ?,
+                    format = ?,
+                    maxTeams = ?,
+                    minTeamSize = ?,
+                    prizePool = ?,
+                    registrationDeadline = ?,
+                    startDate = ?,
+                    status = ?
+                WHERE id = ?
+                `,
+                [
+                    tournament.name,
+                    tournament.gameId,
+                    tournament.format,
+                    tournament.maxTeams,
+                    tournament.minTeamSize,
+                    tournament.prizePool,
+                    tournament.registrationDeadline,
+                    tournament.startDate,
+                    tournament.status,
+                    tournament.id
+                ]
             );
+
             return result.affectedRows > 0;
-        } 
-        catch (err) {
-            this.logger.error("TournamentsRepository", "update failed", err);
+        } catch (err) {
+            this.logger.error("TournamentsCommands", "update failed", err);
             return false;
-        } 
-        finally { 
-            res.conn.release(); 
+        } finally {
+            res.conn.release();
         }
     }
-    
-    async delete(id: number): Promise<boolean> {
+
+    public async delete(id: number): Promise<boolean> {
         const res = await this.db.getWriteConnection();
 
-        if(!res) return false;
-
-        try{
-            const [result] = await res.conn.execute<ResultSetHeader>(
-                `DELETE FROM tournaments WHERE id = ?`
-                [id]
-            );
-            return result.affectedRows > 0;
-        }
-        catch (err){
-            this.logger.error("TournamentsRepository", "Deletion failed", err);
+        if (!res) {
             return false;
         }
-        finally{
+
+        try {
+            const [result] = await res.conn.execute<ResultSetHeader>(
+                `
+                DELETE FROM tournaments
+                WHERE id = ?
+                `,
+                [id]
+            );
+
+            return result.affectedRows > 0;
+        } catch (err) {
+            this.logger.error("TournamentsCommands", "delete failed", err);
+            return false;
+        } finally {
             res.conn.release();
         }
     }

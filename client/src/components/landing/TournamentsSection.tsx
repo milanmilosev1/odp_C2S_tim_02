@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import type { Tournament } from "../../types/landing/types";
 
 type TournamentsSectionProps = {
@@ -34,6 +35,7 @@ export function TournamentsSection({
   onClearFilters,
 }: TournamentsSectionProps) {
   const isSelectable = Boolean(onTournamentSelect);
+  const navigate = useNavigate();
 
   return (
     <section id="tournaments" className="max-w-6xl mx-auto px-6 pb-16">
@@ -95,10 +97,10 @@ export function TournamentsSection({
           </button>
         )}
       </div>
-      <div className="grid lg:grid-cols-3 gap-4">
+      <div className="grid md:grid-cols-3 gap-4">
         {tournamentsReady ? (
           tournamentsFilteredReady ? (
-            filteredTournaments.map((tournament) => (
+            filteredTournaments.slice(0, 3).map((tournament) => (
               <button
                 key={tournament.id}
                 type="button"
@@ -109,8 +111,9 @@ export function TournamentsSection({
                 }`}
               >
                 <div>
-                  <p className="text-lg font-semibold">{tournament.name}</p>
-                  <p className="text-sm text-white/60">{tournament.game} - {tournament.format}</p>
+                  <p className="text-lg font-semibold">{tournament.name} - Start: {tournament.startDate?.split('T')[0]}</p>
+                  {/*TODO: FIX GAMEID */}
+                  <p className="text-sm text-white/60">{tournament.gameId} - {tournament.format}</p>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-white/50">Prize</span>
@@ -137,6 +140,15 @@ export function TournamentsSection({
             </div>
           ))
         )}
+      </div>
+      <div className="mt-8 flex justify-center">
+        <button
+          type="button"
+          onClick={() => navigate("/all-tournaments")}
+          className="px-6 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium transition"
+        >
+          Show All Tournaments
+        </button>
       </div>
     </section>
   );

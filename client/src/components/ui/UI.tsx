@@ -91,11 +91,45 @@ export function Pagination({ page, total, pageSize, onChange }: { page: number; 
 }
 
 export function StatCard({ label, value, sub, color }: { label: string; value: string | number; sub?: string; color?: string }) {
+  const cardStyle = {
+    backgroundColor: "rgba(255, 255, 255, 0.03)",
+    border: "1px solid rgba(255, 255, 255, 0.06)",
+    borderRadius: "1.5rem",
+    padding: "32px", // Povećan padding za bolji balans u 2x2 mreži
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: "12px",
+    transition: "border-color 0.3s ease",
+    height: "100%",
+    justifyContent: "center"
+  };
+
+  const labelStyle = {
+    fontSize: "11px",
+    color: "rgba(255, 255, 255, 0.3)",
+    textTransform: "uppercase" as const,
+    letterSpacing: "0.2em",
+    fontWeight: "bold"
+  };
+
+  const valueStyle = {
+    fontSize: "32px", // Veći font za bolju vidljivost u dashboardu
+    fontWeight: "700",
+    letterSpacing: "-0.02em",
+    color: color ?? "#f2f0e4"
+  };
+
+  const subStyle = {
+    fontSize: "11px",
+    color: "rgba(255, 255, 255, 0.2)",
+    fontWeight: "500"
+  };
+
   return (
-    <div className="bg-white/3 border border-white/6 rounded-2xl p-5 flex flex-col gap-2 hover:border-white/10 transition-colors">
-      <p className="text-xs text-white/30 uppercase tracking-widest font-mono">{label}</p>
-      <p className={`text-2xl font-semibold tracking-tight ${color ?? "text-white"}`}>{value}</p>
-      {sub && <p className="text-xs text-white/25">{sub}</p>}
+    <div style={cardStyle}>
+      <p style={labelStyle}>{label}</p>
+      <p style={valueStyle}>{value}</p>
+      {sub && <p style={subStyle}>{sub}</p>}
     </div>
   );
 }

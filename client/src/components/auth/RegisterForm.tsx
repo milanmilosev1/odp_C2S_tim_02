@@ -4,7 +4,7 @@ import type { IAuthAPIService } from "../../api_services/auth/IAuthAPIService";
 
 export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
   const { login } = useAuth();
-  const [form, setForm] = useState({ fullName: "", username: "", email: "", password: "" });
+  const [form, setForm] = useState({ fullName: "", gamerTag: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   
@@ -15,9 +15,10 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
     e.preventDefault(); 
     setError(""); 
     setLoading(true);
-    // Prosleđujemo "user" kao role, baš kao u tvom originalnom kodu
-    const res = await authApi.register(form.username, form.email, form.password, "user");
+
+    const res = await authApi.register(form.gamerTag, form.email, form.password, "user", form.fullName);
     setLoading(false);
+
     if (!res.success || !res.data) { 
       setError(res.message ?? "Registration failed"); 
       return; 
@@ -46,7 +47,7 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
       )}
 
       <form onSubmit={submit} className="space-y-5 relative z-10">
-        {(["username", "email", "password"] as const).map((field) => (
+        {(["fullName", "gamerTag", "email", "password"] as const).map((field) => (
           <div key={field}>
             <label className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-4 mb-2 capitalize">
               {field}
@@ -57,10 +58,10 @@ export function RegisterForm({ authApi }: { authApi: IAuthAPIService }) {
               onChange={set(field)} 
               required
               className={`w-full bg-white/5 border-2 border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none transition-all duration-300 
-                ${field === 'username' ? 'focus:border-cyan-500 focus:ring-cyan-500/10' : 
+                ${field === 'gamerTag' ? 'focus:border-cyan-500 focus:ring-cyan-500/10' : 
                   field === 'email' ? 'focus:border-white/40 focus:ring-white/5' : 
                   'focus:border-fuchsia-500 focus:ring-fuchsia-500/10'}`}
-              placeholder={field === "password" ? "••••••••" : `Enter your ${field}`} 
+              placeholder={field === "password" ? "••••••••" : `Enter your ${field.toLowerCase()}`} 
             />
           </div>
         ))}

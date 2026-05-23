@@ -1,42 +1,160 @@
-import MatchDto from "../../Domain/DTOs/match/MatchDto";
-import Match from "../../Domain/models/Match";
-import { IMatchService } from "../../Domain/services/matches/IMatchService";
-import IMatchCommands from "../../Domain/repositories/match/IMatchCommands";
+import IMatchService from "../../Domain/services/matches/IMatchService";
 import IMatchQueries from "../../Domain/repositories/match/IMatchQueries";
+import IMatchCommands from "../../Domain/repositories/match/IMatchCommands";
+import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
+import { MatchStatus } from "../../Domain/enums/MatchStatus";
+import Match from "../../Domain/models/Match";
 
 export default class MatchService implements IMatchService {
-     public constructor(
-         private readonly matchCommands: IMatchCommands,
-         private readonly matchQueries: IMatchQueries
-     ) {}
+    public constructor(
+        private readonly matchQueries: IMatchQueries,
+        private readonly matchCommands: IMatchCommands,
+        private readonly logger: ILoggerService
+    ) {}
 
-     async getAll(): Promise<Match[]> {
-         return await this.matchQueries.findAll();
-     }
-
-     async getById(id: number): Promise<Match> {
-         return await this.matchQueries.findById(id);
-     }
-
-     async updateResult(matchId: number,result: { homeScore: number; awayScore: number }): Promise<boolean> {
-         //return await this.matchCommands.updateResult(matchId, result);
-         return false;
-     }
-
-     async addPlayer(matchId: number, userId: number): Promise<boolean> {
-        // return await this.matchCommands.addPlayer(matchId, userId);
-        return false;
-     }
-
-     async updatePlayerPerformance(matchId: number,userId: number,notes: string): Promise<boolean> {
-         //return await this.matchCommands.updatePlayerPerformance(matchId,userId,notes);
-         return false;
+    async createFromTournament(
+        tournamentId: number,
+        team1Id: number,
+        team2Id: number,
+        round: number,
+        status: MatchStatus
+    ): Promise<boolean> {
+        if (
+            tournamentId <= 0 ||
+            team1Id <= 0 ||
+            team2Id <= 0 ||
+            round <= 0
+        ) {
+            return false;
         }
 
-
-
-     async removePlayer(matchId: number, userId: number): Promise<boolean> {
-         //return await this.matchCommands.removePlayer(matchId, userId);
-         return false;   //fix this
+        if (team1Id === team2Id) {
+            return false;
         }
+
+        return await this.matchCommands.createFromTournament(
+            tournamentId,
+            team1Id,
+            team2Id,
+            round,
+            status
+        );
+    }
+
+    async updateResult(
+        matchId: number,
+        winnerId: number,
+        score: string
+    ): Promise<boolean> {
+        if (matchId <= 0 || winnerId <= 0) {
+            return false;
+        }
+
+        if (!this.isValidScore(score)) {
+            this.logger.info("MatchService", "Invalid match score format");
+            return false;
+        }
+
+        const match = await this.matchQueries.findById(matchId);
+
+        if (match.id === 0) {
+            this.logger.info("MatchService", "Match not found");
+            return false;
+        }
+
+        if (match.status === MatchStatus.COMPLETED) {
+            this.logger.info("MatchService", "Match already completed");
+            return false;
+        }
+
+        if (winnerId !== match.team1Id && winnerId !== match.team2Id) {
+            this.logger.info("MatchService", "Winner is not part of this match");
+            return false;
+        }
+
+        match.winnerId = winnerId;
+        match.score = score;
+        match.status = MatchStatus.COMPLETED;
+        match.playedAt = new Date();
+
+        const matchUpdated = await this.matchCommands.update(match);
+
+        if (!matchUpdated) {
+            this.logger.info("MatchService", "Failed to update match result");
+            return false;
+        }
+
+        const nextRoundMatches = await this.matchQueries.findByTournamentAndRound(match.tournamentId, match.round + 1);
+        
+        if (nextRoundMatches.length > 0) {
+            const nextMatch = nextRoundMatches.find(m => m.team1Id === 0 || m.team2Id === 0 || m.team1Id === null || m.team2Id === null);
+            
+            if (nextMatch) {
+                if (!nextMatch.team1Id || nextMatch.team1Id === 0) {
+                    nextMatch.team1Id = winnerId;
+                } else if (!nextMatch.team2Id || nextMatch.team2Id === 0) {
+                    nextMatch.team2Id = winnerId;
+                }
+                
+                await this.matchCommands.update(nextMatch);
+            }
+        }
+
+        return true;
+    }
+
+    async getMatchesByTournamentId(tournamentId: number): Promise<Match[]> {
+        if (tournamentId <= 0) {
+            return [];
+        }
+
+        const matches = await this.matchQueries.findByTournamentId(tournamentId);
+
+        if (matches.length === 0) {
+            this.logger.info(
+                "MatchService",
+                "No matches linked to this tournament"
+            );
+        }
+
+        return matches;
+    }
+
+    async getById(id: number): Promise<Match> {
+        if (id <= 0) {
+            return new Match();
+        }
+
+        const match = await this.matchQueries.findById(id);
+
+        if (match.id === 0) {
+            this.logger.info("MatchService", "Match not found");
+        }
+
+        return match;
+    }
+
+    private isValidScore(score: string): boolean {
+        if (!score) {
+            return false;
+        }
+
+        const regex = /^\d+:\d+$/;
+
+        if (!regex.test(score)) {
+            return false;
+        }
+
+        const [left, right] = score.split(":").map(Number);
+
+        if (left < 0 || right < 0) {
+            return false;
+        }
+
+        if (left === right) {
+            return false;
+        }
+
+        return true;
+    }
 }

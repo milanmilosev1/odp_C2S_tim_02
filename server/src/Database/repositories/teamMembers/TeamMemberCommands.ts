@@ -1,9 +1,7 @@
 import { ResultSetHeader, RowDataPacket } from "mysql2";
-import TeamMemberDto from "../../../Domain/DTOs/teamMember/TeamMemberDto";
 import TeamMember from "../../../Domain/models/TeamMember";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
-import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 import ITeamMemberCommands from "../../../Domain/repositories/teamMember/ITeamMemberCommands";
 
 export default class TeamMemberCommands implements ITeamMemberCommands {
@@ -12,26 +10,26 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
         private readonly logger: ILoggerService
     ) { }
     
-    async create(dto: TeamMemberDto): Promise<TeamMember> {
+    async create(teamMember: TeamMember): Promise<TeamMember> {
         const res = await this.db.getWriteConnection();
 
         if (!res) return new TeamMember();
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
-                `INSERT INTO teamMembers (teamId, userId, role) VALUES (?, ?, ?)`,
-                [dto.teamId, dto.userId, dto.role]
+                `INSERT INTO teamMembers (teamId, userId, role, joinedAt) VALUES (?, ?, ?, ?)`,
+                [teamMember.teamId, teamMember.userId, teamMember.role, teamMember.joinedAt]
             );
 
             if (result.affectedRows === 0)
                 return new TeamMember();
 
             return new TeamMember(
-                [dto.teamId, dto.userId],
-                dto.teamId,
-                dto.userId,
-                dto.role,
-                new Date()
+                [teamMember.teamId, teamMember.userId],
+                teamMember.teamId,
+                teamMember.userId,
+                teamMember.role,
+                teamMember.joinedAt
             );
         }
         catch (err) {
@@ -42,8 +40,6 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
             res.conn.release();
         }
     }
-
-   
 
     async update(teamMember: TeamMember): Promise<boolean> {
         const res = await this.db.getWriteConnection();
@@ -85,10 +81,5 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
         finally {
             res.conn.release();
         }
-    }
-
-    async changeUserToCaptain(id: number[]): Promise<boolean> {
-        const teamMember = new TeamMember(id, id[0], id[1], TeamMemberRole.CAPTAIN);
-        return this.update(teamMember);
     }
 }
