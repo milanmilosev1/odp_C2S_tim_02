@@ -63,3 +63,13 @@ export type FeatureCard = {
   actionLabel: string;
   onFilter: () => void;
 };
+
+export type TeamDetails = Team & {
+  logo?: string;
+  description?: string;
+  membersList?: {
+    id: string;
+    gamerTag: string;
+    role: string;
+  }[];
+};
