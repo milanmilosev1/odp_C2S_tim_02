@@ -91,6 +91,7 @@ const teamInvitationService = new TeamInvitationService(teamInvitationCommands, 
 // Express
 const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL ?? "*" }));
+app.use(express.json({ limit: '20mb' }));
 app.use(express.json());
 
 app.use("/api/v1", new AuthController(authService).getRouter());
