@@ -45,6 +45,38 @@ export type Team = {
   name: string;
   tag: string;
   members: number;
+  logo?: string;
+  description?: string;
+  gameId?: number;
+};
+
+export type TeamDetails = Team & {
+    description?: string;
+    membersList?: {
+      id: string;
+      gamerTag: string;
+      role?: string;
+    }[];
+    stats?: {
+      wl?: string;
+      rank?: string;
+    };
+    recentMatches?: any[];
+  };
+  
+export type MatchDetails = {
+    details?: string;
+    players?: { team1: any[]; team2: any[] };
+};
+  
+export type UserProfile = {
+    id: string;
+    name: string;
+    email: string;
+    gamerTag: string;
+    avatar?: string;
+    bio?: string;
+    favoriteGames?: string[];
 };
 
 export type FeatureCard = {
@@ -52,14 +84,4 @@ export type FeatureCard = {
   description: string;
   actionLabel: string;
   onFilter: () => void;
-};
-
-export type TeamDetails = Team & {
-  logo?: string;
-  description?: string;
-  membersList?: {
-    id: string;
-    gamerTag: string;
-    role: string;
-  }[];
 };

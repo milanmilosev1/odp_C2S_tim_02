@@ -54,7 +54,7 @@ export default class TeamController {
         try {
             const teamDto = req.body.teamDto;
             teamDto.captainId = req.user?.id;
-            const team = await this.teamService.create(teamDto, teamDto.captaionId);
+            const team = await this.teamService.create(teamDto, teamDto.captainId);
             if (!team || team.id === 0) { res.status(400).json({ success: false, message: "Failed to create team" }); return; }
 
             res.status(201).json({ success: true, data: team });

@@ -1,20 +1,52 @@
 import { TopNav } from "../../components/layout/TopNav";
+import { useState, useEffect } from "react";
+import { teamsApi } from "../../api_services/teams/TeamsAPIService";
+import { CreateTeamModal } from "./CreateTeamModal";
+import { TeamDetailsModal } from "./TeamDetailsModal";
+import type { Team } from "../../types/landing/types";
+import { Spinner } from "../../components/ui/UI";
 
 export default function UserTeamsPage() {
+    const [teams, setTeams] = useState<Team[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isCreateOpen, setIsCreateOpen] = useState(false);
+    
+    // Team Details Modal State
+    const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+    const fetchTeams = async () => {
+        setIsLoading(true);
+        try {
+            const res = await teamsApi.getAll();
+            if (res.success) {
+                setTeams(res.data || []);
+            }
+        } catch (error) {
+            console.error("Failed to fetch teams", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchTeams();
+    }, []);
 
     return (
-        <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] flex flex-col font-['Space_Grotesk',sans-serif]">
+        <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden flex flex-col font-['Space_Grotesk',sans-serif]">
             <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-1/3 -right-32 h-112 w-md rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2),rgba(16,185,129,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-2/3 -left-32 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.2),rgba(234,179,8,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/4 h-144 w-200 -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.25),rgba(139,92,246,0)_70%)] blur-[120px]" />
             
-            <TopNav />
+            <div className="relative z-10 flex-1 flex flex-col w-full">
+                <TopNav />
 
-            <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-12">
-                
-                <header className="mb-16 border-b border-white/5 pb-10">
+                <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-12">
+                    
+                    <header className="mb-16 border-b border-white/5 pb-10">
                     <div className="text-[11px] font-bold tracking-[0.3em] uppercase opacity-30 mb-4 text-[#f2f0e4]">
                         Platform / Teams
                     </div>
@@ -37,10 +69,55 @@ export default function UserTeamsPage() {
                             <h3 className="text-2xl font-bold tracking-tight mb-2">My Rosters</h3>
                         </div>
                         
-                        <div className="flex-1 flex items-center justify-center">
-                            <div className="w-full py-12 border border-dashed border-white/10 rounded-3xl text-center">
-                                <p className="text-xs font-black tracking-[0.15em] uppercase opacity-20">No Active Rosters Found</p>
-                            </div>
+                        <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2">
+                            {isLoading ? (
+                                <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                            ) : teams.length === 0 ? (
+                                <div className="w-full py-12 border border-dashed border-white/10 rounded-3xl text-center">
+                                    <p className="text-xs font-black tracking-[0.15em] uppercase opacity-20">No Active Rosters Found</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {teams.map((team) => (
+                                        <div 
+                                            key={team.id}
+                                            onClick={() => {
+                                                setSelectedTeamId(team.id);
+                                                setIsDetailsOpen(true);
+                                            }}
+                                            className="group relative flex flex-col p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/[0.08] transition-all cursor-pointer overflow-hidden"
+                                        >
+                                            {/* Decorative background glow on hover */}
+                                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.15),transparent_70%)] opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-xl pointer-events-none" />
+                                            
+                                            <div className="flex items-center gap-4 relative z-10">
+                                                {/* Team Logo */}
+                                                <div className="w-14 h-14 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden shadow-inner">
+                                                    {team.logo ? (
+                                                        <img src={team.logo} alt={team.tag} className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        <span className="text-xl font-black text-white/20 select-none">
+                                                            {team.tag.charAt(0).toUpperCase()}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                
+                                                {/* Team Info */}
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <h4 className="font-bold text-[#f2f0e4] text-lg truncate group-hover:text-blue-400 transition-colors">
+                                                            {team.name}
+                                                        </h4>
+                                                        <span className="text-[10px] text-blue-400 font-bold tracking-widest uppercase shrink-0 bg-blue-500/10 px-2 py-1 rounded-md">
+                                                            [{team.tag}]
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </section>
 
@@ -58,12 +135,31 @@ export default function UserTeamsPage() {
                             </p>
                         </div>
 
-                        <button className="w-full p-5 rounded-2xl bg-[#f2f0e4] text-[#080b0f] border-none cursor-pointer shadow-[0_15px_35px_rgba(0,0,0,0.2)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white text-xs font-black tracking-[0.15em] uppercase">
+                        <button 
+                            className="w-full p-5 rounded-2xl bg-[#f2f0e4] text-[#080b0f] border-none cursor-pointer shadow-[0_15px_35px_rgba(0,0,0,0.2)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white text-xs font-black tracking-[0.15em] uppercase"
+                            onClick={() => setIsCreateOpen(true)}
+                        >
                             Create Team
                         </button>
                     </section>
                 </div>
             </main>
+            
+            <CreateTeamModal 
+                isOpen={isCreateOpen}
+                onClose={() => setIsCreateOpen(false)}
+                onSuccess={fetchTeams}
+            />
+
+            <TeamDetailsModal
+                teamId={selectedTeamId}
+                isOpen={isDetailsOpen}
+                onClose={() => {
+                    setIsDetailsOpen(false);
+                    setTimeout(() => setSelectedTeamId(null), 300); // clear after animation
+                }}
+            />
+            </div>
         </div>
     );
 }
