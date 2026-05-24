@@ -17,7 +17,7 @@ const GENRES = ["ACTION", "FPS", "RPG", "SPORTS", "MOBA", "BATTLE_ROYALE", "FIGH
 interface GameFormProps {
     initial?: Game;
     onClose: () => void;
-    onSaved: () => void;
+    onSaved: () => Promise<void>;
 }
 
 function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
@@ -51,7 +51,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
         setSaving(false);
 
         if (res.success) {
-            onSaved();
+            await onSaved();
         } else {
             setError(res.message || "Greška pri čuvanju.");
         }
@@ -209,16 +209,20 @@ export default function AdminGamesPage() {
     const [editTarget, setEditTarget]   = useState<Game | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Game | null>(null);
 
-    const fetchGames = async () => {
-        setLoading(true);
+    const fetchGames = async (isInitial = false) => {
+        if (isInitial) setLoading(true);
         setError("");
         const res = await gamesApi.getAll();
-        if (res.success) setGames(res.data ?? []);
-        else setError(res.message || "Failed to load games");
+        if (res.success) {
+            // Ensure activeTournaments has a default value in case server omits it
+            setGames((res.data ?? []).map(g => ({ ...g, activeTournaments: (g.activeTournaments ?? 0) })));
+        } else {
+            setError(res.message || "Failed to load games");
+        }
         setLoading(false);
     };
 
-    useEffect(() => { fetchGames(); }, []);
+    useEffect(() => { fetchGames(true); }, []);
 
     const handleSaved = async (msg: string) => {
         setShowAdd(false);
