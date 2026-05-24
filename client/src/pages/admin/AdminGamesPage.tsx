@@ -17,7 +17,7 @@ const GENRES = ["ACTION", "FPS", "RPG", "SPORTS", "MOBA", "BATTLE_ROYALE", "FIGH
 interface GameFormProps {
     initial?: Game;
     onClose: () => void;
-    onSaved: () => Promise<void>;
+    onSaved: (savedGame?: Game, msg?: string) => void;
 }
 
 function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
@@ -49,9 +49,11 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
             : await gamesApi.create(payload);
 
         setSaving(false);
+        console.log("Game create/update response:", res);
 
         if (res.success) {
-            await onSaved();
+            // Always ask parent to refetch so we display the authoritative, fully-populated entity
+            onSaved(undefined, isEdit ? "Igra je uspešno izmenjena." : "Igra je uspešno dodata.");
         } else {
             setError(res.message || "Greška pri čuvanju.");
         }
@@ -147,7 +149,7 @@ function DeleteConfirmModal({
 }: {
     game: Game;
     onClose: () => void;
-    onDeleted: () => void;
+    onDeleted: (gameId: number) => void;
 }) {
     const [deleting, setDeleting] = useState(false);
     const [error, setError]       = useState("");
@@ -157,7 +159,7 @@ function DeleteConfirmModal({
         const res = await gamesApi.deleteGame(Number(game.id));
         setDeleting(false);
         if (res.success) {
-            onDeleted();
+            onDeleted(Number(game.id));
         } else {
             setError(res.message || "Brisanje nije uspelo.");
         }
@@ -209,13 +211,12 @@ export default function AdminGamesPage() {
     const [editTarget, setEditTarget]   = useState<Game | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<Game | null>(null);
 
-    const fetchGames = async (isInitial = false) => {
-        if (isInitial) setLoading(true);
+    const fetchGames = async (showSpinner = false) => {
+        if (showSpinner) setLoading(true);
         setError("");
         const res = await gamesApi.getAll();
         if (res.success) {
-            // Ensure activeTournaments has a default value in case server omits it
-            setGames((res.data ?? []).map(g => ({ ...g, activeTournaments: (g.activeTournaments ?? 0) })));
+            setGames(res.data ?? []);
         } else {
             setError(res.message || "Failed to load games");
         }
@@ -224,18 +225,32 @@ export default function AdminGamesPage() {
 
     useEffect(() => { fetchGames(true); }, []);
 
-    const handleSaved = async (msg: string) => {
-        setShowAdd(false);
-        setEditTarget(null);
-        setSuccess(msg);
-        await fetchGames();
-        setTimeout(() => setSuccess(""), 3000);
+    const handleSaved = async (savedGame?: Game, msg?: string) => {
+        if (savedGame) {
+            setGames((prev) => {
+                const exists = prev.some((g) => String(g.id) === String(savedGame.id));
+                if (exists) {
+                    return prev.map((g) => (String(g.id) === String(savedGame.id) ? savedGame : g));
+                }
+                return [...prev, savedGame];
+            });
+            setShowAdd(false);
+            setEditTarget(null);
+            setSuccess(msg ?? "Igra je uspešno sačuvana.");
+            setTimeout(() => setSuccess(""), 3000);
+        } else {
+            await fetchGames(false);
+            setShowAdd(false);
+            setEditTarget(null);
+            setSuccess(msg ?? "");
+            setTimeout(() => setSuccess(""), 3000);
+        }
     };
 
-    const handleDeleted = async () => {
+    const handleDeleted = (deletedGameId: number) => {
+        setGames((prevGames) => prevGames.filter((game) => String(game.id) !== String(deletedGameId)));
         setDeleteTarget(null);
         setSuccess("Igra je uspešno obrisana.");
-        await fetchGames();
         setTimeout(() => setSuccess(""), 3000);
     };
 
@@ -281,8 +296,8 @@ export default function AdminGamesPage() {
                                     <td className="px-5 py-3.5 text-white/40 text-sm">{game.genre}</td>
                                     <td className="px-5 py-3.5 text-white/40 text-sm">{game.maxTeamSize}</td>
                                     <td className="px-5 py-3.5 text-sm">
-                                        <span className={`font-medium ${game.activeTournaments > 0 ? "text-sky-400" : "text-white/30"}`}>
-                                            {game.activeTournaments}
+                                        <span className={`font-medium ${(game.activeTournaments ?? 0) > 0 ? "text-sky-400" : "text-white/30"}`}>
+                                            {game.activeTournaments ?? 0}
                                         </span>
                                     </td>
                                     <td className="px-5 py-3.5">
@@ -295,9 +310,9 @@ export default function AdminGamesPage() {
                                             </button>
                                             <button
                                                 onClick={() => setDeleteTarget(game)}
-                                                disabled={game.activeTournaments > 0}
+                                                disabled={(game.activeTournaments ?? 0) > 0}
                                                 className="px-3 py-1 rounded-lg text-xs font-medium border border-red-500/20 text-red-400 hover:border-red-500/40 hover:bg-red-500/10 transition-colors disabled:opacity-25 disabled:cursor-not-allowed"
-                                                title={game.activeTournaments > 0 ? "Cannot delete — game has active tournaments" : "Delete game"}
+                                                title={(game.activeTournaments ?? 0) > 0 ? "Cannot delete — game has active tournaments" : "Delete game"}
                                             >
                                                 Delete
                                             </button>
@@ -314,7 +329,7 @@ export default function AdminGamesPage() {
             {showAdd && (
                 <GameFormModal
                     onClose={() => setShowAdd(false)}
-                    onSaved={() => handleSaved("Igra je uspešno dodata.")}
+                    onSaved={(g, m) => handleSaved(g, m ?? "Igra je uspešno dodata.")}
                 />
             )}
 
@@ -322,7 +337,7 @@ export default function AdminGamesPage() {
                 <GameFormModal
                     initial={editTarget}
                     onClose={() => setEditTarget(null)}
-                    onSaved={() => handleSaved("Igra je uspešno izmenjena.")}
+                    onSaved={(g, m) => handleSaved(g, m ?? "Igra je uspešno izmenjena.")}
                 />
             )}
 

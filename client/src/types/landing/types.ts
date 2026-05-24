@@ -37,7 +37,7 @@ export type Game = {
   name: string;
   genre: string;
   maxTeamSize: number;
-  activeTournaments: number;
+  activeTournaments?: number;
 };
 
 export type Team = {
