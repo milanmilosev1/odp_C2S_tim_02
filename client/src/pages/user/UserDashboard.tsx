@@ -1,3 +1,5 @@
+// src/pages/user/UserDashboard.tsx
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader, StatCard, Empty, ErrorBox, Spinner } from "../../components/ui/UI";
@@ -41,16 +43,16 @@ export default function UserDashboard() {
           
           {/* Naslov poravnat ulevo */}
           <div className="space-y-2 text-left">
-           <p className="text-[11px] font-bold tracking-[0.2em] text-[#f2f0e4]/30 uppercase">
+            <p className="text-[11px] font-bold tracking-[0.2em] text-[#f2f0e4]/30 uppercase">
               Dashboard
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-[#f2f0e4]">
-           Welcome back,{' '}
-            <span className="text-blue-400 italic">
-            {user?.gamerTag?.toLowerCase() || 'player'}
-            </span>
-          </h1>
-        </div>
+            </p>
+            <h1 className="text-3xl font-bold tracking-tight text-[#f2f0e4]">
+              Welcome back,{' '}
+              <span className="text-blue-400 italic">
+                {user?.gamerTag?.toLowerCase() || 'player'}
+              </span>
+            </h1>
+          </div>
 
           {/* GORNJI DEO: 2x2 Stats + Upcoming Matches */}
           <div className="grid lg:grid-cols-12 gap-8">
@@ -89,6 +91,8 @@ export default function UserDashboard() {
               <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
                 {isTeamsLoading ? (
                   <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                ) : teamsError ? (
+                  <ErrorBox message={teamsError} />
                 ) : teams.length === 0 ? (
                   <Empty message="No active teams found." />
                 ) : (

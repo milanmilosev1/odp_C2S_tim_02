@@ -77,7 +77,7 @@ export default function TournamentsPage() {
                                 >
                                     <div>
                                         <p className="text-lg font-semibold">{tournament.name}</p>
-                                        <p className="text-sm text-white/60">{tournament.game} - {tournament.format}</p>
+                                        <p className="text-sm text-white/60">{tournament.gameId} - {tournament.format}</p>
                                     </div>
                                     <div className="flex items-center justify-between text-sm">
                                         <span className="text-white/50">Prize</span>
