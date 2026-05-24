@@ -16,10 +16,19 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
   message: axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? fallback : fallback,
 });
 
-export const usersApi: IUsersAPIService = {
+export const usersApi: IUsersAPIService & {
+  changeRole(id: number, role: string): Promise<ApiResponse<void>>;
+} = {
   async getAll() {
-    return axios.get<ApiResponse<UserDto[]>>(BASE, { headers: authHeader() })
-      .then(r => r.data).catch(e => err(e, "Failed to load users"));
+    // Spec says GET /api/users/all for admin list
+    return axios.get<ApiResponse<UserDto[]>>(`${BASE}/all`, { headers: authHeader() })
+      .then(r => r.data)
+      .catch(() =>
+        // Fallback to /users if /users/all doesn't work
+        axios.get<ApiResponse<UserDto[]>>(BASE, { headers: authHeader() })
+          .then(r => r.data)
+          .catch(e => err(e, "Failed to load users"))
+      );
   },
   async getById(id) {
     return axios.get<ApiResponse<UserDto>>(`${BASE}/${id}`, { headers: authHeader() })
@@ -28,5 +37,9 @@ export const usersApi: IUsersAPIService = {
   async deactivate(id) {
     return axios.patch<ApiResponse<void>>(`${BASE}/${id}/deactivate`, {}, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to deactivate user"));
+  },
+  async changeRole(id: number, role: string) {
+    return axios.put<ApiResponse<void>>(`${BASE}/${id}/role`, { role }, { headers: authHeader() })
+      .then(r => r.data).catch(e => err(e, "Failed to change user role"));
   },
 };

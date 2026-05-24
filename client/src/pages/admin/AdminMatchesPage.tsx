@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import axios from "axios";
-import { PageHeader, Spinner, ErrorBox, StatusBadge } from "../../components/ui/UI";
+import { PageHeader, Spinner, ErrorBox, SuccessBox, StatusBadge } from "../../components/ui/UI";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import { readItem } from "../../helpers/local_storage";
 import type { Tournament } from "../../types/landing/types";
 import type { Match } from "../../types/admin/types";
 
 const MATCHES_BASE = import.meta.env.VITE_API_URL + "/matches";
+const TEAMS_BASE = import.meta.env.VITE_API_URL + "/teams";
 
 const authHeader = () => {
   const token = readItem("authToken");
@@ -25,10 +26,11 @@ function fmt(iso: string) {
   try { return new Date(iso).toLocaleString(); } catch { return iso; }
 }
 
-function BracketRound({ round, matches, onSelect }: {
+function BracketRound({ round, matches, onSelect, teamNames }: {
   round: number;
   matches: Match[];
   onSelect: (m: Match) => void;
+  teamNames: Record<number, string>;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -37,18 +39,18 @@ function BracketRound({ round, matches, onSelect }: {
         <div
           key={m.id}
           onClick={() => onSelect(m)}
-          className={`cursor-pointer w-48 rounded-xl border p-3 space-y-1 transition-all hover:border-white/20 ${
+          className={`cursor-pointer w-52 rounded-xl border p-3 space-y-1 transition-all hover:border-white/20 ${
             m.status?.toLowerCase() === "completed"
               ? "border-emerald-500/30 bg-emerald-500/5"
               : "border-white/[0.08] bg-white/[0.03]"
           }`}
         >
           <div className={`text-xs font-semibold truncate ${m.winnerId === m.team1Id ? "text-emerald-400" : "text-white/70"}`}>
-            Team {m.team1Id}
+            {teamNames[m.team1Id] ?? `Team #${m.team1Id}`}
           </div>
           <div className="text-center text-[10px] font-bold text-white/30">{m.score || "vs"}</div>
           <div className={`text-xs font-semibold truncate ${m.winnerId === m.team2Id ? "text-emerald-400" : "text-white/70"}`}>
-            Team {m.team2Id}
+            {teamNames[m.team2Id] ?? `Team #${m.team2Id}`}
           </div>
           <div className="pt-1">
             <StatusBadge status={statusVariant(m.status)} />
@@ -60,12 +62,13 @@ function BracketRound({ round, matches, onSelect }: {
 }
 
 function ScoreModal({
-  match, onClose, onSave, saving,
+  match, onClose, onSave, saving, teamNames,
 }: {
   match: Match;
   onClose: () => void;
   onSave: (matchId: number, score: string, winnerId: number) => Promise<void>;
   saving: boolean;
+  teamNames: Record<number, string>;
 }) {
   const [score, setScore]   = useState(match.score || "");
   const [winner, setWinner] = useState<number>(match.winnerId || match.team1Id);
@@ -106,7 +109,7 @@ function ScoreModal({
                     : "bg-white/5 border-white/10 text-white/50 hover:border-white/20"
                 }`}
               >
-                Team {teamId}
+                {teamNames[teamId] ?? `Team #${teamId}`}
               </button>
             ))}
           </div>
@@ -133,6 +136,7 @@ export default function AdminMatchesPage() {
   const [tournaments,   setTournaments]   = useState<Tournament[]>([]);
   const [selectedTId,   setSelectedTId]   = useState<number | null>(null);
   const [matches,       setMatches]       = useState<Match[]>([]);
+  const [teamNames,     setTeamNames]     = useState<Record<number, string>>({});
   const [loadingT,      setLoadingT]      = useState(true);
   const [loadingM,      setLoadingM]      = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
@@ -146,6 +150,31 @@ export default function AdminMatchesPage() {
       .finally(() => setLoadingT(false));
   }, []);
 
+  const resolveTeamNames = useCallback(async (matchList: Match[]) => {
+    const ids = [...new Set([
+      ...matchList.map(m => m.team1Id),
+      ...matchList.map(m => m.team2Id),
+    ].filter(Boolean))];
+
+    const resolved: Record<number, string> = {};
+    await Promise.allSettled(
+      ids.map(async (id) => {
+        try {
+          const res = await axios.get<{ success: boolean; data: { name: string } }>(
+            `${TEAMS_BASE}/${id}`,
+            { headers: authHeader() }
+          );
+          if (res.data.success && res.data.data?.name) {
+            resolved[id] = res.data.data.name;
+          }
+        } catch {
+          // leave as Team #id
+        }
+      })
+    );
+    setTeamNames(prev => ({ ...prev, ...resolved }));
+  }, []);
+
   const loadMatches = useCallback(async (tid: number) => {
     setLoadingM(true);
     setError("");
@@ -154,18 +183,24 @@ export default function AdminMatchesPage() {
         `${MATCHES_BASE}/tournament/${tid}`,
         { headers: authHeader() }
       );
-      if (res.data.success) setMatches(res.data.data ?? []);
-      else setError(res.data.message || "Failed to load matches");
+      if (res.data.success) {
+        const list = res.data.data ?? [];
+        setMatches(list);
+        void resolveTeamNames(list);
+      } else {
+        setError(res.data.message || "Failed to load matches");
+      }
     } catch (e) {
       setError(axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? "Server error" : "Connection error");
     } finally {
       setLoadingM(false);
     }
-  }, []);
+  }, [resolveTeamNames]);
 
   const handleSelectTournament = (id: number) => {
     setSelectedTId(id);
     setMatches([]);
+    setTeamNames({});
     loadMatches(id);
   };
 
@@ -176,6 +211,7 @@ export default function AdminMatchesPage() {
     if (res.success) {
       setSuccess("Bracket generated!");
       loadMatches(selectedTId);
+      setTimeout(() => setSuccess(""), 3000);
     } else {
       setError(res.message || "Failed to generate bracket");
     }
@@ -194,6 +230,7 @@ export default function AdminMatchesPage() {
         setSuccess("Score saved successfully!");
         setSelectedMatch(null);
         if (selectedTId) loadMatches(selectedTId);
+        setTimeout(() => setSuccess(""), 3000);
       } else {
         setError(res.data.message || "Failed to save score");
       }
@@ -224,11 +261,7 @@ export default function AdminMatchesPage() {
       </div>
 
       {error   && <ErrorBox message={error} />}
-      {success && (
-        <div className="border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 text-sm px-4 py-3 rounded-xl">
-          {success}
-        </div>
-      )}
+      {success && <SuccessBox message={success} />}
 
       <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5">
         <label className="block text-xs font-bold text-white/30 uppercase tracking-widest mb-3">Select Tournament</label>
@@ -273,7 +306,13 @@ export default function AdminMatchesPage() {
           <div className="overflow-x-auto pb-4">
             <div className="flex gap-10 min-w-max">
               {roundNumbers.map((r) => (
-                <BracketRound key={r} round={r} matches={rounds[r]} onSelect={setSelectedMatch} />
+                <BracketRound
+                  key={r}
+                  round={r}
+                  matches={rounds[r]}
+                  onSelect={setSelectedMatch}
+                  teamNames={teamNames}
+                />
               ))}
             </div>
           </div>
@@ -292,7 +331,9 @@ export default function AdminMatchesPage() {
               >
                 <div>
                   <p className="text-white font-medium text-sm">Match #{m.id} — Round {m.round}</p>
-                  <p className="text-white/40 text-xs mt-0.5">Team {m.team1Id} vs Team {m.team2Id}</p>
+                  <p className="text-white/40 text-xs mt-0.5">
+                    {teamNames[m.team1Id] ?? `Team #${m.team1Id}`} vs {teamNames[m.team2Id] ?? `Team #${m.team2Id}`}
+                  </p>
                   {m.scheduledAt && <p className="text-white/25 text-xs mt-0.5">Scheduled: {fmt(m.scheduledAt)}</p>}
                 </div>
                 <div className="text-right flex flex-col items-end gap-2">
@@ -311,6 +352,7 @@ export default function AdminMatchesPage() {
           onClose={() => setSelectedMatch(null)}
           onSave={handleSaveScore}
           saving={saving}
+          teamNames={teamNames}
         />
       )}
     </div>
