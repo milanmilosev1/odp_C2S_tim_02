@@ -1,17 +1,12 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import pulsegridLogo from "../../assets/pulisegrid_logo_only.png"
 
 export function TopNav() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
 
   const navFontStyle = { fontFamily: '"Space Grotesk", "Segoe UI", sans-serif' };
-
-  // Proveravamo da li smo na bilo kojoj od "sub-stranica"
-  const secondaryPages = ["/tournaments", "/games", "/teams"];
-  const isSecondaryPage = secondaryPages.includes(location.pathname);
 
   const handleLogout = () => {
     logout();
@@ -23,7 +18,10 @@ export function TopNav() {
       <div className="max-w-7xl mx-auto px-6 h-24 flex items-center justify-between">
         
         {/* LEVA STRANA: Logo i Pulsegrid */}
-       <div className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden">
+       <div 
+          className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden cursor-pointer"
+          onClick={() => navigate("/dashboard")}
+        >
             <img
               src={pulsegridLogo}
               alt="PG"
@@ -31,9 +29,9 @@ export function TopNav() {
             />
           </div>
 
-        {/* SREDINA: Navigacija (Prikazuje se samo na Dashboard-u) */}
+        {/* SREDINA: Navigacija */}
         <div className="hidden lg:flex items-center gap-16">
-          {!isSecondaryPage && [
+          {[
             { to: "/tournaments", label: "TOURNAMENTS" },
             { to: "/games", label: "GAMES" },
             { to: "/teams", label: "TEAMS" }
@@ -61,17 +59,6 @@ export function TopNav() {
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Ako smo na bilo kojoj od ove tri stranice, prikaži Back dugme */}
-            {isSecondaryPage && (
-              <button
-                onClick={() => navigate("/dashboard")}
-                style={navFontStyle}
-                className="px-6 py-2.5 rounded-full bg-white/[0.03] border border-white/[0.1] text-[#f2f0e4] text-[11px] font-extrabold hover:bg-white/[0.08] transition-all tracking-[0.1em] cursor-pointer outline-none"
-              >
-                BACK TO DASHBOARD
-              </button>
-            )}
-
             <button
               onClick={handleLogout}
               style={navFontStyle}

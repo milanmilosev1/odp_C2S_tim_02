@@ -1,11 +1,11 @@
 export type Match = {
     id: number
     tournamentId: number
-    team1Id: number 
-    team2Id: number 
+    team1Id: number
+    team2Id: number
     winnerId: number
     score: string
-    round: number 
+    round: number
     status: string
     scheduledAt: string
     playedAt: string

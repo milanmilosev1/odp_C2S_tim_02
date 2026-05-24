@@ -5,7 +5,7 @@ CREATE TABLE users (
     email VARCHAR(255) NOT NULL,
     role ENUM('user','admin') NOT NULL DEFAULT 'user',
     passwordHash VARCHAR(255) NOT NULL,
-    profilePhoto TEXT NOT NULL,
+    profilePhoto LONGTEXT NOT NULL,
     isActive BOOLEAN NOT NULL DEFAULT TRUE,
     createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -24,7 +24,7 @@ CREATE TABLE users (
 CREATE TABLE games (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(100) NOT NULL,
-    logo TEXT,
+    logo LONGTEXT,
     genre ENUM('ACTION', 'FPS', 'RPG', 'SPORTS') NOT NULL,
     maxTeamSize INT UNSIGNED NOT NULL DEFAULT 5,
     createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -41,7 +41,7 @@ CREATE TABLE teams (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     name VARCHAR(80) NOT NULL,
     tag VARCHAR(6) NOT NULL,
-    logo TEXT,
+    logo LONGTEXT,
     description TEXT,
     gameId INT UNSIGNED,
     createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
