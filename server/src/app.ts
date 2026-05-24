@@ -177,3 +177,17 @@ app.use("/api/health", new HealthController(healthService).getRouter());
 app.use("/api/v1/audits", new AuditController(auditService).getRouter());
 
 export default app;
+app.use(express.json({ limit: '20mb' }));
+app.use(express.json());
+
+app.use("/api/v1",              new AuthController(authService).getRouter());
+app.use("/api/v1",              new UserController(userService).getRouter());
+app.use("/api/v1/games",        new GameController(gameService).getRouter());
+app.use("/api/v1/matches",      new MatchController(matchService, matchPlayerService).getRouter());
+app.use("/api/v1/tournaments",  new TournamentController(tournamentService, tournamentRegistrationService).getRouter());
+app.use("/api/v1/teams",        new TeamController(teamsService, teamMemberService, teamInvitationService).getRouter());
+app.use("/api/v1/health",       new HealthController(healthService).getRouter());
+app.use("/api/v1/audits",       new AuditController(auditService).getRouter());
+app.use("/api/v1/lb",           new LoadBalancerController(lb).getRouter());
+
+export default app;

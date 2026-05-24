@@ -2,17 +2,19 @@ import { TopNav } from "../../components/layout/TopNav";
 
 export default function UserGamesPage() {
     return (
-        <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] flex flex-col font-['Space_Grotesk',sans-serif]">
+        <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden flex flex-col font-['Space_Grotesk',sans-serif]">
             <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-1/3 -right-32 h-112 w-md rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2),rgba(16,185,129,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute top-2/3 -left-32 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.2),rgba(234,179,8,0)_70%)] blur-[100px]" />
             <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/4 h-144 w-200 -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.25),rgba(139,92,246,0)_70%)] blur-[120px]" />
-            <TopNav />
+            
+            <div className="relative z-10 flex-1 flex flex-col w-full">
+                <TopNav />
 
-            <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-12">
-                
-                <header className="mb-16 border-b border-white/5 pb-10">
+                <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-12">
+                    
+                    <header className="mb-16 border-b border-white/5 pb-10">
                     <div className="text-[11px] font-bold tracking-[0.3em] uppercase opacity-30 mb-4 text-[#f2f0e4]">
                         Platform / Games
                     </div>
@@ -58,6 +60,7 @@ export default function UserGamesPage() {
                     </section>
                 </div>
             </main>
+            </div>
         </div>
     );
 }

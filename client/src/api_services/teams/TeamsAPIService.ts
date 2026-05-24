@@ -35,6 +35,7 @@ export const teamsApi = {
   async create(teamDto: {
     name: string;
     tag: string;
+    gameId: number;
     description?: string;
     logo?: string;
   }): Promise<ApiResponse<Team>> {
