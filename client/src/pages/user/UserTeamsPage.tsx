@@ -5,9 +5,10 @@ import { Empty, Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { useState, useEffect } from "react";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
+import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { CreateTeamModal } from "./CreateTeamModal";
 import { TeamDetailsModal } from "./TeamDetailsModal";
-import type { Team } from "../../types/landing/types";
+import type { Game, Team } from "../../types/landing/types";
 import { Spinner } from "../../components/ui/UI";
 
 interface Game {
@@ -32,116 +33,42 @@ export interface TeamDetails {
 }
 
 export default function UserTeamsPage() {
-  // --- DATA STATE ---
-  const [games, setGames] = useState<Game[]>([]);
-  const [myTeams, setMyTeams] = useState<TeamDetails[]>([]);
-  const [allTeams, setAllTeams] = useState<TeamDetails[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+    const [teams, setTeams] = useState<Team[]>([]);
+    const [games, setGames] = useState<Game[]>([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [selectedGameFilter, setSelectedGameFilter] = useState<string>("all");
+    
+    // Team Details Modal State
+    const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+    const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
-  // --- FILTER STATE ---
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filterGame, setFilterGame] = useState<string>("all");
-
-  // --- CREATE TEAM STATE ---
-  const [newTeamName, setNewTeamName] = useState("");
-  const [newTeamTag, setNewTeamTag] = useState("");
-  const [newTeamGameId, setNewTeamGameId] = useState<string>("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // --- MODAL STATE ---
-  const [activeModalTeam, setActiveModalTeam] = useState<TeamDetails | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editTag, setEditTag] = useState("");
-  const [isUpdatingMeta, setIsUpdatingMeta] = useState(false);
-  
-  // --- MODAL RECRUITMENT STATE ---
-  const [newMemberGamerTag, setNewMemberGamerTag] = useState("");
-  const [newMemberRole, setNewMemberRole] = useState("");
-  const [isAddingMember, setIsAddingMember] = useState(false);
-  const [kickInProgressId, setKickInProgressId] = useState<string | null>(null);
-
-  // --- INITIAL FETCH ---
-  useEffect(() => {
-    const fetchInitialData = async () => {
-      try {
+    const fetchTeams = async () => {
         setIsLoading(true);
-        // TODO: Pozovi API rute za igre i timove
-        // const gamesResponse = await api.getGames();
-        // const teamsResponse = await api.getTeams();
-        // setGames(gamesResponse);
-        // setAllTeams(teamsResponse);
-        // setMyTeams(teamsResponse.filter(t => t.isCaptain));
-      } catch (error) {
-        console.error("Failed to load initial teams data:", error);
-      } finally {
-        setIsLoading(false);
-      }
+        try {
+            const [teamsRes, gamesRes] = await Promise.all([teamsApi.getAll(), gamesApi.getAll()]);
+
+            if (teamsRes.success) {
+                setTeams(teamsRes.data || []);
+            }
+
+            if (gamesRes.success) {
+                setGames(gamesRes.data || []);
+            }
+        } catch (error) {
+            console.error("Failed to fetch teams", error);
+        } finally {
+            setIsLoading(false);
+        }
     };
 
-    fetchInitialData();
-  }, []);
+    const filteredTeams = selectedGameFilter === "all"
+        ? teams
+        : teams.filter((team) => String(team.gameId) === selectedGameFilter);
 
-  // --- OPEN MODAL ---
-  const handleOpenModal = (team: TeamDetails) => {
-    setActiveModalTeam(team);
-    setEditName(team.name);
-    setEditTag(team.tag);
-    setNewMemberGamerTag("");
-    setNewMemberRole("");
-  };
-
-  // --- CREATE TEAM ---
-  const handleCreateTeam = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTeamName.trim() || !newTeamTag.trim() || !newTeamGameId) return;
-
-    try {
-      setIsSubmitting(true);
-      
-      // TODO: Konstuiši objekat za slanje i pozovi API
-      // const newTeamData = { name: newTeamName.trim(), tag: newTeamTag.trim().toUpperCase(), gameId: Number(newTeamGameId) };
-      // const createdTeam = await api.createTeam(newTeamData);
-      
-      // Nakon uspešnog kreiranja ažuriraj lokalni state ili ponovo povuci podatke sa servera
-      // setAllTeams(prev => [...prev, createdTeam]);
-      // setMyTeams(prev => [...prev, createdTeam]);
-
-      setNewTeamName("");
-      setNewTeamTag("");
-      setNewTeamGameId("");
-    } catch (error) {
-      console.error("Failed to create team:", error);
-    } {
-      setIsSubmitting(false);
-    }
-  };
-
-  // --- UPDATE TEAM META (Name & Tag) ---
-  const handleUpdateTeamMeta = async () => {
-    if (!activeModalTeam || !editName.trim() || !editTag.trim()) return;
-
-    try {
-      setIsUpdatingMeta(true);
-      
-      // TODO: Pozovi API za izmenu osnovnih podataka o timu
-      // const updatedTeam = await api.updateTeam(activeModalTeam.id, { name: editName.trim(), tag: editTag.trim().toUpperCase() });
-      
-      // Update state-ova nakon uspešnog API poziva
-      // const updateState = (prev: TeamDetails[]) => prev.map(t => t.id === updatedTeam.id ? updatedTeam : t);
-      // setMyTeams(updateState);
-      // setAllTeams(updateState);
-      // setActiveModalTeam(updatedTeam);
-    } catch (error) {
-      console.error("Failed to update team metadata:", error);
-    } finally {
-      setIsUpdatingMeta(false);
-    }
-  };
-
-  // --- ADD MEMBER ---
-  const handleAddMember = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeModalTeam || !newMemberGamerTag.trim() || !newMemberRole.trim()) return;
+    useEffect(() => {
+        fetchTeams();
+    }, []);
 
     try {
       setIsAddingMember(true);
@@ -261,39 +188,168 @@ export default function UserTeamsPage() {
                         {games.map(g => <option key={g.id} value={g.id}>{g.name.toUpperCase()}</option>)}
                       </select>
                     </div>
-                    <button type="submit" disabled={isSubmitting} className="w-full bg-[#f2f0e4] text-[#080b0f] py-4 rounded-xl text-[11px] font-black tracking-[0.2em] uppercase hover:bg-white transition-all disabled:opacity-20">
-                      {isSubmitting ? "Sending..." : "Create Team"}
-                    </button>
-                  </form>
-                </div>
-              </div>
+                    <h1 className="text-5xl font-black tracking-tighter m-0">
+                        TEAM <span className="font-light italic opacity-20">MANAGEMENT</span>
+                    </h1>
+                    <p className="text-sm leading-relaxed opacity-50 mt-3 max-w-125">
+                        Create your competitive roster or browse existing teams to join.
+                        Manage all your team operations from one place.
+                    </p>
+                </header>
 
-              {/* My Teams Section */}
-              <div className="space-y-4 flex-1 flex flex-col">
-                <h2 className="text-sm font-black tracking-[0.2em] text-white/40 uppercase ml-2">My teams</h2>
-                <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-6 backdrop-blur-md flex-1">
-                  {myTeams.length === 0 ? (
-                    <Empty message="You are not a member of any team." />
-                  ) : (
-                    <div className="space-y-3">
-                      {myTeams.map(team => (
-                        <div 
-                          key={team.id} 
-                          onClick={() => handleOpenModal(team)}
-                          className="p-4 rounded-xl bg-[#0d1117]/60 border border-white/5 flex justify-between items-center cursor-pointer hover:border-blue-500/30 hover:bg-[#0d1117]/80 transition-all group"
-                        >
-                          <div>
-                            <h4 className="font-bold text-base group-hover:text-blue-400 transition-colors">
-                              <span className="text-blue-400 font-mono mr-1">[{team.tag}]</span> {team.name}
-                            </h4>
-                            <p className="text-[10px] text-white/40 uppercase tracking-wider mt-0.5">{getGameNameById(team.gameId)}</p>
-                          </div>
-                          <div className="text-right">
-                            <span className="text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-widest bg-white/5 text-white/60">
-                              {team.isCaptain ? "Captain" : "Member"}
-                            </span>
-                            <p className="text-[10px] text-white/30 font-medium mt-1">{team.memberCount} Players</p>
-                          </div>
+                <section className="mb-8 bg-white/3 border border-white/10 rounded-4xl p-8 relative overflow-hidden">
+                    <div className="absolute top-6 right-8 text-[70px] font-black text-white/2">ALL</div>
+                    <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between mb-6">
+                        <div>
+                            <div className="text-[11px] font-bold tracking-[0.3em] uppercase opacity-30">Browse</div>
+                            <h3 className="text-2xl font-bold tracking-tight mb-2">All Teams</h3>
+                            <p className="text-sm leading-relaxed text-[#f2f0e4]/60 max-w-2xl">
+                                Discover every team on the platform and narrow the list by game before opening a team profile.
+                            </p>
+                        </div>
+
+                        <div className="min-w-55">
+                            <label className="block text-[10px] font-bold tracking-[0.3em] uppercase opacity-30 mb-2">Filter by Game</label>
+                            <select
+                                value={selectedGameFilter}
+                                onChange={(e) => setSelectedGameFilter(e.target.value)}
+                                className="w-full bg-black/30 border border-white/10 rounded-2xl px-4 py-3 text-sm text-[#f2f0e4] focus:outline-none focus:border-blue-500/50 transition-colors appearance-none"
+                            >
+                                <option value="all">All games</option>
+                                {games.map((game) => (
+                                    <option key={game.id} value={game.id}>{game.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="max-h-96 overflow-y-auto pr-2">
+                        {isLoading ? (
+                            <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                        ) : filteredTeams.length === 0 ? (
+                            <div className="w-full py-12 border border-dashed border-white/10 rounded-3xl text-center">
+                                <p className="text-xs font-black tracking-[0.15em] uppercase opacity-20">No Teams Found</p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                {filteredTeams.map((team) => {
+                                    const teamGame = games.find((game) => Number(game.id) === Number(team.gameId));
+
+                                    return (
+                                        <div
+                                            key={team.id}
+                                            onClick={() => {
+                                                setSelectedTeamId(team.id);
+                                                setIsDetailsOpen(true);
+                                            }}
+                                            className="group relative flex flex-col p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/8 transition-all cursor-pointer overflow-hidden"
+                                        >
+                                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.15),transparent_70%)] opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-xl pointer-events-none" />
+
+                                            <div className="flex items-center gap-4 relative z-10">
+                                                <div className="w-14 h-14 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden shadow-inner">
+                                                    {team.logo ? (
+                                                        <img src={team.logo} alt={team.tag} className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        <span className="text-xl font-black text-white/20 select-none">
+                                                            {team.tag.charAt(0).toUpperCase()}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <h4 className="font-bold text-[#f2f0e4] text-lg truncate group-hover:text-blue-400 transition-colors">
+                                                            {team.name}
+                                                        </h4>
+                                                        <span className="text-[10px] text-blue-400 font-bold tracking-widest uppercase shrink-0 bg-blue-500/10 px-2 py-1 rounded-md">
+                                                            [{team.tag}]
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-1 text-xs text-white/45 truncate">
+                                                        {teamGame?.name ?? "Unknown game"}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-4 pt-4 border-t border-white/8 relative z-10">
+                                                <div className="flex items-center justify-between gap-3 text-[10px] uppercase tracking-[0.18em] text-white/35">
+                                                    <span>{team.members} members</span>
+                                                    <span>{team.description ? "Description" : "No description"}</span>
+                                                </div>
+
+                                                {team.description && (
+                                                    <p className="mt-3 text-xs leading-relaxed text-white/55 line-clamp-2">
+                                                        {team.description}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                <div className="grid md:grid-cols-2 gap-6">
+                    
+                    <section className="bg-white/1.5 border border-white/5 rounded-4xl p-10 flex flex-col relative h-120">
+                        <div className="absolute top-8 right-10 text-[70px] font-black text-white/2">Rosters</div>                        
+                        <div className="mb-8">
+                            <div className="text-[11px] font-bold tracking-[0.3em] uppercase opacity-30">Teams</div>
+                            <h3 className="text-2xl font-bold tracking-tight mb-2">My Rosters</h3>
+                        </div>
+                        
+                        <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2">
+                            {isLoading ? (
+                                <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                            ) : teams.length === 0 ? (
+                                <div className="w-full py-12 border border-dashed border-white/10 rounded-3xl text-center">
+                                    <p className="text-xs font-black tracking-[0.15em] uppercase opacity-20">No Active Rosters Found</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    {teams.map((team) => (
+                                        <div 
+                                            key={team.id}
+                                            onClick={() => {
+                                                setSelectedTeamId(team.id);
+                                                setIsDetailsOpen(true);
+                                            }}
+                                            className="group relative flex flex-col p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/8 transition-all cursor-pointer overflow-hidden"
+                                        >
+                                            {/* Decorative background glow on hover */}
+                                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.15),transparent_70%)] opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-xl pointer-events-none" />
+                                            
+                                            <div className="flex items-center gap-4 relative z-10">
+                                                {/* Team Logo */}
+                                                <div className="w-14 h-14 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-center shrink-0 overflow-hidden shadow-inner">
+                                                    {team.logo ? (
+                                                        <img src={team.logo} alt={team.tag} className="w-full h-full object-cover" />
+                                                    ) : (
+                                                        <span className="text-xl font-black text-white/20 select-none">
+                                                            {team.tag.charAt(0).toUpperCase()}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                
+                                                {/* Team Info */}
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <h4 className="font-bold text-[#f2f0e4] text-lg truncate group-hover:text-blue-400 transition-colors">
+                                                            {team.name}
+                                                        </h4>
+                                                        <span className="text-[10px] text-blue-400 font-bold tracking-widest uppercase shrink-0 bg-blue-500/10 px-2 py-1 rounded-md">
+                                                            [{team.tag}]
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                       ))}
                     </div>
@@ -302,46 +358,12 @@ export default function UserTeamsPage() {
               </div>
             </div>
 
-            {/* RIGHT SIDE: GLOBAL DIRECTORY */}
-            <div className="lg:col-span-7 flex flex-col space-y-6">
-              <div className="flex items-center justify-between px-2">
-                <div className="flex items-center gap-6">
-                  <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">All teams</h2>
-                  <select className={selectStyle} value={filterGame} onChange={(e) => setFilterGame(e.target.value)}>
-                    <option value="all">ALL GAMES</option>
-                    {games.map(g => <option key={g.id} value={g.id}>{g.name.toUpperCase()}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div className="bg-gradient-to-r from-white/2 to-transparent border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md flex-1">
-                <input 
-                  type="text"
-                  placeholder="SEARCH BY NAME..."
-                  className="w-full bg-[#0d1117]/50 border border-white/10 rounded-xl px-5 py-4 text-[11px] tracking-[0.2em] font-bold text-[#f2f0e4] outline-none mb-6"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-
-                {filteredAllTeams.length === 0 ? (
-                  <Empty message="No teams found matching your criteria." />
-                ) : (
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    {filteredAllTeams.map((team) => (
-                      <div 
-                        key={team.id} 
-                        onClick={() => handleOpenModal(team)}
-                        className="p-5 rounded-2xl bg-[#0d1117]/30 border border-white/5 hover:border-blue-500/30 hover:bg-[#0d1117]/50 cursor-pointer transition-all flex flex-col justify-between space-y-4 group"
-                      >
-                        <div>
-                          <p className="text-blue-400 text-[9px] font-black tracking-widest uppercase">{getGameNameById(team.gameId)}</p>
-                          <h3 className="text-lg font-black uppercase tracking-tight mt-1 group-hover:text-blue-400 transition-colors">
-                            <span className="text-white/40 font-mono font-medium mr-1">[{team.tag}]</span> {team.name}
-                          </h3>
-                        </div>
-                        <div className="flex justify-between items-center pt-2 border-t border-white/5">
-                          <span className="text-[10px] text-white/30 font-medium">{team.memberCount} REGISTERED</span>
-                          <span className="text-[9px] text-blue-400 font-bold tracking-tight">#{team.id}</span>
+                    <section className="bg-white/3 border border-white/10 rounded-4xl p-10 flex flex-col relative h-120">
+                        <div className="absolute top-8 right-10 text-[70px] font-black text-white/2">New team</div>
+                        
+                        <div className="mb-8">
+                            <div className="text-[11px] font-bold tracking-[0.3em] uppercase opacity-30">Teams</div>
+                            <h3 className="text-2xl font-bold tracking-tight mb-2">Create New</h3>
                         </div>
                       </div>
                     ))}
