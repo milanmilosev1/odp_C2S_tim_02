@@ -38,15 +38,12 @@ export const usersApi: IUsersAPIService & {
     return axios.patch<ApiResponse<void>>(`${BASE}/${id}/deactivate`, {}, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to deactivate user"));
   },
-<<<<<<< HEAD
   async update(id, data) {
     return axios.patch<ApiResponse<UserDto>>(`${BASE}/${id}`, data, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to update user"));
-  }
-=======
+  },
   async changeRole(id: number, role: string) {
     return axios.put<ApiResponse<void>>(`${BASE}/${id}/role`, { role }, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to change user role"));
-  },
->>>>>>> da3d2ec921778cd793f2240e191fcd228e912916
+  }
 };

@@ -73,13 +73,24 @@ export default function UserProfilePage() {
     setSaveLoading(false);
 
     if (res.success) {
+      // 1. Čitamo i odmah nasilno menjamo localStorage na frontu
+      const storedUser = localStorage.getItem("user");
+      if (storedUser) {
+        const userObj = JSON.parse(storedUser);
+        userObj.gamerTag = formData.gamerTag;
+        userObj.fullName = formData.fullName;
+        userObj.profilePhoto = formData.profilePhoto;
+        localStorage.setItem("user", JSON.stringify(userObj));
+      }
+
       setStatusMessage({ text: "Profile updated! Redirecting...", type: 'success' });
       setPasswords({ current: "", new: "" });
       setIsChangingPassword(false);
-      // Nakon uspeha, vraćamo na dashboard bez potpunog refoada stranice
+      
+      // 2. Koristimo replace sa potpunim reload-om aplikacije da se povuku novi podaci
       setTimeout(() => {
-        navigate("/dashboard");
-      }, 1500);
+        window.location.replace("/dashboard");
+      }, 1200);
     } else {
       setStatusMessage({ text: "Error: Please check your current password.", type: 'error' });
     }
@@ -153,7 +164,7 @@ export default function UserProfilePage() {
               )}
 
               <div className="flex items-center gap-4">
-                <button type="submit" className="px-10 py-4 rounded-full bg-[#f2f0e4] text-[#080b0f] font-black uppercase text-xs">
+                <button type="submit" disabled={saveLoading} className="px-10 py-4 rounded-full bg-[#f2f0e4] text-[#080b0f] font-black uppercase text-xs disabled:opacity-50">
                   {saveLoading ? "SAVING..." : "SAVE CHANGES"}
                 </button>
                 <button type="button" onClick={handleDeactivate} className="ml-auto px-10 py-4 rounded-full border border-red-500/20 text-red-500 font-bold uppercase text-xs hover:bg-red-500/10">

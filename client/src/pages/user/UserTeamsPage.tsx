@@ -1,14 +1,11 @@
-// src/pages/user/UserTeamsPage.tsx
 
 import { useEffect, useState, useMemo } from "react";
 import { Empty, Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
-import { useState, useEffect } from "react";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { CreateTeamModal } from "./CreateTeamModal";
 import { TeamDetailsModal } from "./TeamDetailsModal";
 import type { Team } from "../../types/landing/types";
-import { Spinner } from "../../components/ui/UI";
 
 interface Game {
   id: number;
