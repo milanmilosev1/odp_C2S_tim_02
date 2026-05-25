@@ -32,6 +32,22 @@ export default class UserService implements IUserService {
         return this.removeSensitiveData(user);
     }
 
+    async findByGamerTag(gamerTag: string): Promise<User> {
+        const normalizedGamerTag = gamerTag.trim();
+
+        if (normalizedGamerTag.length < 3) {
+            return new User();
+        }
+
+        const user = await this.userQueries.findByGamerTag(normalizedGamerTag);
+
+        if (!this.exists(user)) {
+            return new User();
+        }
+
+        return user;
+    }
+
     async updateRole(id: number, role: UserRole): Promise<boolean> {
         if (!this.isValidId(id) || !this.isValidRole(role)) {
             return false;

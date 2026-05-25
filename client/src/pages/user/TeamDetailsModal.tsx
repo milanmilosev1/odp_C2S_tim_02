@@ -1,10 +1,7 @@
 import { useEffect, useState } from "react";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
-import { usersApi } from "../../api_services/users/UsersAPIService";
 import type { TeamDetails } from "../../types/landing/types";
-import type { UserDto } from "../../models/user/UserTypes";
 import { Spinner } from "../../components/ui/UI";
-import { useAuth } from "../../hooks/auth/useAuthHook";
 
 export function TeamDetailsModal({
   teamId,
@@ -19,9 +16,6 @@ export function TeamDetailsModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
-  
-  const { user: currentUser } = useAuth();
-  const [allUsers, setAllUsers] = useState<UserDto[]>([]);
   const [searchGamerTag, setSearchGamerTag] = useState<string>("");
   const [isInviting, setIsInviting] = useState(false);
 
@@ -32,18 +26,11 @@ export function TeamDetailsModal({
       setInviteError(null);
       setSearchGamerTag("");
       
-      Promise.all([
-        teamsApi.getById(teamId),
-        usersApi.getAll()
-      ]).then(([resTeam, resUsers]) => {
+      teamsApi.getById(teamId).then((resTeam) => {
         if (resTeam.success && resTeam.data) {
           setTeam(resTeam.data);
         } else {
           setError(resTeam.message || "Failed to load team details.");
-        }
-        
-        if (resUsers.success && resUsers.data) {
-           setAllUsers(resUsers.data.filter(u => u.id !== currentUser?.id));
         }
       }).catch(() => {
         setError("An unexpected error occurred.");
@@ -61,24 +48,16 @@ export function TeamDetailsModal({
      setInviteError(null);
      
      try {
-        const foundUser = allUsers.find(u => u.gamerTag.toLowerCase() === searchGamerTag.toLowerCase().trim());
-        
-        if (!foundUser) {
-           setInviteError("User with that gamerTag not found.");
-           setIsInviting(false);
-           return;
-        }
+        const trimmedGamerTag = searchGamerTag.trim();
 
-        if (team?.membersList?.some(m => Number(m.id) === foundUser.id)) {
+        if (team?.membersList?.some(m => m.gamerTag.toLowerCase() === trimmedGamerTag.toLowerCase())) {
            setInviteError("User is already in the team.");
-           setIsInviting(false);
            return;
         }
 
-        const res = await teamsApi.invite(Number(teamId), foundUser.id);
+        const res = await teamsApi.inviteByGamerTag(Number(teamId), trimmedGamerTag);
         if (res.success) {
            setSearchGamerTag("");
-           // Optionally refetch team details to reflect pending invites immediately if backend supports it
            alert("Invitation sent!");
         } else {
            setInviteError(res.message || "Failed to invite user");
@@ -93,7 +72,7 @@ export function TeamDetailsModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-200 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/60 backdrop-blur-md" 
@@ -189,7 +168,7 @@ export function TeamDetailsModal({
             <div className="pt-6 mt-2 border-t border-white/10 flex justify-end">
               <button
                 onClick={onClose}
-                className="px-8 py-3 rounded-xl bg-[#f2f0e4] text-[#080b0f] text-xs font-black tracking-[0.1em] uppercase hover:bg-white transition-all shadow-lg hover:shadow-white/20"
+                className="px-8 py-3 rounded-xl bg-[#f2f0e4] text-[#080b0f] text-xs font-black tracking-widest uppercase hover:bg-white transition-all shadow-lg hover:shadow-white/20"
               >
                 Close
               </button>

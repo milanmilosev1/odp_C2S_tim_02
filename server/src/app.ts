@@ -155,7 +155,7 @@ app.use("/api/v1",              new UserController(userService).getRouter());
 app.use("/api/v1/games",        new GameController(gameService).getRouter());
 app.use("/api/v1/matches",      new MatchController(matchService, matchPlayerService).getRouter());
 app.use("/api/v1/tournaments",  new TournamentController(tournamentService, tournamentRegistrationService).getRouter());
-app.use("/api/v1/teams",        new TeamController(teamsService, teamMemberService, teamInvitationService).getRouter());
+app.use("/api/v1/teams",        new TeamController(teamsService, teamMemberService, teamInvitationService, userService).getRouter());
 app.use("/api/v1/health",       new HealthController(healthService).getRouter());
 app.use("/api/v1/audits",       new AuditController(auditService).getRouter());
 

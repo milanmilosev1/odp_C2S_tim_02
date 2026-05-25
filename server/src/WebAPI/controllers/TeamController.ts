@@ -2,6 +2,7 @@
 import ITeamService from "../../Domain/services/teams/ITeamService";
 import ITeamMemberService from "../../Domain/services/teamMember/ITeamMemberService";
 import ITeamInvitationService from "../../Domain/services/teamInvitation/ITeamInvitationService";
+import IUserService from "../../Domain/services/users/IUserService";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
@@ -12,7 +13,8 @@ export default class TeamController {
     public constructor(
         private readonly teamService: ITeamService,
         private readonly teamMemberService: ITeamMemberService,
-        private readonly teamInvitationService: ITeamInvitationService
+        private readonly teamInvitationService: ITeamInvitationService,
+        private readonly userService: IUserService
     ) {
         this.router.get("/", this.getAll.bind(this));
         this.router.get("/:id", this.getById.bind(this));
@@ -21,7 +23,7 @@ export default class TeamController {
         this.router.delete("/:id", authenticate, this.delete.bind(this));
         
         // Team member and invitation endpoints
-        this.router.post("/:teamId/invite/:userId", authenticate, this.invite.bind(this));
+        this.router.post("/:userId/invite", authenticate, this.invite.bind(this));
         this.router.put("/:teamId/respond", authenticate, this.respond.bind(this));
         this.router.put("/:teamId/member/:userId/role", authenticate, authorize(UserRole.ADMIN), this.changeMemberRole.bind(this));
         this.router.delete("/:teamId/member/:userId", authenticate, this.removeMember.bind(this));    
@@ -95,13 +97,18 @@ export default class TeamController {
 
     private async invite(req: Request, res: Response): Promise<void> {
         try {
-            const teamId = parseInt(<string>req.params.teamId, 10);
-            const userId = parseInt(<string>req.params.userId, 10);
+            console.log("Ovo je moj user", req.user);
+            const teamId = req.body.teamId as number;
+            const gamerTag = req.body.gamerTag as string;
             const captainId = req.user?.id as number;
 
-            if (isNaN(teamId) || isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid Ids" }); return; }
+            const invitee = await this.userService.findByGamerTag(gamerTag);
+            
+            if (!invitee || invitee.id === 0) { res.status(404).json({ success: false, message: "User not found" }); return; }
 
-            const success = await this.teamInvitationService.sendInvite(userId, captainId, teamId);
+            if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid Ids" }); return; }
+
+            const success = await this.teamInvitationService.sendInvite(invitee.id, captainId, teamId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to invite user" }); return; }
 
             res.status(200).json({ success: true, message: "User invited successfully" });

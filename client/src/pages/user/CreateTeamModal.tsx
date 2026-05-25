@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
-import { usersApi } from "../../api_services/users/UsersAPIService";
 import type { Game } from "../../types/landing/types";
-import type { UserDto } from "../../models/user/UserTypes";
-import { useAuth } from "../../hooks/auth/useAuthHook";
 
 export function CreateTeamModal({
   isOpen,
@@ -24,12 +21,9 @@ export function CreateTeamModal({
   const [games, setGames] = useState<Game[]>([]);
   const [gamesLoading, setGamesLoading] = useState(false);
   
-  const [allUsers, setAllUsers] = useState<UserDto[]>([]);
-  const [selectedUsersToInvite, setSelectedUsersToInvite] = useState<UserDto[]>([]);
+  const [selectedUsersToInvite, setSelectedUsersToInvite] = useState<string[]>([]);
   const [searchGamerTag, setSearchGamerTag] = useState<string>("");
   const [inviteError, setInviteError] = useState<string | null>(null);
-  
-  const { user: currentUser } = useAuth();
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,12 +37,6 @@ export function CreateTeamModal({
           if (res.data.length > 0) setGameId(parseInt(res.data[0].id));
         }
       }).finally(() => setGamesLoading(false));
-      
-      usersApi.getAll().then((res) => {
-          if (res.success && res.data) {
-             setAllUsers(res.data.filter(u => u.id !== currentUser?.id));
-          }
-      });
     }
   }, [isOpen]);
 
@@ -86,8 +74,8 @@ export function CreateTeamModal({
       if (res.success && res.data) {
         // Invite selected users
         const createdTeamId = Number(res.data.id);
-        for (const u of selectedUsersToInvite) {
-           await teamsApi.invite(createdTeamId, u.id).catch(err => console.error("Invite failed", err));
+        for (const gamerTag of selectedUsersToInvite) {
+          await teamsApi.invite(createdTeamId, gamerTag).catch(err => console.error("Invite failed", err));
         }
 
         onSuccess();
@@ -111,7 +99,7 @@ export function CreateTeamModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-200 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/60 backdrop-blur-md" 
@@ -216,19 +204,17 @@ export function CreateTeamModal({
                <button
                   type="button"
                   onClick={() => {
-                     setInviteError(null);
-                     if (!searchGamerTag.trim()) return;
-                     const selected = allUsers.find(u => u.gamerTag.toLowerCase() === searchGamerTag.toLowerCase().trim());
-                     if (!selected) {
-                        setInviteError("User with that gamerTag not found.");
-                     } else if (selectedUsersToInvite.some(u => u.id === selected.id)) {
-                        setInviteError("User is already in the invite list.");
-                     } else {
-                        setSelectedUsersToInvite([...selectedUsersToInvite, selected]);
-                        setSearchGamerTag("");
-                     }
-                  }}
-                  className="px-6 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold tracking-widest uppercase hover:bg-white/20 transition-all font-bold"
+                  setInviteError(null);
+                  const trimmedGamerTag = searchGamerTag.trim();
+                  if (!trimmedGamerTag) return;
+                  if (selectedUsersToInvite.some(u => u.toLowerCase() === trimmedGamerTag.toLowerCase())) {
+                    setInviteError("User is already in the invite list.");
+                  } else {
+                    setSelectedUsersToInvite([...selectedUsersToInvite, trimmedGamerTag]);
+                    setSearchGamerTag("");
+                  }
+                }}
+                className="px-6 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold tracking-widest uppercase hover:bg-white/20 transition-all"
                >
                   Add
                </button>
@@ -236,9 +222,9 @@ export function CreateTeamModal({
             {selectedUsersToInvite.length > 0 && (
                <div className="flex flex-wrap gap-2 mt-3">
                   {selectedUsersToInvite.map(u => (
-                     <div key={u.id} className="flex items-center gap-2 bg-blue-500/20 text-blue-300 text-xs px-3 py-1.5 rounded-lg border border-blue-500/30">
-                        <span>{u.gamerTag}</span>
-                        <button type="button" onClick={() => setSelectedUsersToInvite(prev => prev.filter(x => x.id !== u.id))} className="hover:text-red-400 font-bold ml-1">
+                  <div key={u} className="flex items-center gap-2 bg-blue-500/20 text-blue-300 text-xs px-3 py-1.5 rounded-lg border border-blue-500/30">
+                    <span>{u}</span>
+                    <button type="button" onClick={() => setSelectedUsersToInvite(prev => prev.filter(x => x !== u))} className="hover:text-red-400 font-bold ml-1">
                            &times;
                         </button>
                      </div>
