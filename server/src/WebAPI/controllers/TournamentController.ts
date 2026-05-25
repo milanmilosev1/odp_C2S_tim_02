@@ -5,12 +5,15 @@ import { UserRole } from "../../Domain/enums/UserRole";
 import ITournamentService from "../../Domain/services/tournaments/ITournamentService";
 import ITournamentRegistrationService from "../../Domain/services/tournamentRegistration/ITournamentRegistrationService";
 import { TournamentRegistrationStatus } from "../../Domain/enums/TournamentRegistrationStatus";
+import IAuditLogCommands from "../../Domain/repositories/auditLog/IAuditLogCommands";
+import CreateAuditLogDto from "../../Domain/DTOs/auditLog/CreateAuditLogDto";
 export default class TournamentController {
     private readonly router = Router();
 
     public constructor(
         private readonly tournamentService: ITournamentService,
-        private readonly tournamentRegistrationService: ITournamentRegistrationService
+        private readonly tournamentRegistrationService: ITournamentRegistrationService,
+        private readonly auditLogCommands: IAuditLogCommands
     ) {
         this.router.get("/", this.getAll.bind(this));
         this.router.get("/:id", this.getById.bind(this));
@@ -23,6 +26,30 @@ export default class TournamentController {
         this.router.post("/:tournamentId/bracket", authenticate, authorize(UserRole.ADMIN), this.generateBracket.bind(this));
         this.router.post("/:tournamentId/watchlist", authenticate, this.addToWatchlist.bind(this));
         this.router.delete("/:tournamentId/watchlist", authenticate, this.removeFromWatchlist.bind(this));
+    }
+
+
+    private getIpAddress(req: Request): string | null {
+        return req.ip ?? req.socket?.remoteAddress ?? null;
+    }
+
+    private async writeAudit(
+        req: Request,
+        action: string,
+        entity: string,
+        entityId: number | null,
+        details: Record<string, unknown> | null = null
+    ): Promise<void> {
+        await this.auditLogCommands.create(
+            new CreateAuditLogDto(
+                req.user?.id ?? null,
+                action,
+                entity,
+                entityId,
+                details as JSON | null,
+                this.getIpAddress(req)
+            )
+        );
     }
 
     private async getAll(req: Request, res: Response): Promise<void> {
@@ -54,8 +81,9 @@ export default class TournamentController {
             if (!payload) { res.status(400).json({ success: false, message: "Invalid request data" }); return; }
 
             const tournament = await this.tournamentService.create(payload);
-            if (!tournament) { res.status(400).json({ success: false, message: "Failed to create tournament" }); return; }
+            if (!tournament || tournament.id === 0) { res.status(400).json({ success: false, message: "Failed to create tournament" }); return; }
 
+            await this.writeAudit(req, "CREATE_TOURNAMENT", "Tournament", tournament.id, { name: tournament.name ?? payload.name ?? null });
             res.status(201).json({ success: true, data: tournament });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -73,6 +101,7 @@ export default class TournamentController {
             const success = await this.tournamentService.update(id, payload);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update tournament" }); return; }
 
+            await this.writeAudit(req, "UPDATE_TOURNAMENT", "Tournament", id, { name: payload.name ?? null });
             res.status(200).json({ success: true, message: "Tournament updated successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -87,6 +116,7 @@ export default class TournamentController {
             const success = await this.tournamentService.delete(id);
             if (!success) { res.status(400).json({ success: false, message: "Failed to delete tournament" }); return; }
 
+            await this.writeAudit(req, "DELETE_TOURNAMENT", "Tournament", id);
             res.status(200).json({ success: true, message: "Tournament deleted successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -106,6 +136,7 @@ export default class TournamentController {
             const success = await this.tournamentRegistrationService.registerTeam(teamId, tournamentId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to register team" }); return; }
 
+            await this.writeAudit(req, "REGISTER_TEAM_FOR_TOURNAMENT", "TournamentRegistration", tournamentId, { teamId });
             res.status(200).json({ success: true, message: "Team registered successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -125,6 +156,7 @@ export default class TournamentController {
             const success = await this.tournamentRegistrationService.deregisterTeam(teamId, tournamentId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to deregister team" }); return; }
 
+            await this.writeAudit(req, "DEREGISTER_TEAM_FROM_TOURNAMENT", "TournamentRegistration", tournamentId, { teamId });
             res.status(200).json({ success: true, message: "Team deregistered successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -163,6 +195,8 @@ export default class TournamentController {
             return;
         }
 
+        await this.writeAudit(req, accepted ? "CONFIRM_TOURNAMENT_REGISTRATION" : "REJECT_TOURNAMENT_REGISTRATION", "TournamentRegistration", tournamentId, { teamId, status });
+
         res.status(200).json({
             success: true,
             message: accepted ? "Registration confirmed" : "Registration rejected"
@@ -183,6 +217,7 @@ export default class TournamentController {
             const success = await this.tournamentService.generateBracket(tournamentId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to generate bracket" }); return; }
 
+            await this.writeAudit(req, "GENERATE_TOURNAMENT_BRACKET", "Tournament", tournamentId);
             res.status(200).json({ success: true, message: "Bracket generated successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -220,6 +255,8 @@ export default class TournamentController {
             });
             return;
         }
+
+        await this.writeAudit(req, "ADD_TOURNAMENT_TO_WATCHLIST", "UserWatchlist", tournamentId, { userId });
 
         res.status(200).json({
             success: true,
@@ -264,6 +301,8 @@ export default class TournamentController {
             });
             return;
         }
+
+        await this.writeAudit(req, "REMOVE_TOURNAMENT_FROM_WATCHLIST", "UserWatchlist", tournamentId, { userId });
 
         res.status(200).json({
             success: true,

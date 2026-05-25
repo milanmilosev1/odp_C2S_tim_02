@@ -24,7 +24,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
     }
 
     async findById(id: number): Promise<AuditLog> {
-        const res = await this.db.getReadConnection();
+        const res = await this.db.getWriteConnection();
 
         if (!res) return new AuditLog();
 
@@ -48,12 +48,12 @@ export default class AuditLogQueries implements IAuditLogQueries {
     }
 
     async findAll(): Promise<AuditLog[]> {
-        const res = await this.db.getReadConnection();
+        const res = await this.db.getWriteConnection();
 
         if (!res) return [];
 
         try {
-            const [rows] = await res.conn.execute<RowDataPacket[]>(
+            const [rows] = await res.conn.query<RowDataPacket[]>(
                 `
                 SELECT *
                 FROM auditLogs
@@ -61,7 +61,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
                 `
             );
 
-            return rows.map((r) => this.map(r));
+            return rows.map((r: RowDataPacket) => this.map(r));
         } catch (err) {
             this.logger.error("AuditLogQueries", "findAll failed", err);
             return [];
@@ -71,49 +71,56 @@ export default class AuditLogQueries implements IAuditLogQueries {
     }
 
     async findPage(limit: number, offset: number): Promise<AuditLog[]> {
-    const res = await this.db.getReadConnection();
+        const res = await this.db.getWriteConnection();
 
-    if (!res) return [];
+        if (!res) return [];
 
-    try {
-        const [rows] = await res.conn.execute<RowDataPacket[]>(
-            `
-            SELECT *
-            FROM auditLogs
-            ORDER BY createdAt DESC
-            LIMIT ? OFFSET ?
-            `,
-            [limit, offset]
-        );
+        const safeLimit = Number.isFinite(Number(limit)) && Number(limit) > 0
+            ? Math.min(Math.trunc(Number(limit)), 100)
+            : 20;
 
-        return rows.map((r) => this.map(r));
-    } catch (err) {
-        this.logger.error("AuditLogQueries", "findPage failed", err);
-        return [];
-    } finally {
-        res.conn.release();
+        const safeOffset = Number.isFinite(Number(offset)) && Number(offset) >= 0
+            ? Math.trunc(Number(offset))
+            : 0;
+
+        try {
+            const [rows] = await res.conn.query<RowDataPacket[]>(
+                `
+                SELECT *
+                FROM auditLogs
+                ORDER BY createdAt DESC
+                LIMIT ${safeLimit} OFFSET ${safeOffset}
+                `
+            );
+
+            return rows.map((r: RowDataPacket) => this.map(r));
+        } catch (err) {
+            this.logger.error("AuditLogQueries", "findPage failed", err);
+            return [];
+        } finally {
+            res.conn.release();
+        }
     }
-}
 
-async countAll(): Promise<number> {
-    const res = await this.db.getReadConnection();
+    async countAll(): Promise<number> {
+        const res = await this.db.getWriteConnection();
 
-    if (!res) return 0;
+        if (!res) return 0;
 
-    try {
-        const [rows] = await res.conn.execute<RowDataPacket[]>(
-            `
-            SELECT COUNT(*) AS count
-            FROM auditLogs
-            `
-        );
+        try {
+            const [rows] = await res.conn.query<RowDataPacket[]>(
+                `
+                SELECT COUNT(*) AS count
+                FROM auditLogs
+                `
+            );
 
-        return Number(rows[0]?.count ?? 0);
-    } catch (err) {
-        this.logger.error("AuditLogQueries", "countAll failed", err);
-        return 0;
-    } finally {
-        res.conn.release();
+            return Number(rows[0]?.count ?? 0);
+        } catch (err) {
+            this.logger.error("AuditLogQueries", "countAll failed", err);
+            return 0;
+        } finally {
+            res.conn.release();
+        }
     }
-}
 }

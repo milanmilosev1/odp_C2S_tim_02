@@ -59,9 +59,6 @@ export function EditTournamentModal({
     };
   }, [isOpen]);
 
-  const formatDateForMysql = (value: string) => {
-  return value.replace("T", " ") + ":00";
-};
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
