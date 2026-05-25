@@ -1,5 +1,5 @@
 export enum TournamentRegistrationStatus {
-    PENDING = 'PENDING',
-    CONFIRMED = 'CONFIRMED',
-    DISQUALIFIED = 'DISQUALIFIED'
+    PENDING = 'pending',
+    CONFIRMED = 'confirmed',
+    DISQUALIFIED = 'disqualified'
 }

@@ -1,8 +1,8 @@
 export enum TournamentStatus {
-    UPCOMING = "UPCOMING",
-    ONGOING = "ONGOING",
-    COMPLETED = "COMPLETED",
-    CANCELLED = "CANCELLED",
-    REGISTRATION_OPEN = "REGISTRATION_OPEN",
-    REGISTRATION_CLOSED = "REGISTRATION_CLOSED",
+    UPCOMING = "upcoming",
+    ONGOING = "ongoing",
+    COMPLETED = "completed",
+    CANCELLED = "cancelled",
+    REGISTRATION_OPEN = "registration_open",
+    REGISTRATION_CLOSED = "registration_closed",
 }
