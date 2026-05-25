@@ -8,6 +8,7 @@ export default interface ITeamsAPIService {
     update(id: number, data: Partial<{ name: string; tag: string; description: string; logo: string }>): Promise<ApiResponse<void>>;
     deleteTeam(id: number): Promise<ApiResponse<void>>;
     invite(teamId: number, userId: number): Promise<ApiResponse<void>>;
+    inviteByGamerTag(teamId: number, gamerTag: string): Promise<ApiResponse<void>>;
     respondToInvite(teamId: number, accept: boolean): Promise<ApiResponse<void>>;
     removeMember(teamId: number, userId: number): Promise<ApiResponse<void>>;
 }

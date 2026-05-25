@@ -62,12 +62,12 @@ export const teamsApi = {
       .catch((e) => err(e, "Failed to delete team"));
   },
 
-  /** Captain invites a user (by userId) to the team */
-  async invite(teamId: number, userId: number): Promise<ApiResponse<void>> {
+  /** Captain invites a user by gamerTag to the team */
+  async invite(teamId: number, gamerTag: string): Promise<ApiResponse<void>> {
     return axios
       .post<ApiResponse<void>>(
-        `${BASE}/${teamId}/invite/${userId}`,
-        {},
+        `${BASE}/${teamId}/invite`,
+        { teamId, gamerTag },
         { headers: authHeader() }
       )
       .then((r) => r.data)

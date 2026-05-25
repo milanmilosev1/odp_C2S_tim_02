@@ -31,10 +31,11 @@ export default class TeamInvitationService implements ITeamInvitationService {
 
         const inviter = await this.teamMemberQueries.findById([teamId, captainId]);
 
+        
         if (inviter.userId === 0) {
             return new TeamInvitation();
         }
-
+        
         if (inviter.role !== TeamMemberRole.CAPTAIN) {
             return new TeamInvitation();
         }
