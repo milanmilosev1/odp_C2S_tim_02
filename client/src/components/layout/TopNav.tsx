@@ -1,5 +1,9 @@
+<<<<<<< HEAD
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+=======
+import { useNavigate } from "react-router-dom";
+>>>>>>> da3d2ec921778cd793f2240e191fcd228e912916
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { usersApi } from "../../api_services/users/UsersAPIService";
 import pulsegridLogo from "../../assets/pulisegrid_logo_only.png";
@@ -8,6 +12,7 @@ import type { UserProfile } from "../../types/landing/types";
 export function TopNav() {
   const { user: authUser, logout } = useAuth();
   const navigate = useNavigate();
+<<<<<<< HEAD
   const location = useLocation();
   
   // Lokalni state koji direktno čuva podatke iz baze
@@ -29,6 +34,11 @@ useEffect(() => {
   fetchFreshData();
 }, [authUser?.id, location.pathname]);
 
+=======
+
+  const navFontStyle = { fontFamily: '"Space Grotesk", "Segoe UI", sans-serif' };
+
+>>>>>>> da3d2ec921778cd793f2240e191fcd228e912916
   const handleLogout = () => {
     logout();
     navigate("/login");
@@ -38,6 +48,7 @@ useEffect(() => {
     <nav className="sticky top-0 z-[100] w-full border-b border-white/5 bg-[#080b0f] backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-6 h-24 flex items-center justify-between">
         
+<<<<<<< HEAD
         {/* LOGO */}
         <div 
           className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden cursor-pointer"
@@ -47,6 +58,21 @@ useEffect(() => {
         </div>
 
         {/* NAVIGACIJA */}
+=======
+        {/* LEVA STRANA: Logo i Pulsegrid */}
+       <div 
+          className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden cursor-pointer"
+          onClick={() => navigate("/dashboard")}
+        >
+            <img
+              src={pulsegridLogo}
+              alt="PG"
+              className="w-full h-full object-contain bg-transparent"
+            />
+          </div>
+
+        {/* SREDINA: Navigacija */}
+>>>>>>> da3d2ec921778cd793f2240e191fcd228e912916
         <div className="hidden lg:flex items-center gap-16">
           {[
             { to: "/tournaments", label: "TOURNAMENTS" },
@@ -88,6 +114,7 @@ useEffect(() => {
 )}
             </div>
 
+<<<<<<< HEAD
             {/* GamerTag */}
             <div className="hidden sm:block">
               <span 
@@ -97,6 +124,16 @@ useEffect(() => {
                {userData ? userData.gamerTag.toLowerCase() : ""}
               </span>
             </div>
+=======
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleLogout}
+              style={navFontStyle}
+              className="px-8 py-2.5 rounded-full bg-[#f2f0e4] text-[#080b0f] text-[11px] font-extrabold hover:bg-white transition-all tracking-[0.1em] shadow-xl border-none outline-none cursor-pointer"
+            >
+              LOGOUT
+            </button>
+>>>>>>> da3d2ec921778cd793f2240e191fcd228e912916
           </div>
 
           <button
