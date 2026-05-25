@@ -37,7 +37,7 @@ export type Game = {
   name: string;
   genre: string;
   maxTeamSize: number;
-  activeTournaments: number;
+  activeTournaments?: number;
 };
 
 export type Team = {
@@ -45,16 +45,40 @@ export type Team = {
   name: string;
   tag: string;
   members: number;
+  logo?: string;
+  description?: string;
+  gameId?: number;
 };
 
 export type TeamDetails = Team & {
-  logo?: string;
-  description?: string;
-  membersList?: {
-    id: string;
+    description?: string;
+    membersList?: {
+      id: string;
+      gamerTag: string;
+      role?: string;
+    }[];
+    stats?: {
+      wl?: string;
+      rank?: string;
+    };
+    recentMatches?: any[];
+  };
+  
+export type MatchDetails = {
+    details?: string;
+    players?: { team1: any[]; team2: any[] };
+};
+  
+export type UserProfile = {
+    id: string | number;
+    email: string;
     gamerTag: string;
-    role: string;
-  }[];
+    fullName: string;      
+    profilePhoto: string;  
+    name?: string;         
+    avatar?: string;
+    bio?: string;
+    favoriteGames?: string[];
 };
 
 export type FeatureCard = {

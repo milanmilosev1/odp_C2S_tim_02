@@ -29,4 +29,8 @@ export const usersApi: IUsersAPIService = {
     return axios.patch<ApiResponse<void>>(`${BASE}/${id}/deactivate`, {}, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to deactivate user"));
   },
+  async update(id, data) {
+    return axios.patch<ApiResponse<UserDto>>(`${BASE}/${id}`, data, { headers: authHeader() })
+      .then(r => r.data).catch(e => err(e, "Failed to update user"));
+  }
 };

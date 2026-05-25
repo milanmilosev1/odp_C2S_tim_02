@@ -6,4 +6,5 @@ export default interface IUserService {
     getById(id: number): Promise<User>;
     updateRole(id: number, role: UserRole): Promise<boolean>;
     deactivate(id: number): Promise<boolean>;
+    updateProfile(id: number, updatedFields: any): Promise<boolean>;
 }

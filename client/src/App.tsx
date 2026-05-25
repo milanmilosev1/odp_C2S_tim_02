@@ -25,6 +25,7 @@ import AdminTeamsPage from "./pages/admin/AdminTeamsPage";
 import AdminMatchesPage from "./pages/admin/AdminMatchesPage";
 import AdminHealthPage from "./pages/admin/AdminHealthPage";
 import AdminAuditPage from "./pages/admin/AdminAuditPage";
+import UserProfilePage from "./pages/user/UserProfilePage";
 
 export default function App() {
   const { user } = useAuth();
@@ -39,6 +40,7 @@ export default function App() {
       <Route path="/tournaments" element={<ProtectedRoute requiredRole="user"><UserTournamentsPage /></ProtectedRoute>} />
       <Route path="/games" element={<ProtectedRoute requiredRole="user"><UserGamesPage /></ProtectedRoute>} />
       <Route path="/teams" element={<ProtectedRoute requiredRole="user"><UserTeamsPage /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute requiredRole="user"><UserProfilePage /></ProtectedRoute>} />
 
       {/* Admin routes */}
       <Route path="/admin"             element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
