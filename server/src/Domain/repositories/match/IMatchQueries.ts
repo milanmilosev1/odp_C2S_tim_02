@@ -13,4 +13,6 @@ export default interface IMatchQueries {
     findByTeamId(teamId: number): Promise<Match[]>;
 
     findByStatus(status: MatchStatus): Promise<Match[]>;
+
+    findLiveMatchesByUserId(userId: number): Promise<Match[]>;
 }
