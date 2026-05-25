@@ -167,6 +167,7 @@ export default function LandingPage() {
                     tournamentFormatFilter={tournamentFormatFilter}
                     tournamentGameFilter={tournamentGameFilter}
                     hasTournamentFilters={hasTournamentFilters}
+                    games={games}
                     onTournamentSelect={setActiveTournament}
                     onStatusFilterToggle={(status) => setTournamentStatusFilter(status === tournamentStatusFilter ? null : status)}
                     onFormatFilterToggle={(format) => setTournamentFormatFilter(format === tournamentFormatFilter ? null : format)}
@@ -201,6 +202,7 @@ export default function LandingPage() {
                     tournament={activeTournament}
                     isOpen={!!activeTournament}
                     onClose={() => setActiveTournament(null)}
+                    games={games}
                 />
             </div>
         </main>
