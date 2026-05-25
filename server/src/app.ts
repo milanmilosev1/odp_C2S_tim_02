@@ -138,6 +138,7 @@ const teamInvitationService = new TeamInvitationService(
   teamInvitationQueries,
   teamMemberCommands,
   teamMemberQueries,
+  teamsQueries
 );
 
 const healthService = new HealthService(db, logger);

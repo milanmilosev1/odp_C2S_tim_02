@@ -1,12 +1,11 @@
-// src/pages/user/UserDashboard.tsx
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PageHeader, StatCard, Empty, ErrorBox, Spinner } from "../../components/ui/UI";
+import { StatCard, Empty, ErrorBox, Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import type { Team } from "../../types/landing/types";
+import type { Invitation } from "../../types/user/types";
 
 export default function UserDashboard() {
   const { user } = useAuth();
@@ -14,6 +13,22 @@ export default function UserDashboard() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamsError, setTeamsError] = useState("");
   const [isTeamsLoading, setIsTeamsLoading] = useState(true);
+
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
+  const [invitationsError, setInvitationsError] = useState("");
+  const [isInvitationsLoading, setIsInvitationsLoading] = useState(true);
+
+  const [selectedInvite, setSelectedInvite] = useState<Invitation | null>(null);
+
+  const fetchInvitations = () => {
+    teamsApi.getMyInvitations()
+      .then(res => {
+        if (res.success) setInvitations(res.data ?? []);
+        else setInvitationsError(res.message || "Failed to load invitations");
+      })
+      .catch(() => setInvitationsError("Connection error"))
+      .finally(() => setIsInvitationsLoading(false));
+  };
 
   useEffect(() => {
     teamsApi.getAll()
@@ -23,7 +38,28 @@ export default function UserDashboard() {
       })
       .catch(() => setTeamsError("Connection error"))
       .finally(() => setIsTeamsLoading(false));
+
+      fetchInvitations();
   }, []);
+
+  const handleRespondToInvite = async (teamId: number, accept: boolean) => {
+    try {
+      const res = await teamsApi.respondToInvite(teamId, accept);
+      if (res.success) {
+        alert(accept ? "Invitation accepted!" : "Invitation declined");
+        setSelectedInvite(null);
+        fetchInvitations();
+        // optionally refresh teams if accepted
+        if(accept) {
+            teamsApi.getAll().then(tRes => { if (tRes.success) setTeams(tRes.data ?? []); });
+        }
+      } else {
+        alert(res.message || "Failed to respond to invitation");
+      }
+    } catch {
+      alert("Unexpected error responding to invite");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden font-['Space_Grotesk','Segoe_UI',sans-serif]">
@@ -62,7 +98,7 @@ export default function UserDashboard() {
               <StatCard label="My Teams" value={teams.length} sub="active" />
               <StatCard label="Tournaments" value={0} sub="registered" />
               <StatCard label="Live Matches" value={0} sub="in progress" />
-              <StatCard label="Pending Invitations" value={0} sub="action required" />
+              <StatCard label="Pending Invitations" value={invitations.length} sub="action required" />
             </div>
 
             {/* DESNO: Upcoming Matches */}
@@ -116,7 +152,35 @@ export default function UserDashboard() {
                 )}
               </div>
             </section>
-
+            {/* UPCOMING / PENDING INVITATIONS */}
+            <section className="space-y-6">
+              <div className="flex items-center justify-between px-2">
+                <h2 className="text-xl font-bold tracking-widest text-[#f2f0e4] uppercase italic">Pending Invitations</h2>
+                <div className="h-px flex-1 ml-8 bg-white/10"></div>
+              </div>
+              <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
+                {isInvitationsLoading ? (
+                  <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                ) : invitationsError ? (
+                  <ErrorBox message={invitationsError} />
+                ) : invitations.length === 0 ? (
+                  <Empty message="No pending invitations." />
+                ) : (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {invitations.map((inv) => (
+                      <div
+                        key={inv.id}
+                        onClick={() => setSelectedInvite(inv)}
+                        className="group relative cursor-pointer overflow-hidden rounded-2xl bg-[#080b0f]/50 border border-white/5 p-6 hover:border-blue-500/30 transition-all flex flex-col justify-between"
+                      >
+                         <h3 className="text-sm font-bold tracking-widest text-white mb-2">{inv.teamName} <span className="text-[#f2f0e4]/50">[{inv.teamTag}]</span></h3>
+                         <p className="text-xs text-[#f2f0e4]/50">Click to respond to this invite</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
             {/* 2. MY TOURNAMENTS */}
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
@@ -144,6 +208,38 @@ export default function UserDashboard() {
           </div>
         </div>
       </div>
+
+      {/* INVITATION RESPONSE MODAL */}
+      {selectedInvite && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="bg-[#0c0f16] border border-white/10 rounded-3xl p-8 max-w-sm w-full space-y-6">
+            <h3 className="text-xl font-bold text-white tracking-widest uppercase italic">Team Invitation</h3>
+            <p className="text-sm text-[#f2f0e4]/80">
+              You have been invited to join the team <span className="font-bold text-white border-b border-blue-500/50 pb-0.5">{selectedInvite.teamName}</span> [{selectedInvite.teamTag}].
+            </p>
+            <div className="flex gap-4 pt-4">
+              <button
+                onClick={() => handleRespondToInvite(selectedInvite.teamId, true)}
+                className="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-xl text-xs font-bold tracking-widest transition-colors uppercase"
+              >
+                Accept
+              </button>
+              <button
+                onClick={() => handleRespondToInvite(selectedInvite.teamId, false)}
+                className="flex-1 bg-white/5 hover:bg-red-500 hover:text-white border border-white/5 text-[#f2f0e4] py-3 rounded-xl text-xs font-bold tracking-widest transition-colors uppercase"
+              >
+                Decline
+              </button>
+            </div>
+            <button
+              onClick={() => setSelectedInvite(null)}
+              className="w-full mt-2 text-[10px] text-[#f2f0e4]/40 hover:text-white uppercase tracking-widest underline decoration-dashed decoration-white/20 underline-offset-4"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

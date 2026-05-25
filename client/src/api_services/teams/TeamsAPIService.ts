@@ -2,6 +2,8 @@ import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
 import type { Team, TeamDetails } from "../../types/landing/types";
 import type { ApiResponse } from "../../types/response/ApiResponse";
+import type ITeamsAPIService from "./ITeamsAPIService";
+import type { Invitation } from "../../types/user/types";
 
 const BASE = import.meta.env.VITE_API_URL + "/teams";
 
@@ -17,10 +19,10 @@ const err = <T>(e: unknown, fallback: string): ApiResponse<T> => ({
     : fallback,
 });
 
-export const teamsApi = {
+export const teamsApi : ITeamsAPIService = {
   async getAll(): Promise<ApiResponse<Team[]>> {
     return axios
-      .get<ApiResponse<Team[]>>(BASE, { headers: authHeader() })
+      .get<ApiResponse<Team[]>>(`${BASE}/all`, { headers: authHeader() })
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to load teams"));
   },
@@ -47,7 +49,7 @@ export const teamsApi = {
 
   async update(
     id: number,
-    data: Partial<{ name: string; tag: string; description: string; logo: string }>
+    data: Partial<{ name: string; tag: string; description: string; logo: string; }>
   ): Promise<ApiResponse<void>> {
     return axios
       .put<ApiResponse<void>>(`${BASE}/${id}`, data, { headers: authHeader() })
@@ -82,7 +84,7 @@ export const teamsApi = {
     return axios
       .put<ApiResponse<void>>(
         `${BASE}/${teamId}/respond`,
-        { accept },
+        { response: accept },
         { headers: authHeader() }
       )
       .then((r) => r.data)
@@ -98,4 +100,16 @@ export const teamsApi = {
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to remove member"));
   },
+  async getAllForUser(): Promise<ApiResponse<Team[]>> {
+    return axios.get<ApiResponse<Team[]>>(`${BASE}/`,
+      {headers: authHeader()})
+    .then((r) => r.data)
+    .catch((e) => err(e, "Failed to fetch user teams"));
+  },
+
+  async getMyInvitations(): Promise<ApiResponse<Invitation[]>> {
+    return axios.get<ApiResponse<Invitation[]>>(`${BASE}/invitations/me`, { headers: authHeader() })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load invitations"));
+  }
 };

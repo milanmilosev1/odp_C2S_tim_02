@@ -11,6 +11,7 @@ import { Spinner } from "../../components/ui/UI";
 export default function UserTeamsPage() {
     const navigate = useNavigate();
     const [teams, setTeams] = useState<Team[]>([]);
+    const [userTeams, setUserTeams] = useState<Team[]>([]);
     const [games, setGames] = useState<Game[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -23,7 +24,7 @@ export default function UserTeamsPage() {
     const fetchTeams = async () => {
         setIsLoading(true);
         try {
-            const [teamsRes, gamesRes] = await Promise.all([teamsApi.getAll(), gamesApi.getAll()]);
+            const [teamsRes, gamesRes, userTeamsRes] = await Promise.all([teamsApi.getAll(), gamesApi.getAll(), teamsApi.getAllForUser()]);
 
             if (teamsRes.success) {
                 setTeams(teamsRes.data || []);
@@ -31,6 +32,13 @@ export default function UserTeamsPage() {
 
             if (gamesRes.success) {
                 setGames(gamesRes.data || []);
+            }
+
+            if(userTeamsRes.success){
+                setUserTeams(userTeamsRes.data || []);
+                userTeams.forEach(x => {
+                    console.log(x.name);
+                })
             }
 
         } catch (error) {
@@ -181,13 +189,13 @@ export default function UserTeamsPage() {
                         <div className="flex-1 flex flex-col gap-4 overflow-y-auto pr-2">
                             {isLoading ? (
                                 <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
-                            ) : teams.length === 0 ? (
+                            ) : userTeams.length === 0 ? (
                                 <div className="w-full py-12 border border-dashed border-white/10 rounded-3xl text-center">
                                     <p className="text-xs font-black tracking-[0.15em] uppercase opacity-20">No Active Rosters Found</p>
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    {teams.map((team) => (
+                                    {userTeams.map((team) => (
                                         <div 
                                             key={team.id}
                                             onClick={() => {

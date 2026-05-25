@@ -22,9 +22,7 @@ export function CreateTeamModal({
   const [gamesLoading, setGamesLoading] = useState(false);
   
   const [selectedUsersToInvite, setSelectedUsersToInvite] = useState<string[]>([]);
-  const [searchGamerTag, setSearchGamerTag] = useState<string>("");
-  const [inviteError, setInviteError] = useState<string | null>(null);
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,8 +84,7 @@ export function CreateTeamModal({
         setDescription("");
         setGameId(games.length > 0 ? parseInt(games[0].id) : "");
         setSelectedUsersToInvite([]);
-        setSearchGamerTag("");
-        setInviteError(null);
+
       } else {
         setError(res.message || "Failed to create team.");
       }
@@ -186,51 +183,6 @@ export function CreateTeamModal({
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
             </select>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-[10px] font-bold tracking-widest text-[#f2f0e4]/50 uppercase">Invite Members (Optional)</label>
-            {inviteError && (
-               <div className="mb-2 text-xs text-red-400 bg-red-500/10 p-2 rounded-lg border border-red-500/20">{inviteError}</div>
-            )}
-            <div className="flex gap-2">
-               <input
-                  type="text"
-                  placeholder="Enter gamerTag to invite..."
-                  value={searchGamerTag}
-                  onChange={(e) => setSearchGamerTag(e.target.value)}
-                  className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[#f2f0e4] focus:outline-none focus:border-blue-500/50 transition-colors"
-               />
-               <button
-                  type="button"
-                  onClick={() => {
-                  setInviteError(null);
-                  const trimmedGamerTag = searchGamerTag.trim();
-                  if (!trimmedGamerTag) return;
-                  if (selectedUsersToInvite.some(u => u.toLowerCase() === trimmedGamerTag.toLowerCase())) {
-                    setInviteError("User is already in the invite list.");
-                  } else {
-                    setSelectedUsersToInvite([...selectedUsersToInvite, trimmedGamerTag]);
-                    setSearchGamerTag("");
-                  }
-                }}
-                className="px-6 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold tracking-widest uppercase hover:bg-white/20 transition-all"
-               >
-                  Add
-               </button>
-            </div>
-            {selectedUsersToInvite.length > 0 && (
-               <div className="flex flex-wrap gap-2 mt-3">
-                  {selectedUsersToInvite.map(u => (
-                  <div key={u} className="flex items-center gap-2 bg-blue-500/20 text-blue-300 text-xs px-3 py-1.5 rounded-lg border border-blue-500/30">
-                    <span>{u}</span>
-                    <button type="button" onClick={() => setSelectedUsersToInvite(prev => prev.filter(x => x !== u))} className="hover:text-red-400 font-bold ml-1">
-                           &times;
-                        </button>
-                     </div>
-                  ))}
-               </div>
-            )}
           </div>
 
           <div className="pt-4 flex items-center justify-end gap-3">

@@ -12,12 +12,15 @@ import ITeamInvitationQueries from "../../Domain/repositories/teamInvitation/ITe
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import { TeamInvitationStatus } from "../../Domain/enums/TeamInvitationStatus";
 
+import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
+
 export default class TeamInvitationService implements ITeamInvitationService {
     public constructor(
         private readonly teamInvitationCommands: ITeamInvitationCommands,
         private readonly teamInvitationQueries: ITeamInvitationQueries,
         private readonly teamMemberCommands: ITeamMemberCommands,
-        private readonly teamMemberQueries: ITeamMemberQueries
+        private readonly teamMemberQueries: ITeamMemberQueries,
+        private readonly teamQueries: ITeamQueries
     ) {}
 
     async sendInvite(inviteeId: number, captainId: number, teamId: number): Promise<TeamInvitation> {
@@ -100,5 +103,26 @@ export default class TeamInvitationService implements ITeamInvitationService {
 
         invitation.status = TeamInvitationStatus.DECLINED;
         return await this.teamInvitationCommands.update(invitation);
+    }
+
+    async getPendingInvitations(inviteeId: number): Promise<any[]> {
+        if (inviteeId <= 0) return [];
+
+        const allInvs = await this.teamInvitationQueries.findByInviteeId(inviteeId);
+        const pending = allInvs.filter(i => i.status === TeamInvitationStatus.PENDING);
+        
+        let results = [];
+        for (const inv of pending) {
+            const team = await this.teamQueries.findById(inv.teamId);
+            results.push({
+                id: inv.id,
+                teamId: inv.teamId,
+                teamName: team.name,
+                teamTag: team.tag,
+                status: inv.status,
+                createdAt: inv.createdAt
+            });
+        }
+        return results;
     }
 }
