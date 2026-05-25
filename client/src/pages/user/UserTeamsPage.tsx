@@ -1,5 +1,6 @@
 import { TopNav } from "../../components/layout/TopNav";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { CreateTeamModal } from "./CreateTeamModal";
@@ -8,6 +9,7 @@ import type { Game, Team } from "../../types/landing/types";
 import { Spinner } from "../../components/ui/UI";
 
 export default function UserTeamsPage() {
+    const navigate = useNavigate();
     const [teams, setTeams] = useState<Team[]>([]);
     const [games, setGames] = useState<Game[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -30,6 +32,7 @@ export default function UserTeamsPage() {
             if (gamesRes.success) {
                 setGames(gamesRes.data || []);
             }
+
         } catch (error) {
             console.error("Failed to fetch teams", error);
         } finally {
@@ -44,6 +47,7 @@ export default function UserTeamsPage() {
     useEffect(() => {
         fetchTeams();
     }, []);
+
 
     return (
         <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden flex flex-col font-['Space_Grotesk',sans-serif]">
@@ -113,8 +117,7 @@ export default function UserTeamsPage() {
                                         <div
                                             key={team.id}
                                             onClick={() => {
-                                                setSelectedTeamId(team.id);
-                                                setIsDetailsOpen(true);
+                                                navigate(`/team/${team.id}`);
                                             }}
                                             className="group relative flex flex-col p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/8 transition-all cursor-pointer overflow-hidden"
                                         >
