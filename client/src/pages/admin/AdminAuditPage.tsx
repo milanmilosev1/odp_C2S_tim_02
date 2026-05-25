@@ -54,24 +54,54 @@ export default function AdminAuditPage() {
   const [error, setError]     = useState("");
 
   const fetchLogs = useCallback(async (p: number) => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await axios.get<{ success: boolean; data: AuditPage }>(
-        `${BASE}/?page=${p}&pageSize=${pageSize}`,
-        { headers: authHeader() }
-      );
-      if (res.data.success) {
-        setData(res.data.data);
-      } else {
-        setError("Failed to load audit logs.");
-      }
-    } catch (e) {
-      setError(axios.isAxiosError(e) ? (e.response?.data as { message?: string })?.message ?? "Server error" : "Connection error");
-    } finally {
-      setLoading(false);
+  setLoading(true);
+  setError("");
+
+  try {
+    const res = await axios.get(
+      `${BASE}?page=${p}&pageSize=${pageSize}`,
+      { headers: authHeader() }
+    );
+
+    console.log("AUDIT RESPONSE:", res.data);
+
+    if (!res.data?.success) {
+      setError(res.data?.message ?? "Failed to load audit logs.");
+      setData(null);
+      return;
     }
-  }, [pageSize]);
+
+    const payload = res.data.data;
+
+    const normalizedData: AuditPage = Array.isArray(payload)
+      ? {
+          logs: payload,
+          total: payload.length,
+          page: p,
+          pageSize,
+          totalPages: 1,
+        }
+      : {
+          logs: payload?.logs ?? [],
+          total: payload?.total ?? payload?.logs?.length ?? 0,
+          page: payload?.page ?? p,
+          pageSize: payload?.pageSize ?? pageSize,
+          totalPages: payload?.totalPages ?? 1,
+        };
+
+    setData(normalizedData);
+  } catch (e) {
+    console.error("AUDIT ERROR:", e);
+
+    setError(
+      axios.isAxiosError(e)
+        ? (e.response?.data as { message?: string })?.message ?? "Server error"
+        : "Connection error"
+    );
+  } finally {
+    setLoading(false);
+  }
+}, [pageSize]);
 
   useEffect(() => { fetchLogs(page); }, [page, fetchLogs]);
 

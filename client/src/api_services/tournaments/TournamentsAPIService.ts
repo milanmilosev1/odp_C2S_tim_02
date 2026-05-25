@@ -53,9 +53,9 @@ export const tournametsApi: ITournametsAPIService = {
             .then(r => r.data).catch(e => err(e, "Failed to deregister team to tournament"));
     },
     async generateBracket(tournamentId: number){
-        return await axios.post<ApiResponse<Tournament>>(BASE + `/${tournamentId}/generate-bracket`,
-            {tournamentId: tournamentId}, {headers: authHeader()})
-            .then(r => r.data).catch(e => err(e, "Failed to generate bracket"));
+            return await axios.post<ApiResponse<Tournament>>(BASE + `/${tournamentId}/bracket`,
+                {}, {headers: authHeader()})
+                .then(r => r.data).catch(e => err(e, "Failed to generate bracket"));
     },
     async addTournamentToWatchList(tournamentId: number, userId: number){
         return await axios.post<ApiResponse<Tournament>>(BASE + `${tournamentId}/watch`,

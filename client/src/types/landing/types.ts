@@ -1,3 +1,5 @@
+import type { Match, MatchPlayer } from "../admin/types";
+
 export const TournamentFormat = {
   SINGLE_ELIMINATION: "SINGLE_ELIMINATION",
   DOUBLE_ELIMINATION: "DOUBLE_ELIMINATION",
@@ -38,6 +40,7 @@ export type Game = {
   genre: string;
   maxTeamSize: number;
   activeTournaments?: number;
+  logo?: string;
 };
 
 export type Team = {
@@ -53,7 +56,7 @@ export type Team = {
 export type TeamDetails = Team & {
     description?: string;
     membersList?: {
-      id: string;
+      id: number;
       gamerTag: string;
       role?: string;
     }[];
@@ -61,12 +64,12 @@ export type TeamDetails = Team & {
       wl?: string;
       rank?: string;
     };
-    recentMatches?: any[];
+    recentMatches?: Match[];
   };
   
 export type MatchDetails = {
     details?: string;
-    players?: { team1: any[]; team2: any[] };
+    players?: { team1: MatchPlayer[]; team2: MatchPlayer[] };
 };
   
 export type UserProfile = {

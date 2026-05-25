@@ -11,9 +11,17 @@ export default class AuditController {
         this.router.get("/", authenticate, authorize(UserRole.ADMIN), this.getLogs.bind(this));
     }
 
+    private parsePositiveInt(value: unknown, fallback: number): number {
+        if (typeof value !== "string") return fallback;
+        const parsed = parseInt(value, 10);
+        return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+    }
+
     private async getLogs(req: Request, res: Response): Promise<void> {
         try {
-            const logs = await this.auditService.getAll();
+            const page = this.parsePositiveInt(req.query.page, 1);
+            const pageSize = this.parsePositiveInt(req.query.pageSize, 20);
+            const logs = await this.auditService.getAll(page, pageSize);
             res.status(200).json({ success: true, data: logs });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
