@@ -73,10 +73,12 @@ export type MatchDetails = {
 };
   
 export type UserProfile = {
-    id: string;
-    name: string;
+    id: string | number;
     email: string;
     gamerTag: string;
+    fullName: string;      
+    profilePhoto: string;  
+    name?: string;         
     avatar?: string;
     bio?: string;
     favoriteGames?: string[];
