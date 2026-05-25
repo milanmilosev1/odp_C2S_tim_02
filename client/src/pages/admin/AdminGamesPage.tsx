@@ -26,6 +26,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
     const [name, setName]               = useState(initial?.name ?? "");
     const [genre, setGenre]             = useState(initial?.genre ?? GENRES[0]);
     const [maxTeamSize, setMaxTeamSize] = useState(initial?.maxTeamSize ?? 5);
+    const [logo, setLogo]               = useState(initial?.logo ?? "");
     const [saving, setSaving]           = useState(false);
     const [error, setError]             = useState("");
 
@@ -35,6 +36,33 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
         return "";
     };
 
+    const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        // Validate file size (max 2MB)
+        if (file.size > 2 * 1024 * 1024) {
+            setError("Logotip mora biti manji od 2MB.");
+            return;
+        }
+
+        // Validate file type
+        if (!file.type.startsWith("image/")) {
+            setError("Samo slike su dozvoljene.");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            setLogo(event.target?.result as string);
+            setError("");
+        };
+        reader.onerror = () => {
+            setError("Greška pri čitanju fajla.");
+        };
+        reader.readAsDataURL(file);
+    };
+
     const handleSubmit = async () => {
         const err = validate();
         if (err) { setError(err); return; }
@@ -42,7 +70,10 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
         setSaving(true);
         setError("");
 
-        const payload = { name: name.trim(), genre, maxTeamSize };
+        const payload: any = { name: name.trim(), genre, maxTeamSize };
+        if (logo) {
+            payload.logo = logo;
+        }
 
         const res = isEdit
             ? await gamesApi.update(Number(initial!.id), payload)
@@ -115,6 +146,40 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
                             onChange={(e) => setMaxTeamSize(parseInt(e.target.value) || 1)}
                             className={inputClass}
                         />
+                    </div>
+
+                    <div>
+                        <label className={labelClass}>Logotip igre</label>
+                        <div className="space-y-3">
+                            {logo && (
+                                <div className="flex items-center gap-3">
+                                    <img
+                                        src={logo}
+                                        alt="Game logo preview"
+                                        className="w-16 h-16 rounded-lg object-cover border border-white/10"
+                                    />
+                                    <div>
+                                        <p className="text-white/50 text-xs mb-2">Trenutni logotip</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setLogo("")}
+                                            className="text-xs text-red-400 hover:text-red-300 transition-colors"
+                                        >
+                                            Ukloni
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                            <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-white/20 hover:border-white/40 hover:bg-white/5 cursor-pointer transition-colors">
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleLogoChange}
+                                    className="hidden"
+                                />
+                                <span className="text-white/50 text-sm">Izaberi logotip</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
@@ -284,7 +349,7 @@ export default function AdminGamesPage() {
                     <Empty message="No games in catalogue." />
                 ) : (
                     <Table>
-                        <TableHead columns={["ID", "Name", "Genre", "Max Team Size", "Active Tournaments", "Actions"]} />
+                        <TableHead columns={["ID", "Logo", "Name", "Genre", "Max Team Size", "Active Tournaments", "Actions"]} />
                         <tbody>
                             {games.map((game) => (
                                 <tr
@@ -292,6 +357,19 @@ export default function AdminGamesPage() {
                                     className="border-b border-white/5 hover:bg-white/[0.02] transition-colors"
                                 >
                                     <td className="px-5 py-3.5 text-white/50 text-sm font-mono">#{game.id}</td>
+                                    <td className="px-5 py-3.5">
+                                        {game.logo ? (
+                                            <img
+                                                src={game.logo}
+                                                alt={game.name}
+                                                className="w-10 h-10 rounded-lg object-cover border border-white/10"
+                                            />
+                                        ) : (
+                                            <div className="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/30 text-xs font-medium">
+                                                {game.name[0]?.toUpperCase()}
+                                            </div>
+                                        )}
+                                    </td>
                                     <td className="px-5 py-3.5 text-white text-sm font-medium">{game.name}</td>
                                     <td className="px-5 py-3.5 text-white/40 text-sm">{game.genre}</td>
                                     <td className="px-5 py-3.5 text-white/40 text-sm">{game.maxTeamSize}</td>
