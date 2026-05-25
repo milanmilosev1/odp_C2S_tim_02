@@ -39,22 +39,32 @@ function BracketRound({ round, matches, onSelect, teamNames }: {
     <div className="flex flex-col gap-6">
       <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/30 text-center">Round {round}</p>
       {matches.map((m) => (
-        <div
-          key={m.id}
-          onClick={() => onSelect(m)}
-          className={`cursor-pointer w-52 rounded-xl border p-3 space-y-1 transition-all hover:border-white/20 ${
-            m.status?.toLowerCase() === "completed"
-              ? "border-emerald-500/30 bg-emerald-500/5"
-              : "border-white/[0.08] bg-white/[0.03]"
-          }`}
-        >
-          <div className={`text-xs font-semibold truncate ${m.winnerId === m.team1Id ? "text-emerald-400" : "text-white/70"}`}>
-            {teamNames[m.team1Id] ?? `Team #${m.team1Id}`}
-          </div>
-          <div className="text-center text-[10px] font-bold text-white/30">{m.score || "vs"}</div>
-          <div className={`text-xs font-semibold truncate ${m.winnerId === m.team2Id ? "text-emerald-400" : "text-white/70"}`}>
-            {teamNames[m.team2Id] ?? `Team #${m.team2Id}`}
-          </div>
+              <div
+                key={m.id}
+                onClick={() => onSelect(m)}
+                className={`cursor-pointer w-52 rounded-xl border p-3 space-y-1 transition-all hover:border-white/20 ${
+                  m.status?.toLowerCase() === "completed"
+                    ? "border-emerald-500/30 bg-emerald-500/5"
+                    : "border-white/[0.08] bg-white/[0.03]"
+                }`}
+              >
+                <div className={`flex items-center gap-2 text-xs font-semibold truncate ${m.winnerId === m.team1Id ? "text-emerald-400" : "text-white/70"}`}>
+                  {teamLogos[m.team1Id] ? (
+                    <img src={teamLogos[m.team1Id]} alt={teamNames[m.team1Id] ?? `Team ${m.team1Id}`} className="w-5 h-5 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-5 h-5 rounded-full bg-white/5 flex items-center justify-center text-[10px] text-white/60">{(teamNames[m.team1Id] ?? `T${m.team1Id}`)[0]}</div>
+                  )}
+                  <span className="truncate">{teamNames[m.team1Id] ?? `Team #${m.team1Id}`}</span>
+                </div>
+                <div className="text-center text-[10px] font-bold text-white/30">{m.score || "vs"}</div>
+                <div className={`flex items-center gap-2 text-xs font-semibold truncate ${m.winnerId === m.team2Id ? "text-emerald-400" : "text-white/70"}`}>
+                  {teamLogos[m.team2Id] ? (
+                    <img src={teamLogos[m.team2Id]} alt={teamNames[m.team2Id] ?? `Team ${m.team2Id}`} className="w-5 h-5 rounded-full object-cover" />
+                  ) : (
+                    <div className="w-5 h-5 rounded-full bg-white/5 flex items-center justify-center text-[10px] text-white/60">{(teamNames[m.team2Id] ?? `T${m.team2Id}`)[0]}</div>
+                  )}
+                  <span className="truncate">{teamNames[m.team2Id] ?? `Team #${m.team2Id}`}</span>
+                </div>
           <div className="pt-1">
             <StatusBadge status={statusVariant(m.status)} />
           </div>
@@ -140,6 +150,7 @@ export default function AdminMatchesPage() {
   const [selectedTId,   setSelectedTId]   = useState<number | null>(null);
   const [matches,       setMatches]       = useState<Match[]>([]);
   const [teamNames,     setTeamNames]     = useState<Record<number, string>>({});
+  const [teamLogos,     setTeamLogos]     = useState<Record<number, string>>({});
   const [loadingT,      setLoadingT]      = useState(true);
   const [loadingM,      setLoadingM]      = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
@@ -165,6 +176,7 @@ export default function AdminMatchesPage() {
     ].filter(Boolean))];
 
     const resolved: Record<number, string> = {};
+    const resolvedLogos: Record<number, string> = {};
     await Promise.allSettled(
       ids.map(async (id) => {
         try {
@@ -174,6 +186,9 @@ export default function AdminMatchesPage() {
           );
           if (res.data.success && res.data.data?.name) {
             resolved[id] = res.data.data.name;
+            // also capture logo if present
+            const logo = (res.data.data as any)?.logo;
+            if (logo) resolvedLogos[id] = logo;
           }
         } catch {
           // leave as Team #id
@@ -181,6 +196,7 @@ export default function AdminMatchesPage() {
       })
     );
     setTeamNames(prev => ({ ...prev, ...resolved }));
+    setTeamLogos(prev => ({ ...prev, ...resolvedLogos }));
   }, []);
 
   const loadMatches = useCallback(async (tid: number) => {
@@ -486,8 +502,20 @@ export default function AdminMatchesPage() {
               >
                 <div>
                   <p className="text-white font-medium text-sm">Match #{m.id} — Round {m.round}</p>
-                  <p className="text-white/40 text-xs mt-0.5">
-                    {teamNames[m.team1Id] ?? `Team #${m.team1Id}`} vs {teamNames[m.team2Id] ?? `Team #${m.team2Id}`}
+                  <p className="text-white/40 text-xs mt-0.5 flex items-center gap-2">
+                    {teamLogos[m.team1Id] ? (
+                      <img src={teamLogos[m.team1Id]} alt={teamNames[m.team1Id] ?? `Team ${m.team1Id}`} className="w-5 h-5 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-5 h-5 rounded-full bg-white/5 flex items-center justify-center text-[10px] text-white/60">{(teamNames[m.team1Id] ?? `T${m.team1Id}`)[0]}</div>
+                    )}
+                    <span>{teamNames[m.team1Id] ?? `Team #${m.team1Id}`}</span>
+                    <span className="mx-2 text-white/30">vs</span>
+                    {teamLogos[m.team2Id] ? (
+                      <img src={teamLogos[m.team2Id]} alt={teamNames[m.team2Id] ?? `Team ${m.team2Id}`} className="w-5 h-5 rounded-full object-cover" />
+                    ) : (
+                      <div className="w-5 h-5 rounded-full bg-white/5 flex items-center justify-center text-[10px] text-white/60">{(teamNames[m.team2Id] ?? `T${m.team2Id}`)[0]}</div>
+                    )}
+                    <span>{teamNames[m.team2Id] ?? `Team #${m.team2Id}`}</span>
                   </p>
                   {m.scheduledAt && <p className="text-white/25 text-xs mt-0.5">Scheduled: {fmt(m.scheduledAt)}</p>}
                 </div>
