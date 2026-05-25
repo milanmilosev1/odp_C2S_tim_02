@@ -20,6 +20,7 @@ export default class MatchController {
         this.router.post("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.addPlayer.bind(this));
         this.router.put("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.updatePlayerPerformance.bind(this));
         this.router.delete("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.removePlayer.bind(this));
+        this.router.get("/user/live", authenticate, this.getLiveMatchesForUser.bind(this));
     }
 
     private async getByTournamentId(req: Request, res: Response) : Promise<void>{
@@ -140,6 +141,16 @@ export default class MatchController {
             res.status(500).json({ success: false, message: "Internal server error" });
         }
     }
+
+    private async getLiveMatchesForUser(req: Request, res: Response): Promise<void> {
+    try {
+        const userId = req.user?.id as number;
+        const matches = await this.matchService.getLiveMatchesForUser(userId);
+        res.status(200).json({ success: true, data: matches });
+    } catch (error) {
+        res.status(500).json({ success: false, message: "Internal server error" });
+    }
+}
 
     public getRouter(): Router {
         return this.router;

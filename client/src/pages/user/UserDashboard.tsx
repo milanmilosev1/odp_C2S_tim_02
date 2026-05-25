@@ -4,12 +4,15 @@ import { StatCard, Empty, ErrorBox, Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
-import type { Team } from "../../types/landing/types";
+import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
+import type { Team, Tournament } from "../../types/landing/types";
 import type { Invitation } from "../../types/user/types";
+import { matchApi } from "../../api_services/matches/MatchesAPIServices";
 
 export default function UserDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamsError, setTeamsError] = useState("");
   const [isTeamsLoading, setIsTeamsLoading] = useState(true);
@@ -18,7 +21,21 @@ export default function UserDashboard() {
   const [invitationsError, setInvitationsError] = useState("");
   const [isInvitationsLoading, setIsInvitationsLoading] = useState(true);
 
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [isTournamentsLoading, setIsTournamentsLoading] = useState(true);
+
+  const [liveMatches, setLiveMatches] = useState<any[]>([]);
+  const [isLiveLoading, setIsLiveLoading] = useState(true);
+
   const [selectedInvite, setSelectedInvite] = useState<Invitation | null>(null);
+
+  const activeTournamentCount = tournaments.filter(t =>
+    t.status === "ongoing" || t.status === "registration_open"
+  ).length;
+
+  const liveMatchCount = tournaments.filter(t =>
+    t.status === "ongoing"
+  ).length;
 
   const fetchInvitations = () => {
     teamsApi.getMyInvitations()
@@ -39,7 +56,19 @@ export default function UserDashboard() {
       .catch(() => setTeamsError("Connection error"))
       .finally(() => setIsTeamsLoading(false));
 
-      fetchInvitations();
+    fetchInvitations();
+
+    matchApi.getLiveMatchesForUser()
+    .then(res => { if (res.success) setLiveMatches(res.data ?? []); })
+    .catch(() => {})
+    .finally(() => setIsLiveLoading(false));
+
+    tournametsApi.getAll()
+      .then(res => {
+        if (res.success) setTournaments(res.data ?? []);
+      })
+      .catch(() => {})
+      .finally(() => setIsTournamentsLoading(false));
   }, []);
 
   const handleRespondToInvite = async (teamId: number, accept: boolean) => {
@@ -49,9 +78,8 @@ export default function UserDashboard() {
         alert(accept ? "Invitation accepted!" : "Invitation declined");
         setSelectedInvite(null);
         fetchInvitations();
-        // optionally refresh teams if accepted
-        if(accept) {
-            teamsApi.getAll().then(tRes => { if (tRes.success) setTeams(tRes.data ?? []); });
+        if (accept) {
+          teamsApi.getAll().then(tRes => { if (tRes.success) setTeams(tRes.data ?? []); });
         }
       } else {
         alert(res.message || "Failed to respond to invitation");
@@ -68,7 +96,6 @@ export default function UserDashboard() {
       <div aria-hidden className="pointer-events-none absolute top-1/3 -right-32 h-112 w-md rounded-full bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.2),rgba(16,185,129,0)_70%)] blur-[100px]" />
       <div aria-hidden className="pointer-events-none absolute top-2/3 -left-32 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(234,179,8,0.2),rgba(234,179,8,0)_70%)] blur-[100px]" />
       <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/4 h-144 w-200 -translate-x-1/2 bg-[radial-gradient(circle_at_center,rgba(139,92,246,0.25),rgba(139,92,246,0)_70%)] blur-[120px]" />
-      {/* Background Visuals */}
       <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-125 w-150 rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.07),transparent_70%)] blur-[100px]" />
       <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-150 w-150 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.07),transparent_70%)] blur-[100px]" />
 
@@ -76,8 +103,7 @@ export default function UserDashboard() {
         <TopNav />
 
         <div className="max-w-7xl mx-auto px-6 py-12 space-y-12">
-          
-          {/* Naslov poravnat ulevo */}
+
           <div className="space-y-2 text-left">
             <p className="text-[11px] font-bold tracking-[0.2em] text-[#f2f0e4]/30 uppercase">
               Dashboard
@@ -90,18 +116,14 @@ export default function UserDashboard() {
             </h1>
           </div>
 
-          {/* GORNJI DEO: 2x2 Stats + Upcoming Matches */}
           <div className="grid lg:grid-cols-12 gap-8">
-            
-            {/* LEVO: 2x2 Mreža za Stats */}
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <StatCard label="My Teams" value={teams.length} sub="active" />
-              <StatCard label="Tournaments" value={0} sub="registered" />
-              <StatCard label="Live Matches" value={0} sub="in progress" />
-              <StatCard label="Pending Invitations" value={invitations.length} sub="action required" />
+              <StatCard label="Tournaments" value={isTournamentsLoading ? "..." : activeTournamentCount} sub="active" />
+              <StatCard label="Live Matches" value={isLiveLoading ? "..." : liveMatches.length} sub="in progress" />
+              <StatCard label="Pending Invitations" value={isInvitationsLoading ? "..." : invitations.length} sub="action required" />
             </div>
 
-            {/* DESNO: Upcoming Matches */}
             <div className="lg:col-span-4">
               <div className="h-full bg-white/2 border border-white/5 rounded-4xl p-8 backdrop-blur-md flex flex-col min-h-85">
                 <div className="flex items-center gap-3 mb-6">
@@ -115,10 +137,8 @@ export default function UserDashboard() {
             </div>
           </div>
 
-          {/* DONJI DEO: Vraćene sekcije My Tournaments i Recent Matches */}
           <div className="space-y-16 pt-8">
-            
-            {/* 1. MY TEAMS */}
+
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
                 <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">My Teams</h2>
@@ -134,8 +154,8 @@ export default function UserDashboard() {
                 ) : (
                   <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {teams.map((team) => (
-                      <div 
-                        key={team.id} 
+                      <div
+                        key={team.id}
                         onClick={() => navigate(`/team/${team.id}`)}
                         className="group flex items-center justify-between p-6 rounded-2xl bg-[#0d1117]/50 border border-white/5 hover:border-[#f2f0e4]/20 transition-all cursor-pointer"
                       >
@@ -152,7 +172,7 @@ export default function UserDashboard() {
                 )}
               </div>
             </section>
-            {/* UPCOMING / PENDING INVITATIONS */}
+
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
                 <h2 className="text-xl font-bold tracking-widest text-[#f2f0e4] uppercase italic">Pending Invitations</h2>
@@ -173,15 +193,15 @@ export default function UserDashboard() {
                         onClick={() => setSelectedInvite(inv)}
                         className="group relative cursor-pointer overflow-hidden rounded-2xl bg-[#080b0f]/50 border border-white/5 p-6 hover:border-blue-500/30 transition-all flex flex-col justify-between"
                       >
-                         <h3 className="text-sm font-bold tracking-widest text-white mb-2">{inv.teamName} <span className="text-[#f2f0e4]/50">[{inv.teamTag}]</span></h3>
-                         <p className="text-xs text-[#f2f0e4]/50">Click to respond to this invite</p>
+                        <h3 className="text-sm font-bold tracking-widest text-white mb-2">{inv.teamName} <span className="text-[#f2f0e4]/50">[{inv.teamTag}]</span></h3>
+                        <p className="text-xs text-[#f2f0e4]/50">Click to respond to this invite</p>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
             </section>
-            {/* 2. MY TOURNAMENTS */}
+
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
                 <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">My Tournaments</h2>
@@ -192,7 +212,6 @@ export default function UserDashboard() {
               </div>
             </section>
 
-            {/* 3. RECENT MATCHES */}
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
                 <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Recent Matches</h2>
@@ -209,7 +228,6 @@ export default function UserDashboard() {
         </div>
       </div>
 
-      {/* INVITATION RESPONSE MODAL */}
       {selectedInvite && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-[#0c0f16] border border-white/10 rounded-3xl p-8 max-w-sm w-full space-y-6">
