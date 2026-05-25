@@ -4,14 +4,20 @@ import { IAuthService } from "../../Domain/services/auth/IAuthService";
 import { ValidationResult } from "../../Domain/types/ValidationResult";
 import { validateLogin } from "../validators/auth/validateLogin";
 import { validateRegister } from "../validators/auth/validateRegister";
-
+import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
+import IAuditLogCommands from "../../Domain/repositories/auditLog/IAuditLogCommands";
+import CreateAuditLogDto from "../../Domain/DTOs/auditLog/CreateAuditLogDto";
 export class AuthController {
   private readonly router = Router();
 
-  public constructor(private readonly authService: IAuthService) {
-    this.router.post("/auth/login", this.login.bind(this));
-    this.router.post("/auth/register", this.register.bind(this));
-  }
+  public constructor(
+  private readonly authService: IAuthService,
+  private readonly auditLogCommands: IAuditLogCommands
+) {
+  this.router.post("/auth/login", this.login.bind(this));
+  this.router.post("/auth/register", this.register.bind(this));
+  this.router.post("/auth/logout", authenticate, this.logout.bind(this));
+}
 
   private async login(req: Request, res: Response): Promise<void> {
     const { gamerTag, password } = req.body as { gamerTag?: string; password?: string };
@@ -40,6 +46,28 @@ export class AuthController {
     );
     res.status(201).json({ success: true, message: "Registration successful", data: token });
   }
+
+  private async logout(req: Request, res: Response): Promise<void> {
+  try {
+    const userId = req.user?.id ?? null;
+    const ipAddress = req.ip ?? req.socket?.remoteAddress ?? null;
+
+    await this.auditLogCommands.create(
+      new CreateAuditLogDto(
+        userId,
+        "LOGOUT",
+        "User",
+        userId,
+        null,
+        ipAddress
+      )
+    );
+
+    res.status(200).json({ success: true, message: "Logged out successfully" });
+  } catch {
+    res.status(500).json({ success: false, message: "Logout failed" });
+  }
+}
 
   public getRouter(): Router { return this.router; }
 }

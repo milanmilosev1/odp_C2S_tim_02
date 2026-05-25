@@ -4,7 +4,7 @@ import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
 import ITournamentService from "../../Domain/services/tournaments/ITournamentService";
 import ITournamentRegistrationService from "../../Domain/services/tournamentRegistration/ITournamentRegistrationService";
-
+import { TournamentRegistrationStatus } from "../../Domain/enums/TournamentRegistrationStatus";
 export default class TournamentController {
     private readonly router = Router();
 
@@ -19,8 +19,7 @@ export default class TournamentController {
         this.router.delete("/:id", authenticate, this.delete.bind(this));
         this.router.post("/:tournamentId/register/:teamId", authenticate, this.register.bind(this));
         this.router.delete("/:tournamentId/deregister/:teamId", authenticate, this.deregister.bind(this));
-        //TODO: Fix
-        // this.router.put("/:tournamentId/confirm/:teamId", authenticate, this.confirmRegistration.bind(this));
+        this.router.patch("/:tournamentId/registrations/:teamId",authenticate,authorize(UserRole.ADMIN),this.confirmRegistration.bind(this));
         this.router.post("/:tournamentId/bracket", authenticate, authorize(UserRole.ADMIN), this.generateBracket.bind(this));
         this.router.post("/:tournamentId/watchlist", authenticate, this.addToWatchlist.bind(this));
         this.router.delete("/:tournamentId/watchlist", authenticate, this.removeFromWatchlist.bind(this));
@@ -132,26 +131,49 @@ export default class TournamentController {
         }
     }
 
-    // TODO: Fix
-    // private async confirmRegistration(req: Request, res: Response): Promise<void> {
-    //     try {
-    //         const tournamentId = parseInt(<string>req.params.tournamentId, 10);
-    //         const teamId = parseInt(<string>req.params.teamId, 10);
-    //         const { accepted } = req.body;
+    private async confirmRegistration(req: Request, res: Response): Promise<void> {
+    try {
+        const tournamentId = parseInt(req.params.tournamentId as string, 10);
+        const teamId = parseInt(req.params.teamId as string, 10);
+        const { accepted } = req.body as { accepted?: boolean };
 
-    //         if (isNaN(tournamentId) || isNaN(teamId) || typeof accepted !== "boolean") {
-    //             res.status(400).json({ success: false, message: "Invalid request data" });
-    //             return;
-    //         }
+        if (isNaN(tournamentId) || isNaN(teamId) || typeof accepted !== "boolean") {
+            res.status(400).json({
+                success: false,
+                message: "Invalid request data"
+            });
+            return;
+        }
 
-    //         const success = await this.tournamentService.(teamId, tournamentId, accepted);
-    //         if (!success) { res.status(400).json({ success: false, message: "Failed to confirm registration" }); return; }
+        const status = accepted
+            ? TournamentRegistrationStatus.CONFIRMED
+            : TournamentRegistrationStatus.DISQUALIFIED;
 
-    //         res.status(200).json({ success: true, message: "Registration confirmed" });
-    //     } catch (error) {
-    //         res.status(500).json({ success: false, message: "Internal server error" });
-    //     }
-    // }
+        const success = await this.tournamentRegistrationService.updateRegistrationStatus(
+            tournamentId,
+            teamId,
+            status
+        );
+
+        if (!success) {
+            res.status(400).json({
+                success: false,
+                message: "Failed to update registration status"
+            });
+            return;
+        }
+
+        res.status(200).json({
+            success: true,
+            message: accepted ? "Registration confirmed" : "Registration rejected"
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+}
 
     private async generateBracket(req: Request, res: Response): Promise<void> {
         try {
@@ -168,38 +190,92 @@ export default class TournamentController {
     }
 
     private async addToWatchlist(req: Request, res: Response): Promise<void> {
-        try {
-            const tournamentId = parseInt(<string>req.params.tournamentId, 10);
-            const userId = parseInt(<string>req.params.userId, 10);
+    try {
+        const tournamentId = parseInt(<string>req.params.tournamentId, 10);
 
-            if (isNaN(tournamentId)) { res.status(400).json({ success: false, message: "Invalid tournament id" }); return; }
-            if (isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid user id" }); return; }
-
-            const success = await this.tournamentService.addToWatchlist(tournamentId, userId);
-            if (!success) { res.status(400).json({ success: false, message: "Failed to add to watchlist" }); return; }
-
-            res.status(200).json({ success: true, message: "Added to watchlist" });
-        } catch (error) {
-            res.status(500).json({ success: false, message: "Internal server error" });
+        if (isNaN(tournamentId)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid tournament id"
+            });
+            return;
         }
+
+        const userId = (req as any).user?.id;
+
+        if (!userId) {
+            res.status(401).json({
+                success: false,
+                message: "Unauthorized"
+            });
+            return;
+        }
+
+        const success = await this.tournamentService.addToWatchlist(tournamentId, userId);
+
+        if (!success) {
+            res.status(400).json({
+                success: false,
+                message: "Failed to add to watchlist"
+            });
+            return;
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Added to watchlist"
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
     }
+}
 
     private async removeFromWatchlist(req: Request, res: Response): Promise<void> {
-        try {
-            const tournamentId = parseInt(<string>req.params.tournamentId, 10);
-            const userId = parseInt(<string>req.params.userId, 10);
-            if (isNaN(tournamentId)) { res.status(400).json({ success: false, message: "Invalid tournament id" }); return; }
-            if (isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid user id" }); return; }
-        
+    try {
+        const tournamentId = parseInt(<string>req.params.tournamentId, 10);
 
-            const success = await this.tournamentService.removeFromWatchlist(tournamentId, userId);
-            if (!success) { res.status(400).json({ success: false, message: "Failed to remove from watchlist" }); return; }
-
-            res.status(200).json({ success: true, message: "Removed from watchlist" });
-        } catch (error) {
-            res.status(500).json({ success: false, message: "Internal server error" });
+        if (isNaN(tournamentId)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid tournament id"
+            });
+            return;
         }
+
+        const userId = (req as any).user?.id;
+
+        if (!userId) {
+            res.status(401).json({
+                success: false,
+                message: "Unauthorized"
+            });
+            return;
+        }
+
+        const success = await this.tournamentService.removeFromWatchlist(tournamentId, userId);
+
+        if (!success) {
+            res.status(400).json({
+                success: false,
+                message: "Failed to remove from watchlist"
+            });
+            return;
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Removed from watchlist"
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
     }
+}
 
     public getRouter(): Router {
         return this.router;
