@@ -66,7 +66,8 @@ export default function LandingPage() {
     const filteredTournaments = tournaments.filter((tournament) => {
         if (tournamentStatusFilter && tournament.status.toLowerCase() !== tournamentStatusFilter.toLowerCase()) return false;
         if (tournamentFormatFilter && !tournament.format.toLowerCase().includes(tournamentFormatFilter.toLowerCase())) return false;
-        if (tournamentGameFilter && tournament.game.toLowerCase() !== tournamentGameFilter.toLowerCase()) return false;
+        const tournamentGame = (tournament as Tournament & { game?: string }).game;
+        if (tournamentGameFilter && tournamentGame?.toLowerCase() !== tournamentGameFilter.toLowerCase()) return false;
         return true;
     });
 
