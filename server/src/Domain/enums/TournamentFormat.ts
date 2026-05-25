@@ -1,5 +1,5 @@
-    export enum TournamentFormat {
-        SINGLE_ELIMINATION = 'single_elimination',
-        DOUBLE_ELIMINATION = 'double_elimination',
-        ROUND_ROBIN = 'round_robin'
-    }
+export enum TournamentFormat {
+  SINGLE_ELIMINATION = "SINGLE_ELIMINATION",
+  DOUBLE_ELIMINATION = "DOUBLE_ELIMINATION",
+  ROUND_ROBIN = "ROUND_ROBIN"
+}
