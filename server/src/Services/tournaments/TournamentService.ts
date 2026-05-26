@@ -111,72 +111,57 @@ export default class TournamentService implements ITournamentService {
         return createdTournament;
     }
 
-   public async update(id: number, dto: TournamentDto): Promise<boolean> {
-    const normalizedDto = this.normalizeDto(dto);
+    public async update(id: number, dto: TournamentDto): Promise<boolean> {
+        const normalizedDto = this.normalizeDto(dto);
 
-    console.log("UPDATE ID:", id);
-    console.log("RAW DTO:", dto);
-    console.log("NORMALIZED DTO:", normalizedDto);
-    console.log("VALID ID:", this.isValidId(id));
-    console.log("VALID DTO:", this.isValidTournamentDto(normalizedDto));
+        if (!this.isValidId(id) || !this.isValidTournamentDto(normalizedDto)) {
+            return false;
+        }
 
-    if (!this.isValidId(id)) {
-        console.log("UPDATE FAILED: invalid id");
-        return false;
-    }
+        const existingTournament = await this.tournamentQueries.findById(id);
 
-    if (!this.isValidTournamentDto(normalizedDto)) {
-        console.log("UPDATE FAILED: invalid tournament dto");
-        return false;
-    }
+        if (!this.exists(existingTournament)) {
+            return false;
+        }
 
-    const existingTournament = await this.tournamentQueries.findById(id);
-
-    if (!this.exists(existingTournament)) {
-        console.log("UPDATE FAILED: tournament does not exist");
-        return false;
-    }
-
-    const tournamentWithSameName = await this.tournamentQueries.findByName(
-        normalizedDto.name
-    );
-
-    if (
-        this.exists(tournamentWithSameName) &&
-        tournamentWithSameName.id !== id
-    ) {
-        console.log("UPDATE FAILED: tournament with same name already exists");
-        return false;
-    }
-
-    const tournamentForUpdate = new Tournament(
-        id,
-        normalizedDto.name,
-        normalizedDto.gameId,
-        normalizedDto.format,
-        normalizedDto.maxTeams,
-        normalizedDto.minTeamSize,
-        normalizedDto.prizePool,
-        normalizedDto.registrationDeadline,
-        normalizedDto.startDate,
-        normalizedDto.status,
-        existingTournament.createdAt
-    );
-
-    console.log("TOURNAMENT FOR UPDATE:", tournamentForUpdate);
-
-    const updated = await this.tournamentCommands.update(tournamentForUpdate);
-
-    if (!updated) {
-        this.logger.error(
-            "TournamentService",
-            "update failed",
-            `Tournament ${id} was not updated`
+        const tournamentWithSameName = await this.tournamentQueries.findByName(
+            normalizedDto.name
         );
+
+        if (
+            this.exists(tournamentWithSameName) &&
+            tournamentWithSameName.id !== id
+        ) {
+            return false;
+        }
+
+        const tournamentForUpdate = new Tournament(
+            id,
+            normalizedDto.name,
+            normalizedDto.gameId,
+            normalizedDto.format,
+            normalizedDto.maxTeams,
+            normalizedDto.minTeamSize,
+            normalizedDto.prizePool,
+            normalizedDto.registrationDeadline,
+            normalizedDto.startDate,
+            normalizedDto.status,
+            existingTournament.createdAt
+        );
+
+        const updated = await this.tournamentCommands.update(tournamentForUpdate);
+
+        if (!updated) {
+            this.logger.error(
+                "TournamentService",
+                "update failed",
+                `Tournament ${id} was not updated`
+            );
+        }
+
+        return updated;
     }
 
-    return updated;
-}
     public async delete(id: number): Promise<boolean> {
         if (!this.isValidId(id)) {
             return false;

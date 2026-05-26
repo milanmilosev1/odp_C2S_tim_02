@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import type { Tournament, Game } from "../../types/landing/types";
+import type { Tournament } from "../../types/landing/types";
 
 type TournamentsSectionProps = {
   tournamentsReady: boolean;
@@ -11,7 +11,6 @@ type TournamentsSectionProps = {
   tournamentFormatFilter: string | null;
   tournamentGameFilter: string | null;
   hasTournamentFilters: boolean;
-  games: Game[];
   onTournamentSelect?: (tournament: Tournament) => void;
   onStatusFilterToggle: (status: string) => void;
   onFormatFilterToggle: (format: string) => void;
@@ -29,7 +28,6 @@ export function TournamentsSection({
   tournamentFormatFilter,
   tournamentGameFilter,
   hasTournamentFilters,
-  games,
   onTournamentSelect,
   onStatusFilterToggle,
   onFormatFilterToggle,
@@ -38,11 +36,6 @@ export function TournamentsSection({
 }: TournamentsSectionProps) {
   const isSelectable = Boolean(onTournamentSelect);
   const navigate = useNavigate();
-
-  const getGameName = (gameId: number | string): string => {
-    const game = games.find((g) => String(g.id) === String(gameId));
-    return game ? game.name : `Game #${gameId}`;
-  };
 
   return (
     <section id="tournaments" className="max-w-6xl mx-auto px-6 pb-16">
@@ -119,7 +112,8 @@ export function TournamentsSection({
               >
                 <div>
                   <p className="text-lg font-semibold">{tournament.name} - Start: {tournament.startDate?.split('T')[0]}</p>
-                  <p className="text-sm text-white/60">{getGameName(tournament.gameId)} - {tournament.format}</p>
+                  {/*TODO: FIX GAMEID */}
+                  <p className="text-sm text-white/60">{tournament.gameId} - {tournament.format}</p>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-white/50">Prize</span>

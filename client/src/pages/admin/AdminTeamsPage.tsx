@@ -18,17 +18,8 @@ function MembersModal({ team, onClose }: { team: TeamDetails; onClose: () => voi
       <div className="bg-[#0d1117] border border-white/10 rounded-2xl p-8 w-full max-w-md shadow-2xl space-y-5">
         <div className="flex items-start justify-between">
           <div>
-            <div className="flex items-center gap-3">
-              {team.logo ? (
-                <img src={team.logo} alt={team.name} className="w-12 h-12 rounded-full object-cover border border-white/5" />
-              ) : (
-                <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center text-lg font-bold text-white/60">{team.name[0]?.toUpperCase()}</div>
-              )}
-              <div>
-                <h3 className="text-xl font-semibold text-white">{team.name}</h3>
-                <p className="text-blue-400 text-xs font-bold tracking-widest uppercase mt-1">[{team.tag}]</p>
-              </div>
-            </div>
+            <h3 className="text-xl font-semibold text-white">{team.name}</h3>
+            <p className="text-blue-400 text-xs font-bold tracking-widest uppercase mt-1">[{team.tag}]</p>
           </div>
           <button
             onClick={onClose}
@@ -146,16 +137,7 @@ export default function AdminTeamsPage() {
               {teams.map((team) => (
                 <tr key={team.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
                   <td className="px-5 py-3.5 text-white/50 text-sm font-mono">#{team.id}</td>
-                  <td className="px-5 py-3.5 text-white text-sm font-medium">
-                    <div className="flex items-center gap-3">
-                      {team.logo ? (
-                        <img src={team.logo} alt={team.name} className="w-8 h-8 rounded-full object-cover border border-white/5" />
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-sm font-bold text-white/60">{team.name[0]?.toUpperCase()}</div>
-                      )}
-                      <span className="truncate">{team.name}</span>
-                    </div>
-                  </td>
+                  <td className="px-5 py-3.5 text-white text-sm font-medium">{team.name}</td>
                   <td className="px-5 py-3.5">
                     <span className="text-blue-400 text-xs font-bold tracking-widest uppercase bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-md">
                       {team.tag}

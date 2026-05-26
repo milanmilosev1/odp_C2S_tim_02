@@ -26,41 +26,13 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
     const [name, setName]               = useState(initial?.name ?? "");
     const [genre, setGenre]             = useState(initial?.genre ?? GENRES[0]);
     const [maxTeamSize, setMaxTeamSize] = useState(initial?.maxTeamSize ?? 5);
-    const [logo, setLogo]               = useState(initial?.logo ?? "");
     const [saving, setSaving]           = useState(false);
     const [error, setError]             = useState("");
 
     const validate = () => {
-        if (!name.trim()) return "Game name is required.";
-        if (maxTeamSize < 1 || maxTeamSize > 20) return "Max players per team must be between 1 and 20.";
+        if (!name.trim()) return "Naziv igre je obavezan.";
+        if (maxTeamSize < 1 || maxTeamSize > 20) return "Maksimalan broj igrača mora biti između 1 i 20.";
         return "";
-    };
-
-    const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        // Validate file size (max 2MB)
-        if (file.size > 2 * 1024 * 1024) {
-            setError("Logo must be smaller than 2MB.");
-            return;
-        }
-
-        // Validate file type
-        if (!file.type.startsWith("image/")) {
-            setError("Only images are allowed.");
-            return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            setLogo(event.target?.result as string);
-            setError("");
-        };
-        reader.onerror = () => {
-            setError("Error reading file.");
-        };
-        reader.readAsDataURL(file);
     };
 
     const handleSubmit = async () => {
@@ -70,10 +42,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
         setSaving(true);
         setError("");
 
-        const payload: any = { name: name.trim(), genre, maxTeamSize };
-        if (logo) {
-            payload.logo = logo;
-        }
+        const payload = { name: name.trim(), genre, maxTeamSize };
 
         const res = isEdit
             ? await gamesApi.update(Number(initial!.id), payload)
@@ -84,9 +53,9 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
 
         if (res.success) {
             // Always ask parent to refetch so we display the authoritative, fully-populated entity
-            onSaved(undefined, isEdit ? "Game successfully updated." : "Game successfully added.");
+            onSaved(undefined, isEdit ? "Igra je uspešno izmenjena." : "Igra je uspešno dodata.");
         } else {
-            setError(res.message || "Error saving.");
+            setError(res.message || "Greška pri čuvanju.");
         }
     };
 
@@ -100,29 +69,29 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
             <div className="bg-[#0d1117] border border-white/10 rounded-2xl p-8 w-full max-w-md shadow-2xl space-y-6">
                 <div>
                     <h2 className="text-xl font-semibold text-white">
-                        {isEdit ? "Edit Game" : "Add Game"}
+                        {isEdit ? "Izmeni igru" : "Dodaj igru"}
                     </h2>
                     <p className="text-white/30 text-sm mt-1">
                         {isEdit
-                            ? "Edit game data in the catalog."
-                            : "Add a new game to the global platform catalog."}
+                            ? "Izmeni podatke igre u katalogu."
+                            : "Dodaj novu igru u globalni katalog platfome."}
                     </p>
                 </div>
 
                 <div className="space-y-4">
                     <div>
-                        <label className={labelClass}>Game Name <span className="text-red-400">*</span></label>
+                        <label className={labelClass}>Naziv igre <span className="text-red-400">*</span></label>
                         <input
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="e.g. League of Legends"
+                            placeholder="npr. League of Legends"
                             className={inputClass}
                         />
                     </div>
 
                     <div>
-                        <label className={labelClass}>Genre <span className="text-red-400">*</span></label>
+                        <label className={labelClass}>Žanr <span className="text-red-400">*</span></label>
                         <select
                             value={genre}
                             onChange={(e) => setGenre(e.target.value)}
@@ -136,7 +105,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
 
                     <div>
                         <label className={labelClass}>
-                            Max Players per Team <span className="text-red-400">*</span>
+                            Maks. igrača po timu <span className="text-red-400">*</span>
                         </label>
                         <input
                             type="number"
@@ -147,40 +116,6 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
                             className={inputClass}
                         />
                     </div>
-
-                    <div>
-                        <label className={labelClass}>Logo</label>
-                        <div className="space-y-3">
-                            {logo && (
-                                <div className="flex items-center gap-3">
-                                    <img
-                                        src={logo}
-                                        alt="Game logo preview"
-                                        className="w-16 h-16 rounded-lg object-cover border border-white/10"
-                                    />
-                                    <div>
-                                        <p className="text-white/50 text-xs mb-2">Current Logo</p>
-                                        <button
-                                            type="button"
-                                            onClick={() => setLogo("")}
-                                            className="text-xs text-red-400 hover:text-red-300 transition-colors"
-                                        >
-                                            Remove
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-                            <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-white/20 hover:border-white/40 hover:bg-white/5 cursor-pointer transition-colors">
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={handleLogoChange}
-                                    className="hidden"
-                                />
-                                <span className="text-white/50 text-sm">Select Logo</span>
-                            </label>
-                        </div>
-                    </div>
                 </div>
 
                 {error && <ErrorBox message={error} />}
@@ -190,7 +125,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
                         onClick={onClose}
                         className="px-4 py-2 rounded-xl text-white/40 hover:text-white hover:bg-white/5 transition-colors text-sm"
                     >
-                        Cancel
+                        Otkaži
                     </button>
                     <button
                         onClick={handleSubmit}
@@ -198,7 +133,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
                         className="px-6 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors disabled:opacity-40 flex items-center gap-2"
                     >
                         {saving ? <Spinner size={14} /> : null}
-                        {isEdit ? "Save Changes" : "Add Game"}
+                        {isEdit ? "Sačuvaj izmene" : "Dodaj igru"}
                     </button>
                 </div>
             </div>
@@ -226,7 +161,7 @@ function DeleteConfirmModal({
         if (res.success) {
             onDeleted(Number(game.id));
         } else {
-            setError(res.message || "Delete failed.");
+            setError(res.message || "Brisanje nije uspelo.");
         }
     };
 
@@ -234,11 +169,11 @@ function DeleteConfirmModal({
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 backdrop-blur-sm">
             <div className="bg-[#0d1117] border border-white/10 rounded-2xl p-8 w-full max-w-sm shadow-2xl space-y-5">
                 <div>
-                    <h2 className="text-xl font-semibold text-white">Delete Game</h2>
+                    <h2 className="text-xl font-semibold text-white">Obriši igru</h2>
                     <p className="text-white/40 text-sm mt-2">
-                        Are you sure you want to delete{" "}
+                        Da li si siguran da želiš da obrišeš{" "}
                         <span className="text-white font-medium">{game.name}</span>?
-                        A game can only be deleted if it has no active tournaments.
+                        Igra se može obrisati samo ako nema aktivnih turnira.
                     </p>
                 </div>
 
@@ -249,7 +184,7 @@ function DeleteConfirmModal({
                         onClick={onClose}
                         className="px-4 py-2 rounded-xl text-white/40 hover:text-white hover:bg-white/5 transition-colors text-sm"
                     >
-                        Cancel
+                        Otkaži
                     </button>
                     <button
                         onClick={handleDelete}
@@ -257,7 +192,7 @@ function DeleteConfirmModal({
                         className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-medium transition-colors disabled:opacity-40 flex items-center gap-2"
                     >
                         {deleting ? <Spinner size={14} /> : null}
-                        Delete
+                        Obriši
                     </button>
                 </div>
             </div>
@@ -301,7 +236,7 @@ export default function AdminGamesPage() {
             });
             setShowAdd(false);
             setEditTarget(null);
-            setSuccess(msg ?? "Game successfully saved.");
+            setSuccess(msg ?? "Igra je uspešno sačuvana.");
             setTimeout(() => setSuccess(""), 3000);
         } else {
             await fetchGames(false);
@@ -315,7 +250,7 @@ export default function AdminGamesPage() {
     const handleDeleted = (deletedGameId: number) => {
         setGames((prevGames) => prevGames.filter((game) => String(game.id) !== String(deletedGameId)));
         setDeleteTarget(null);
-        setSuccess("Game successfully deleted.");
+        setSuccess("Igra je uspešno obrisana.");
         setTimeout(() => setSuccess(""), 3000);
     };
 
@@ -349,7 +284,7 @@ export default function AdminGamesPage() {
                     <Empty message="No games in catalogue." />
                 ) : (
                     <Table>
-                        <TableHead columns={["ID", "Logo", "Name", "Genre", "Max Team Size", "Active Tournaments", "Actions"]} />
+                        <TableHead columns={["ID", "Name", "Genre", "Max Team Size", "Active Tournaments", "Actions"]} />
                         <tbody>
                             {games.map((game) => (
                                 <tr
@@ -357,19 +292,6 @@ export default function AdminGamesPage() {
                                     className="border-b border-white/5 hover:bg-white/[0.02] transition-colors"
                                 >
                                     <td className="px-5 py-3.5 text-white/50 text-sm font-mono">#{game.id}</td>
-                                    <td className="px-5 py-3.5">
-                                        {game.logo ? (
-                                            <img
-                                                src={game.logo}
-                                                alt={game.name}
-                                                className="w-10 h-10 rounded-lg object-cover border border-white/10"
-                                            />
-                                        ) : (
-                                            <div className="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/30 text-xs font-medium">
-                                                {game.name[0]?.toUpperCase()}
-                                            </div>
-                                        )}
-                                    </td>
                                     <td className="px-5 py-3.5 text-white text-sm font-medium">{game.name}</td>
                                     <td className="px-5 py-3.5 text-white/40 text-sm">{game.genre}</td>
                                     <td className="px-5 py-3.5 text-white/40 text-sm">{game.maxTeamSize}</td>

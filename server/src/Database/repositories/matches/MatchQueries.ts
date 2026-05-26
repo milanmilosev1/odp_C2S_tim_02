@@ -173,26 +173,4 @@ export default class MatchQueries implements IMatchQueries {
             res.conn.release();
         }
     }
-    
-    async findLiveMatchesByUserId(userId: number): Promise<Match[]> {
-    const res = await this.db.getReadConnection();
-    if (!res) return [];
-    try {
-        const [rows] = await res.conn.execute<RowDataPacket[]>(
-            `SELECT DISTINCT m.id, m.tournamentId, m.team1Id, m.team2Id, m.winnerId, 
-                    m.score, m.round, m.status, m.scheduledAt, m.playedAt, m.createdAt
-             FROM matches m
-             JOIN teamMembers tm ON (tm.teamId = m.team1Id OR tm.teamId = m.team2Id)
-             WHERE tm.userId = ? AND m.status = 'ongoing'
-             ORDER BY m.id ASC`,
-            [userId]
-        );
-        return rows.map((r) => this.map(r));
-    } catch (err) {
-        this.logger.error("MatchQueries", "findLiveMatchesByUserId failed", err);
-        return [];
-    } finally {
-        res.conn.release();
-    }
-}
 }

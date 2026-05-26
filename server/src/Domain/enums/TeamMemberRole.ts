@@ -1,4 +1,4 @@
 export enum TeamMemberRole{
-    CAPTAIN = 'captain',
-    MEMBER = 'member'
+    CAPTAIN = 'CAPTAIN',
+    MEMBER = 'MEMBER'
 }
