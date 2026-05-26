@@ -43,7 +43,8 @@ export default function UserTeamsPage() {
     const fetchTeams = async () => {
         setIsLoading(true);
         try {
-            const [teamsRes, gamesRes, userTeamsRes] = await Promise.all([teamsApi.getAll(), gamesApi.getAll(), teamsApi.getAllForUser()]);
+            //TODO: VRATITI TIMOVE ZA TOG USER-A
+            const [teamsRes, gamesRes] = await Promise.all([teamsApi.getAll(), gamesApi.getAll()]);
 
             if (teamsRes.success) {
                 setTeams(teamsRes.data || []);
@@ -53,12 +54,12 @@ export default function UserTeamsPage() {
                 setGames(gamesRes.data || []);
             }
 
-            if(userTeamsRes.success){
-                setUserTeams(userTeamsRes.data || []);
-                userTeams.forEach(x => {
-                    console.log(x.name);
-                })
-            }
+            // if(userTeamsRes.success){
+            //     setUserTeams(userTeamsRes.data || []);
+            //     userTeams.forEach(x => {
+            //         console.log(x.name);
+            //     })
+            // }
 
         } catch (error) {
             console.error("Failed to fetch teams", error);

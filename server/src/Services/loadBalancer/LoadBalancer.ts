@@ -212,7 +212,7 @@ export class LoadBalancer implements ILoadBalancer {
     const start = Date.now();
 
     try {
-      const latencyMs = await this.httpGet(`${node.url}/api/health/check`);
+      const latencyMs = await this.httpGet(`${node.url}/api/v1/health/check`);
 
       node.lastLatencyMs = latencyMs;
       node.status =

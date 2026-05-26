@@ -17,14 +17,14 @@ export default function UserDashboard() {
   const [teamsError, setTeamsError] = useState("");
   const [isTeamsLoading, setIsTeamsLoading] = useState(true);
 
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [invitationsError, setInvitationsError] = useState("");
-  const [isInvitationsLoading, setIsInvitationsLoading] = useState(true);
+  // const [invitations, setInvitations] = useState<Invitation[]>([]);
+  // const [invitationsError, setInvitationsError] = useState("");
+  // const [isInvitationsLoading, setIsInvitationsLoading] = useState(true);
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [isTournamentsLoading, setIsTournamentsLoading] = useState(true);
 
-  const [liveMatches, setLiveMatches] = useState<any[]>([]);
+  // const [liveMatches, setLiveMatches] = useState<any[]>([]);
   const [isLiveLoading, setIsLiveLoading] = useState(true);
 
   const [selectedInvite, setSelectedInvite] = useState<Invitation | null>(null);
@@ -33,19 +33,19 @@ export default function UserDashboard() {
     t.status === "ongoing" || t.status === "registration_open"
   ).length;
 
-  const liveMatchCount = tournaments.filter(t =>
-    t.status === "ongoing"
-  ).length;
+  // const liveMatchCount = tournaments.filter(t =>
+  //   t.status === "ongoing"
+  // ).length;
 
-  const fetchInvitations = () => {
-    teamsApi.getMyInvitations()
-      .then(res => {
-        if (res.success) setInvitations(res.data ?? []);
-        else setInvitationsError(res.message || "Failed to load invitations");
-      })
-      .catch(() => setInvitationsError("Connection error"))
-      .finally(() => setIsInvitationsLoading(false));
-  };
+  // const fetchInvitations = () => {
+  //   teamsApi.getMyInvitations()
+  //     .then(res => {
+  //       if (res.success) setInvitations(res.data ?? []);
+  //       else setInvitationsError(res.message || "Failed to load invitations");
+  //     })
+  //     .catch(() => setInvitationsError("Connection error"))
+  //     .finally(() => setIsInvitationsLoading(false));
+  // };
 
   useEffect(() => {
     teamsApi.getAll()
@@ -56,38 +56,38 @@ export default function UserDashboard() {
       .catch(() => setTeamsError("Connection error"))
       .finally(() => setIsTeamsLoading(false));
 
-    fetchInvitations();
+    // fetchInvitations();
 
-    matchApi.getLiveMatchesForUser()
-    .then(res => { if (res.success) setLiveMatches(res.data ?? []); })
-    .catch(() => {})
-    .finally(() => setIsLiveLoading(false));
+    // matchApi.getLiveMatchesForUser()
+    // .then(res => { if (res.success) setLiveMatches(res.data ?? []); })
+    // .catch(() => {})
+    // .finally(() => setIsLiveLoading(false));
 
-    tournametsApi.getAll()
-      .then(res => {
-        if (res.success) setTournaments(res.data ?? []);
-      })
-      .catch(() => {})
-      .finally(() => setIsTournamentsLoading(false));
+    // tournametsApi.getAll()
+    //   .then(res => {
+    //     if (res.success) setTournaments(res.data ?? []);
+    //   })
+    //   .catch(() => {})
+    //   .finally(() => setIsTournamentsLoading(false));
   }, []);
 
-  const handleRespondToInvite = async (teamId: number, accept: boolean) => {
-    try {
-      const res = await teamsApi.respondToInvite(teamId, accept);
-      if (res.success) {
-        alert(accept ? "Invitation accepted!" : "Invitation declined");
-        setSelectedInvite(null);
-        fetchInvitations();
-        if (accept) {
-          teamsApi.getAll().then(tRes => { if (tRes.success) setTeams(tRes.data ?? []); });
-        }
-      } else {
-        alert(res.message || "Failed to respond to invitation");
-      }
-    } catch {
-      alert("Unexpected error responding to invite");
-    }
-  };
+  // const handleRespondToInvite = async (teamId: number, accept: boolean) => {
+  //   try {
+  //     const res = await teamsApi.respondToInvite(teamId, accept);
+  //     if (res.success) {
+  //       alert(accept ? "Invitation accepted!" : "Invitation declined");
+  //       setSelectedInvite(null);
+  //       // fetchInvitations();
+  //       if (accept) {
+  //         teamsApi.getAll().then(tRes => { if (tRes.success) setTeams(tRes.data ?? []); });
+  //       }
+  //     } else {
+  //       alert(res.message || "Failed to respond to invitation");
+  //     }
+  //   } catch {
+  //     alert("Unexpected error responding to invite");
+  //   }
+  // };
 
   return (
     <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden font-['Space_Grotesk','Segoe_UI',sans-serif]">
@@ -120,8 +120,8 @@ export default function UserDashboard() {
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <StatCard label="My Teams" value={teams.length} sub="active" />
               <StatCard label="Tournaments" value={isTournamentsLoading ? "..." : activeTournamentCount} sub="active" />
-              <StatCard label="Live Matches" value={isLiveLoading ? "..." : liveMatches.length} sub="in progress" />
-              <StatCard label="Pending Invitations" value={isInvitationsLoading ? "..." : invitations.length} sub="action required" />
+              <StatCard label="Live Matches" value={"..."} sub="in progress" />
+              <StatCard label="Pending Invitations" value={"..."} sub="action required" />
             </div>
 
             <div className="lg:col-span-4">
@@ -173,7 +173,7 @@ export default function UserDashboard() {
               </div>
             </section>
 
-            <section className="space-y-6">
+            {/* <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
                 <h2 className="text-xl font-bold tracking-widest text-[#f2f0e4] uppercase italic">Pending Invitations</h2>
                 <div className="h-px flex-1 ml-8 bg-white/10"></div>
@@ -200,7 +200,7 @@ export default function UserDashboard() {
                   </div>
                 )}
               </div>
-            </section>
+            </section> */}
 
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
@@ -228,7 +228,7 @@ export default function UserDashboard() {
         </div>
       </div>
 
-      {selectedInvite && (
+      {/* {selectedInvite && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-[#0c0f16] border border-white/10 rounded-3xl p-8 max-w-sm w-full space-y-6">
             <h3 className="text-xl font-bold text-white tracking-widest uppercase italic">Team Invitation</h3>
@@ -257,7 +257,7 @@ export default function UserDashboard() {
             </button>
           </div>
         </div>
-      )}
+      )} */}
     </div>
   );
 }

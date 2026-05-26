@@ -8,8 +8,8 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "dev:api": "nodemon --exec ts-node src/index.ts",
-    "dev:lb": "nodemon --exec ts-node src/loadBalancerServer.ts",
-    "start:lb": "node dist/src/loadBalancerServer.js"
+    "dev:lb": "nodemon --exec ts-node src/loadBalancer.ts",
+    "start:lb": "node dist/src/loadBalancer.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
