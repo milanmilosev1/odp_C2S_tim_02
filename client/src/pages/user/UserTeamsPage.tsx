@@ -1,3 +1,4 @@
+// src/pages/user/UserTeamsPage.tsx
 
 import { useEffect, useState, useMemo } from "react";
 import { Empty, Spinner } from "../../components/ui/UI";
@@ -7,8 +8,29 @@ import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { CreateTeamModal } from "./CreateTeamModal";
 import { TeamDetailsModal } from "./TeamDetailsModal";
-import type { Game, Team } from "../../types/landing/types";
-import { Spinner } from "../../components/ui/UI";
+import type { Team } from "../../types/landing/types";
+
+
+interface Game {
+  id: number;
+  name: string;
+}
+
+export interface TeamDetails {
+  id: number;
+  name: string;
+  tag: string;
+  gameId: number;
+  memberCount: number;
+  isCaptain: boolean;
+  logo?: string;
+  description?: string;
+  membersList?: {
+    id: string;
+    gamerTag: string;
+    role: string;
+  }[];
+}
 
 export default function UserTeamsPage() {
     const navigate = useNavigate();
