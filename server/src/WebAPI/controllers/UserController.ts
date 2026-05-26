@@ -3,11 +3,14 @@ import IUserService from "../../Domain/services/users/IUserService";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
+import IAuditLogCommands from "../../Domain/repositories/auditLog/IAuditLogCommands";
 
 export class UserController {
   private readonly router = Router();
 
-  public constructor(private readonly userService: IUserService) {
+  public constructor(private readonly userService: IUserService,
+    private readonly auditLogCommands: IAuditLogCommands
+  ) {
     this.router.get("/users",                  authenticate, authorize(UserRole.ADMIN), this.getAll.bind(this));
     this.router.get("/users/:id",              authenticate, this.getById.bind(this));
     this.router.patch("/users/:id",            authenticate, this.updateProfile.bind(this));

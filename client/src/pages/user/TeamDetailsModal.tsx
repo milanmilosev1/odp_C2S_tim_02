@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
-import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { TeamDetails } from "../../types/landing/types";
 import { Spinner } from "../../components/ui/UI";
 
@@ -13,25 +12,18 @@ export function TeamDetailsModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
-  const { user } = useAuth();
   const [team, setTeam] = useState<TeamDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
-  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
   const [searchGamerTag, setSearchGamerTag] = useState<string>("");
   const [isInviting, setIsInviting] = useState(false);
-
-  const isUserCaptain = team?.membersList?.some(
-    m => m.id === user?.id && m.role === "captain"
-  ) ?? false;
 
   useEffect(() => {
     if (isOpen && teamId) {
       setLoading(true);
       setError(null);
       setInviteError(null);
-      setInviteMessage(null);
       setSearchGamerTag("");
       
       teamsApi.getById(teamId).then((resTeam) => {
@@ -63,12 +55,12 @@ export function TeamDetailsModal({
            return;
         }
 
-        const res = await teamsApi.invite(Number(teamId), trimmedGamerTag);
+        const res = await teamsApi.inviteByGamerTag(Number(teamId), trimmedGamerTag);
         if (res.success) {
-          setSearchGamerTag("");
-          setInviteMessage(`Invited ${trimmedGamerTag} succesfully`);
+           setSearchGamerTag("");
+           alert("Invitation sent!");
         } else {
-          setInviteError(res.message || "Failed to invite user");
+           setInviteError(res.message || "Failed to invite user");
         }
      } catch {
         setInviteError("Unexpected error during invite");
@@ -145,36 +137,31 @@ export function TeamDetailsModal({
                   )}
                 </div>
               </div>
-              
-              {/* Invite Section - Only show if user is captain */}
-              {isUserCaptain && (
-                <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-                   <h4 className="text-[10px] font-bold tracking-widest text-[#f2f0e4]/50 uppercase mb-4">Invite New Players</h4>
-                   {inviteError && (
-                      <div className="mb-3 text-xs text-red-400 bg-red-500/10 p-2 rounded-lg border border-red-500/20">{inviteError}</div>
-                   )}
-                   {inviteMessage && (
-                      <div className="mb-3 text-xs text-green-400 bg-green-500/10 p-2 rounded-lg border border-green-500/20">{inviteMessage}</div>
-                   )}
-                   <div className="flex items-center gap-2">
-                      <input
-                         type="text"
-                         placeholder="Enter gamerTag..."
-                         value={searchGamerTag}
-                         onChange={(e) => setSearchGamerTag(e.target.value)}
-                         disabled={isInviting}
-                         className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-[#f2f0e4] focus:outline-none focus:border-blue-500/50 transition-colors"
-                      />
-                      <button
-                         onClick={handleInvite}
-                         disabled={!searchGamerTag || isInviting}
-                         className="px-6 py-2.5 rounded-xl bg-blue-500 text-white text-xs font-bold tracking-widest uppercase hover:bg-blue-400 focus:outline-none disabled:opacity-50 transition-all shadow-lg shadow-blue-500/20"
-                      >
-                         {isInviting ? "..." : "Invite"}
-                      </button>
-                   </div>
-                </div>
-              )}
+
+              {/* Invite Section */}
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+                 <h4 className="text-[10px] font-bold tracking-widest text-[#f2f0e4]/50 uppercase mb-4">Invite New Players</h4>
+                 {inviteError && (
+                    <div className="mb-3 text-xs text-red-400 bg-red-500/10 p-2 rounded-lg border border-red-500/20">{inviteError}</div>
+                 )}
+                 <div className="flex items-center gap-2">
+                    <input
+                       type="text"
+                       placeholder="Enter gamerTag..."
+                       value={searchGamerTag}
+                       onChange={(e) => setSearchGamerTag(e.target.value)}
+                       disabled={isInviting}
+                       className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-[#f2f0e4] focus:outline-none focus:border-blue-500/50 transition-colors"
+                    />
+                    <button
+                       onClick={handleInvite}
+                       disabled={!searchGamerTag || isInviting}
+                       className="px-6 py-2.5 rounded-xl bg-blue-500 text-white text-xs font-bold tracking-widest uppercase hover:bg-blue-400 focus:outline-none disabled:opacity-50 transition-all shadow-lg shadow-blue-500/20"
+                    >
+                       {isInviting ? "..." : "Invite"}
+                    </button>
+                 </div>
+              </div>
 
             </div>
 
