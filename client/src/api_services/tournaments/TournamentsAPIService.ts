@@ -78,7 +78,7 @@ export const tournametsApi: ITournametsAPIService = {
     },
     
     async generateBracket(tournamentId: number){
-        // Popravljen URL (dodata kosa crta ispred kosa-crta-bracket)
+
         return await axios.post<ApiResponse<Tournament>>(`${BASE}/${tournamentId}/bracket`,
             {}, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to generate bracket"));
