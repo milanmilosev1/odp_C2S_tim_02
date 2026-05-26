@@ -23,8 +23,8 @@ export function TeamDetailsModal({
   const [isInviting, setIsInviting] = useState(false);
 
   const isUserCaptain = team?.membersList?.some(
-    m => m.id === user?.id && m.role === "captain"
-  ) ?? false;
+    m => String(m.id) === String(user?.id) && m.role === "captain"
+) ?? false;
 
   useEffect(() => {
     if (isOpen && teamId) {
