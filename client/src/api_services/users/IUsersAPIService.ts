@@ -5,8 +5,4 @@ export interface IUsersAPIService {
   getAll(): Promise<ApiResponse<UserDto[]>>;
   getById(id: number): Promise<ApiResponse<UserDto>>;
   deactivate(id: number): Promise<ApiResponse<void>>;
-  update(id: number | string, data: Partial<UserDto> & { 
-      currentPassword?: string; 
-      password?: string; 
-  }): Promise<ApiResponse<UserDto>>;
 }

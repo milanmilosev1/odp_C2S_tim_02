@@ -1,33 +1,12 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
-import { usersApi } from "../../api_services/users/UsersAPIService";
-import pulsegridLogo from "../../assets/pulisegrid_logo_only.png";
-import type { UserProfile } from "../../types/landing/types"; 
+import pulsegridLogo from "../../assets/pulisegrid_logo_only.png"
 
 export function TopNav() {
-  const { user: authUser, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  
-  // Lokalni state koji direktno čuva podatke iz baze
-  const [userData, setUserData] = useState<UserProfile | null>(null);
 
   const navFontStyle = { fontFamily: '"Space Grotesk", "Segoe UI", sans-serif' };
-
-useEffect(() => {
-  const fetchFreshData = async () => {
-    if (!authUser?.id) return;
-
-    const res = await usersApi.getById(authUser.id);
-
-    if (res.success && res.data) {
-      setUserData(res.data as UserProfile);
-    }
-  };
-
-  fetchFreshData();
-}, [authUser?.id, location.pathname]);
 
   const handleLogout = () => {
     logout();
@@ -35,18 +14,22 @@ useEffect(() => {
   };
 
   return (
-    <nav className="sticky top-0 z-[100] w-full border-b border-white/5 bg-[#080b0f] backdrop-blur-xl">
+    <nav className="sticky top-0 z-100 w-full border-b border-white/5 bg-[#080b0f] backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-6 h-24 flex items-center justify-between">
         
-        {/* LOGO */}
-        <div 
+        {/* LEVA STRANA: Logo i Pulsegrid */}
+       <div 
           className="w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden cursor-pointer"
           onClick={() => navigate("/dashboard")}
         >
-          <img src={pulsegridLogo} alt="PG" className="w-full h-full object-contain bg-transparent" />
-        </div>
+            <img
+              src={pulsegridLogo}
+              alt="PG"
+              className="w-full h-full object-contain bg-transparent"
+            />
+          </div>
 
-        {/* NAVIGACIJA */}
+        {/* SREDINA: Navigacija */}
         <div className="hidden lg:flex items-center gap-16">
           {[
             { to: "/tournaments", label: "TOURNAMENTS" },
@@ -64,52 +47,29 @@ useEffect(() => {
           ))}
         </div>
 
-        {/* DESNA STRANA: Profil sa baziranim podacima */}
+        {/* DESNA STRANA: Korisnik i Akcije */}
         <div className="flex items-center gap-6">
-          <div 
-            className="flex items-center gap-3 cursor-pointer group"
-            onClick={() => navigate("/profile")}
-          >
-            {/* Profilna slika / Inicijal */}
-            <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 group-hover:border-white/30 transition-colors duration-200 bg-zinc-800 flex items-center justify-center">
-             {userData?.profilePhoto ? (
-  <img
-    src={userData.profilePhoto}
-    alt="Profile"
-    className="w-full h-full object-cover"
-  />
-) : (
-  <span
-    style={navFontStyle}
-    className="text-[12px] font-bold text-[#f2f0e4] uppercase"
-  >
-    {userData?.gamerTag?.[0] || "P"}
-  </span>
-)}
-            </div>
-
-            {/* GamerTag */}
-            <div className="hidden sm:block">
-              <span 
-                style={navFontStyle}
-                className="text-[14px] font-normal text-[#f2f0e4]/60 lowercase group-hover:text-[#f2f0e4] transition-colors duration-200"
-              >
-               {userData ? userData.gamerTag.toLowerCase() : ""}
-              </span>
-            </div>
+          <div className="hidden sm:block mr-2">
+            <span 
+              style={navFontStyle}
+              className="text-[14px] font-normal text-[#f2f0e4]/60 lowercase"
+            >
+              {user?.gamerTag?.toLowerCase()}
+            </span>
           </div>
 
-          <button
-            onClick={handleLogout}
-            style={navFontStyle}
-            className="px-8 py-2.5 rounded-full bg-[#f2f0e4] text-[#080b0f] text-[11px] font-extrabold hover:bg-white transition-all tracking-[0.1em] shadow-xl border-none outline-none cursor-pointer"
-          >
-            LOGOUT
-          </button>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleLogout}
+              style={navFontStyle}
+              className="px-8 py-2.5 rounded-full bg-[#f2f0e4] text-[#080b0f] text-[11px] font-extrabold hover:bg-white transition-all tracking-[0.1em] shadow-xl border-none outline-none cursor-pointer"
+            >
+              LOGOUT
+            </button>
+          </div>
         </div>
+
       </div>
     </nav>
   );
 }
-
-export default TopNav;
