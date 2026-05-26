@@ -27,11 +27,6 @@ export default class UserService implements IUserService {
         return this.removeSensitiveData(user);
     }
 
-    async updateProfile(
-        id: number,
-        updatedFields: Partial<User> & { currentPassword?: string; password?: string }
-    ): Promise<boolean> {
-        if (!this.isValidId(id)) return false;
     async findByGamerTag(gamerTag: string): Promise<User> {
         const normalizedGamerTag = gamerTag.trim();
 
@@ -48,15 +43,15 @@ export default class UserService implements IUserService {
         return user;
     }
 
-    async updateRole(id: number, role: UserRole): Promise<boolean> {
-        if (!this.isValidId(id) || !this.isValidRole(role)) {
-            return false;
-        }
+    async updateProfile(
+        id: number,
+        updatedFields: Partial<User> & { currentPassword?: string; password?: string }
+    ): Promise<boolean> {
+        if (!this.isValidId(id)) return false;
 
         const existingUser = await this.userQueries.findById(id);
         if (!this.exists(existingUser)) return false;
 
-        // Ako korisnik želi da promeni lozinku
         if (updatedFields.password) {
             if (!updatedFields.currentPassword) {
                 this.logger.error("UserService", "updateProfile failed", "Current password not provided.");
