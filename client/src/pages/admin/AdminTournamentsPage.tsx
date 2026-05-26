@@ -3,13 +3,15 @@ import { PageHeader } from "../../components/ui/UI";
 import type { Tournament, Game } from "../../types/landing/types";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import { CreateTournamentModal } from "./CreateTournamentModal";
+import { EditTournamentModal } from "./EditTournamentModal";
 import type { CreateTournamentDto } from "../../models/tournament/CreateTournamentDto";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 
 export default function AdminTournamentsPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [games, setGames] = useState<Game[]>([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [editingTournament, setEditingTournament] = useState<Tournament | null>(null);
   const [error, setError] = useState<string>("");
   const [success, setSuccess] = useState<string>("");
 
@@ -36,33 +38,70 @@ export default function AdminTournamentsPage() {
     void fetchGames();
   }, []);
 
+  // Helper: resolve game name from gameId
+  const getGameName = (gameId: number | string): string => {
+    const game = games.find((g) => String(g.id) === String(gameId));
+    return game ? game.name : `Game #${gameId}`;
+  };
+
   const handleCreateTournament = async (tournamentData: CreateTournamentDto) => {
     try {
       setError("");
       setSuccess("");
       const response = await tournametsApi.createTournament(tournamentData);
-      console.log(response.data?.name);
-      if (response.success) {
+      if (response.success && response.data) {
+        // Optimistically add the new tournament immediately
+        setTournaments((prev) => [response.data as Tournament, ...prev]);
         setSuccess("Tournament created successfully!");
-        await fetchTournaments();
-        setIsModalOpen(false);
+        setIsCreateModalOpen(false);
         setTimeout(() => setSuccess(""), 3000);
       } else {
         setError(response.message || "Failed to create tournament");
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to create tournament";
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to create tournament";
       setError(errorMessage);
       throw err;
     }
   };
 
+  const handleUpdateTournament = async (id: number, updated: Tournament) => {
+  try {
+    setError("");
+    setSuccess("");
+
+    console.log("UPDATE ID:", id);
+    console.log("UPDATE PAYLOAD:", updated);
+
+    const response = await tournametsApi.updateTournamentInfo(id, updated);
+
+    if (response.success) {
+      await fetchTournaments();
+
+      setSuccess("Tournament updated successfully!");
+      setEditingTournament(null);
+      setTimeout(() => setSuccess(""), 3000);
+    } else {
+      const message = response.message || "Failed to update tournament";
+      setError(message);
+      throw new Error(message);
+    }
+  } catch (err) {
+    const errorMessage =
+      err instanceof Error ? err.message : "Failed to update tournament";
+
+    setError(errorMessage);
+    throw err;
+  }
+};
+
   return (
     <div className="space-y-8">
       <div className="flex justify-between items-start">
         <PageHeader eyebrow="Admin" title="Tournaments & Applications" />
-        <button 
-          onClick={() => setIsModalOpen(true)}
+        <button
+          onClick={() => setIsCreateModalOpen(true)}
           className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition-colors font-medium"
         >
           + Create Tournament
@@ -74,7 +113,6 @@ export default function AdminTournamentsPage() {
           {error}
         </div>
       )}
-
       {success && (
         <div className="border border-emerald-500/20 bg-emerald-500/10 text-emerald-300 text-sm px-4 py-3 rounded-xl">
           {success}
@@ -86,7 +124,7 @@ export default function AdminTournamentsPage() {
         <p className="text-white/50 text-sm mb-6 pb-4 border-b border-white/10">
           Manage your tournaments and review team applications here.
         </p>
-        
+
         {tournaments.length === 0 ? (
           <div className="flex items-center justify-center h-48 border border-dashed border-white/10 rounded-xl">
             <p className="text-white/30 text-sm">No tournaments found.</p>
@@ -94,7 +132,10 @@ export default function AdminTournamentsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {tournaments.map((tournament) => (
-              <div key={tournament.id} className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col space-y-2">
+              <div
+                key={tournament.id}
+                className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col space-y-2"
+              >
                 <div className="flex justify-between items-start">
                   <h4 className="text-white font-medium">{tournament.name}</h4>
                   <span className="text-xs px-2 py-1 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/20">
@@ -102,11 +143,23 @@ export default function AdminTournamentsPage() {
                   </span>
                 </div>
                 <div className="text-sm text-white/50 space-y-1">
-                  <p>Game: <span className="text-white/80">{tournament.gameId}</span></p>
-                  <p>Format: <span className="text-white/80">{tournament.format}</span></p>
+                  {/* Show game name instead of raw ID */}
+                  <p>
+                    Game:{" "}
+                    <span className="text-white/80">
+                      {getGameName(tournament.gameId)}
+                    </span>
+                  </p>
+                  <p>
+                    Format:{" "}
+                    <span className="text-white/80">{tournament.format}</span>
+                  </p>
                 </div>
                 <div className="pt-2 mt-2 border-t border-white/10 flex justify-end">
-                  <button className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors">
+                  <button
+                    onClick={() => setEditingTournament(tournament)}
+                    className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                  >
                     Manage
                   </button>
                 </div>
@@ -116,10 +169,20 @@ export default function AdminTournamentsPage() {
         )}
       </div>
 
+      {/* Create modal */}
       <CreateTournamentModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
         onSubmit={handleCreateTournament}
+        games={games}
+      />
+
+      {/* Edit / Manage modal */}
+      <EditTournamentModal
+        isOpen={editingTournament !== null}
+        onClose={() => setEditingTournament(null)}
+        onSubmit={handleUpdateTournament}
+        tournament={editingTournament}
         games={games}
       />
     </div>

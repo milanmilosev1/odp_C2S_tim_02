@@ -63,7 +63,11 @@ export function TeamsSection({
                     <p className="text-xs uppercase tracking-[0.28em] text-white/50">{team.tag}</p>
                   </div>
                   <div className="h-10 w-10 rounded-2xl border border-white/15 bg-[#f6f2e8] text-[#0b0f14] flex items-center justify-center text-xs font-semibold overflow-hidden">
-                    {/* TODO: ADD TEAM LOGO */}
+                    {team.logo ? (
+                      <img src={team.logo} alt={team.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{team.name[0]?.toUpperCase()}</span>
+                    )}
                   </div>
                 </div>
                 <p className="text-sm text-white/60">{team.members} active members</p>

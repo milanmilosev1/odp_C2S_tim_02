@@ -52,5 +52,10 @@ export const matchApi : IMatchesAPIServices = {
                 headers: authHeader()
             })
             .then(r => r.data).catch(e => err(e, "Failed to remove player from match"));
+    },
+
+    async getLiveMatchesForUser(): Promise<ApiResponse<Match[]>> {
+        return await axios.get<ApiResponse<Match[]>>(BASE + "/user/live", { headers: authHeader() })
+            .then(r => r.data).catch(e => err(e, "Failed to fetch live matches"));
     }
 } 

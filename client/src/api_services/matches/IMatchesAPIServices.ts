@@ -8,4 +8,5 @@ export default interface IMatchesAPIServices{
     addPlayersToMatch(players: MatchPlayer[], matchId: number): Promise<ApiResponse<MatchPlayer[]>>;
     updatePerformanceNotes(userId: number, matchId: number, notes: string): Promise<ApiResponse<MatchPlayer>>;
     removePlayerFromMatch(player: MatchPlayer): Promise<ApiResponse<MatchPlayer>>;
+    getLiveMatchesForUser(): Promise<ApiResponse<Match[]>>;
 }

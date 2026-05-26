@@ -43,7 +43,7 @@ export const usersApi: IUsersAPIService & {
       .then(r => r.data).catch(e => err(e, "Failed to update user"));
   },
   async changeRole(id: number, role: string) {
-    return axios.put<ApiResponse<void>>(`${BASE}/${id}/role`, { role }, { headers: authHeader() })
+    return axios.patch<ApiResponse<void>>(`${BASE}/${id}/role`, { role }, { headers: authHeader() })
       .then(r => r.data).catch(e => err(e, "Failed to change user role"));
   }
 };
