@@ -8,7 +8,7 @@ import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { CreateTeamModal } from "./CreateTeamModal";
 import { TeamDetailsModal } from "./TeamDetailsModal";
 import type { Game, Team } from "../../types/landing/types";
-import { Spinner } from "../../components/ui/UI";
+
 
 export default function UserTeamsPage() {
     const navigate = useNavigate();
