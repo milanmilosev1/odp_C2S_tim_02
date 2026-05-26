@@ -11,8 +11,9 @@ export default interface ITournamentsAPIService{
     deleteTournament(tournamentId: number): Promise<ApiResponse<boolean>>;
     registerTeamToTournament(tournamentId: number, teamId: number): Promise<ApiResponse<Tournament>>;
     deregisterTeamFromTournament(tournamentId: number, teamId: number): Promise<ApiResponse<Tournament>>;
-    //confirmRegistration(tournamentId: number teamId: number): Promise<ApiResponse<Tournament>>;
+    confirmRegistration(tournamentId: number, teamId: number): Promise<ApiResponse<Tournament>>;
     generateBracket(tournamentId: number): Promise<ApiResponse<Tournament>>;
     addTournamentToWatchList(tournamentId: number, userId: number): Promise<ApiResponse<Tournament>>;
     removeTournamentFromWatchList(tournamentId: number, userId: number): Promise<ApiResponse<Tournament>>;
-} 
+
+}  

@@ -22,53 +22,83 @@ export const tournametsApi: ITournametsAPIService = {
         return await axios.get<ApiResponse<Tournament[]>>(BASE + "/")
             .then(r => r.data).catch(e => err(e, "Failed to load tournaments"));
     },
+    
     async getTournamnentDetails(tournmanetId: number) {
         return await axios.get<ApiResponse<Tournament>>(BASE + "/" + tournmanetId)
             .then(r => r.data).catch(e => err(e, "Failed to fetch tournament details"));
     },
+    
     async createTournament(tournament: CreateTournamentDto){
         console.log("Creating tournament\nName: ", tournament.name);
         return await axios.post<ApiResponse<Tournament>>(BASE + "/", 
             tournament, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to create tournament"))
     },
+    
     async updateTournamentInfo(tournamentId: number, updated: Tournament){
         return await axios.put<ApiResponse<Tournament>>(BASE + "/" + tournamentId,
             updated, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to update tournament info"));
     },
+    
     async deleteTournament(tournamentId: number){
         return await axios.delete<ApiResponse<boolean>>(BASE + "/" + tournamentId, 
             {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to delete tournament"));
     },
-    async registerTeamToTournament(tournamentId: number, teamId: number){
-        return await axios.post<ApiResponse<Tournament>>(BASE + "/" + tournamentId + "/register",
-            {teamId: teamId}, {headers: authHeader()})
-            .then(r => r.data).catch(e => err(e, "Failed to register team to tournament"));
+
+    async registerTeamToTournament(tournamentId: number, teamId: number) {
+        return await axios.post<ApiResponse<Tournament>>(
+            `${BASE}/${tournamentId}/register/${teamId}`,
+            {}, 
+            { headers: authHeader() }
+        )
+        .then(r => r.data)
+        .catch(e => err(e, "Failed to register team to tournament"));
     },
-    async deregisterTeamFromTournament(tournamentId: number, teamId: number){
-        return await axios.delete<ApiResponse<Tournament>>(BASE + `/${tournamentId}/register/${teamId}`,
-            {headers: authHeader()})
-            .then(r => r.data).catch(e => err(e, "Failed to deregister team to tournament"));
+
+    async deregisterTeamFromTournament(tournamentId: number, teamId: number) {
+        return await axios.delete<ApiResponse<Tournament>>(
+            `${BASE}/${tournamentId}/deregister/${teamId}`,
+            { headers: authHeader() }
+        )
+        .then(r => r.data)
+        .catch(e => err(e, "Failed to deregister team from tournament"));
     },
+    
+    // DODATO: Potvrda registracije koja gađa tvoj PUT endpoint sa backend kontrolera
+    async confirmRegistration(tournamentId: number, teamId: number): Promise<ApiResponse<Tournament>> {
+        return await axios.put<ApiResponse<Tournament>>(
+           `${BASE}/${tournamentId}/confirm/${teamId}`,
+            { accepted: true }, 
+            { headers: authHeader() }
+         )
+        .then(r => r.data)
+        .catch(e => err<Tournament>(e, "Failed to confirm tournament registration"));
+    },
+    
     async generateBracket(tournamentId: number){
-        return await axios.post<ApiResponse<Tournament>>(BASE + `/${tournamentId}/generate-bracket`,
-            {tournamentId: tournamentId}, {headers: authHeader()})
+        // Popravljen URL (dodata kosa crta ispred kosa-crta-bracket)
+        return await axios.post<ApiResponse<Tournament>>(`${BASE}/${tournamentId}/bracket`,
+            {}, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to generate bracket"));
     },
+    
     async addTournamentToWatchList(tournamentId: number, userId: number){
-        return await axios.post<ApiResponse<Tournament>>(BASE + `${tournamentId}/watch`,
-            {
-                tournamentId: tournamentId,
-                userId: userId
-            },
+        // Popravljen URL (dodata kosa crta pre ${tournamentId})
+        return await axios.post<ApiResponse<Tournament>>(`${BASE}/${tournamentId}/watchlist`,
+            { userId: userId },
             {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to add tournament to watchlist"));
     },
+    
     async removeTournamentFromWatchList(tournamentId: number, userId: number){
-        return await axios.delete<ApiResponse<Tournament>>(BASE + `${tournamentId}/watch`,
-            {headers: authHeader()})
+        // Popravljen URL (dodata kosa crta pre ${tournamentId})
+        return await axios.delete<ApiResponse<Tournament>>(`${BASE}/${tournamentId}/watchlist`,
+            {
+                headers: authHeader(),
+                data: { userId: userId } // Express delete ponekad traži userId u body-ju kroz data config
+            })
             .then(r => r.data).catch(e => err(e, "Failed to remove tournament from watchlist"));
     }
 }

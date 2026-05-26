@@ -30,6 +30,7 @@ export type Tournament = {
   startDate?: string;
   teamCount?: number;
   createdAt?: string;
+  registrations?: Registration[];
 };
 
 export type Game = {
