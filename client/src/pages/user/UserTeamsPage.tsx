@@ -9,12 +9,7 @@ import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { CreateTeamModal } from "./CreateTeamModal";
 import { TeamDetailsModal } from "./TeamDetailsModal";
 import type { Team } from "../../types/landing/types";
-
-
-interface Game {
-  id: number;
-  name: string;
-}
+import type { Game } from "../../types/landing/types";
 
 export interface TeamDetails {
   id: number;
