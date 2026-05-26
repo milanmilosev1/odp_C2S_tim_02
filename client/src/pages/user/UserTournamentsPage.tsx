@@ -9,91 +9,163 @@ import { TournamentFormat, TournamentStatus } from "../../types/landing/types";
 import type { Tournament, Team, Game } from "../../types/landing/types";
 
 export default function UserTournamentsPage() {
-  // --- STATE ZA PODATKE ---
+  // --- DATA STATE ---
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [myTeams, setMyTeams] = useState<Team[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRegistering, setIsRegistering] = useState(false);
 
-  // --- STATE ZA FILTERE ---
+  // --- FILTER STATE ---
   const [searchTerm, setSearchTerm] = useState("");
   const [filterGameId, setFilterGameId] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterFormat, setFilterFormat] = useState<string>("all");
 
-  // --- STATE ZA SELEKCIJU ---
   const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string>("");
 
-  // --- 1. DOBAVLJANJE PODATAKA SA BACKENDA ---
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setIsLoading(true);
-        
-        const [tRes, teamsRes, gamesRes] = await Promise.all([
-          tournametsApi.getAll(),
-          teamsApi.getAll(),
-          gamesApi.getAll()
-        ]);
+  const [statusMessage, setStatusMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
-        if (tRes.success) setTournaments(tRes.data ?? []);
-        if (teamsRes.success) setMyTeams(teamsRes.data ?? []);
-        if (gamesRes.success) setGames(gamesRes.data ?? []);
+  // --- DATA FETCHING FUNCTION ---
+  const loadData = async () => {
+    try {
+      setIsLoading(true);
+      const [tRes, teamsRes, gamesRes] = await Promise.all([
+        tournametsApi.getAll(),
+        teamsApi.getAll(),
+        gamesApi.getAll()
+      ]);
 
-      } catch (error) {
-        console.error("Greška pri učitavanju:", error);
-      } finally {
-        setIsLoading(false);
+      if (tRes.success) {
+        const fetchedTournaments = tRes.data ?? [];
+        setTournaments(fetchedTournaments);
+
+        if (selectedTournament) {
+          const updatedSelected = fetchedTournaments.find(t => t.id === selectedTournament.id);
+          if (updatedSelected) setSelectedTournament(updatedSelected);
+        }
       }
-    };
-    fetchData();
+      if (teamsRes.success) setMyTeams(teamsRes.data ?? []);
+      if (gamesRes.success) setGames(gamesRes.data ?? []);
+    } catch (error) {
+      console.error("Error fetching grid data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  
+  useEffect(() => {
+    loadData();
   }, []);
 
-  // --- Pomoćna funkcija za pronalaženje imena igre ---
-  // Pošto je t.gameId number, a g.id string, prebacujemo sve u string radi sigurnog poređenja
   const getGameName = (gameId: number) => {
     const game = games.find(g => String(g.id) === String(gameId));
     return game ? game.name : "Unknown Game";
   };
 
-  // --- 2. LOGIKA FILTRIRANJA ---
+  // --- FILTERING LOGIC ---
   const filteredTournaments = useMemo(() => {
     return tournaments.filter(t => {
       const matchesSearch = t.name.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      // Poklapanje gameId (kastujemo t.gameId u string jer je filterGameId string)
       const matchesGame = filterGameId === "all" || String(t.gameId) === filterGameId;
       
-      const matchesStatus = filterStatus === "all" || t.status === filterStatus;
-      const matchesFormat = filterFormat === "all" || t.format === filterFormat;
+      const matchesStatus = filterStatus === "all" || 
+        String(t.status).toLowerCase() === filterStatus.toLowerCase();
+        
+      const matchesFormat = filterFormat === "all" || 
+        String(t.format).toLowerCase() === filterFormat.toLowerCase();
       
       return matchesSearch && matchesGame && matchesStatus && matchesFormat;
     });
   }, [searchTerm, filterGameId, filterStatus, filterFormat, tournaments]);
 
-  // --- 3. SLANJE REGISTRACIJE ---
+  // --- SQUAD REGISTRATION VALIDATIONS ---
+  const isTeamAlreadyRegistered = useMemo(() => {
+    if (!selectedTournament || !selectedTeamId) return false;
+    
+    const registeredTeams = (selectedTournament as any).teams || (selectedTournament as any).registeredTeams || [];
+    
+    return registeredTeams.some((team: any) => String(team.id) === String(selectedTeamId));
+  }, [selectedTournament, selectedTeamId]);
+
+  const isCorrectGameForTournament = useMemo(() => {
+    if (!selectedTournament || !selectedTeamId) return true;
+    const activeTeam = myTeams.find(t => String(t.id) === String(selectedTeamId));
+    if (!activeTeam) return false;
+
+    return String(activeTeam.gameId) === String(selectedTournament.gameId);
+  }, [selectedTournament, selectedTeamId, myTeams]);
+
+  
+  const handleResetFilters = () => {
+    setSearchTerm("");
+    setFilterGameId("all");
+    setFilterStatus("all");
+    setFilterFormat("all");
+  };
+
+  const isFilterActive = searchTerm !== "" || filterGameId !== "all" || filterStatus !== "all" || filterFormat !== "all";
+
   const handleRegister = async () => {
     if (!selectedTeamId || !selectedTournament) return;
-    
-    const payload = {
-      tournamentId: selectedTournament.id,
-      teamId: selectedTeamId
-    };
+
+    setStatusMessage(null);
+
+    if (isTeamAlreadyRegistered) {
+      setStatusMessage({
+        text: "ERROR: This team is already registered for this tournament.",
+        type: 'error'
+      });
+      return;
+    }
+
+    if (!isCorrectGameForTournament) {
+      setStatusMessage({
+        text: "ERROR: Roster discipline mismatch. Selected team belongs to a different game.",
+        type: 'error'
+      });
+      return;
+    }
 
     try {
-      console.log("Registration Payload:", payload);
-      alert(`Success: Team registered for ${selectedTournament.name}`);
+      setIsRegistering(true);
+      
+      const response = await tournametsApi.registerTeamToTournament(
+        Number(selectedTournament.id),
+        Number(selectedTeamId)
+      );
+
+      if (response.success) {
+        setStatusMessage({ 
+          text: `Success! Squad successfully registered for: ${selectedTournament.name}`, 
+          type: 'success' 
+        });
+        setSelectedTeamId(""); 
+        await loadData(); 
+      } else {
+        setStatusMessage({ 
+          text: response.message || "Registration transaction failed.", 
+          type: 'error' 
+        });
+      }
     } catch (error) {
-      alert("Registration failed.");
+      console.error("Registration error:", error);
+      setStatusMessage({ 
+        text: "Critical server error encountered during team deployment.", 
+        type: 'error' 
+      });
+    } finally {
+      setIsRegistering(false);
     }
   };
 
-  const selectStyle = "bg-[#0d1117] border border-white/10 rounded-lg px-3 py-2 text-[10px] font-bold text-[#f2f0e4] focus:border-blue-500/50 outline-none cursor-pointer uppercase tracking-wider transition-all hover:border-white/20";
+  const selectStyle = "bg-[#0d1117] border border-white/10 rounded-lg px-3 py-2 text-[10px] font-bold text-[#f2f0e4] focus:border-blue-500/50 outline-none cursor-pointer uppercase tracking-wider transition-all hover:border-white/20 w-full";
 
   return (
     <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden font-['Space_Grotesk',sans-serif]">
-      {/* Glow efekti */}
+      {/* Background Glow FX */}
       <div aria-hidden className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
       <div aria-hidden className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
       
@@ -111,7 +183,7 @@ export default function UserTournamentsPage() {
 
           <div className="grid lg:grid-cols-12 gap-8 items-stretch">
             
-            {/* --- LEVA KOLONA: FILTERI I LISTA --- */}
+            {/* --- LEFT COLUMN: FILTERS & TOURNAMENT LIST --- */}
             <div className="lg:col-span-7 flex flex-col space-y-6">
               <div className="flex items-center justify-between px-2">
                 <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Available Tournaments</h2>
@@ -120,7 +192,7 @@ export default function UserTournamentsPage() {
 
               <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md flex-1">
                 
-                {/* Search i Select Filteri */}
+                {/* Search & Select Filters */}
                 <div className="space-y-4 mb-8">
                   <input 
                     type="text"
@@ -130,34 +202,42 @@ export default function UserTournamentsPage() {
                     onChange={(e) => setSearchTerm(e.target.value)}
                   />
                   
-                  <div className="grid grid-cols-3 gap-3">
-                    {/* Filter za igre - g.id se mapira u value */}
-                    <select className={selectStyle} value={filterGameId} onChange={(e) => setFilterGameId(e.target.value)}>
-                      <option value="all">ALL GAMES</option>
-                      {games.map(game => (
-                        <option key={game.id} value={game.id}>{game.name.toUpperCase()}</option>
-                      ))}
-                    </select>
+                  <div className="flex flex-col sm:flex-row gap-3 items-center">
+                    <div className="grid grid-cols-3 gap-3 flex-1 w-full">
+                      <select className={selectStyle} value={filterGameId} onChange={(e) => setFilterGameId(e.target.value)}>
+                        <option value="all">ALL GAMES</option>
+                        {games.map(game => (
+                          <option key={game.id} value={game.id}>{game.name.toUpperCase()}</option>
+                        ))}
+                      </select>
 
-                    {/* Filter za formate usklađen sa TournamentFormat konstantom */}
-                    <select className={selectStyle} value={filterFormat} onChange={(e) => setFilterFormat(e.target.value)}>
-                      <option value="all">ALL FORMATS</option>
-                      <option value={TournamentFormat.SINGLE_ELIMINATION}>SINGLE ELIM</option>
-                      <option value={TournamentFormat.DOUBLE_ELIMINATION}>DOUBLE ELIM</option>
-                      <option value={TournamentFormat.ROUND_ROBIN}>ROUND ROBIN</option>
-                    </select>
+                      <select className={selectStyle} value={filterFormat} onChange={(e) => setFilterFormat(e.target.value)}>
+                        <option value="all">ALL FORMATS</option>
+                        <option value={TournamentFormat.SINGLE_ELIMINATION}>SINGLE ELIM</option>
+                        <option value={TournamentFormat.DOUBLE_ELIMINATION}>DOUBLE ELIM</option>
+                        <option value={TournamentFormat.ROUND_ROBIN}>ROUND ROBIN</option>
+                      </select>
 
-                    {/* Filter za statuse usklađen sa TournamentStatus konstantom */}
-                    <select className={selectStyle} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-                      <option value="all">ALL STATUSES</option>
-                      <option value={TournamentStatus.REGISTRATION_OPEN}>OPEN</option>
-                      <option value={TournamentStatus.ONGOING}>LIVE</option>
-                      <option value={TournamentStatus.COMPLETED}>COMPLETED</option>
-                    </select>
+                      <select className={selectStyle} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+                        <option value="all">ALL STATUSES</option>
+                        <option value={TournamentStatus.REGISTRATION_OPEN}>OPEN</option>
+                        <option value={TournamentStatus.ONGOING}>LIVE</option>
+                        <option value={TournamentStatus.COMPLETED}>COMPLETED</option>
+                      </select>
+                    </div>
+
+                    {isFilterActive && (
+                      <button
+                        onClick={handleResetFilters}
+                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-red-500/20 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase tracking-wider hover:bg-red-500/20 hover:border-red-500/40 transition-all shrink-0 whitespace-nowrap"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                {/* Lista turnira */}
+                {/* Tournament Grid List */}
                 <div className="grid gap-6">
                   {isLoading ? (
                     <p className="text-center py-10 opacity-20 uppercase tracking-[0.3em] text-[10px]">Synchronizing...</p>
@@ -167,7 +247,11 @@ export default function UserTournamentsPage() {
                     filteredTournaments.map((t) => (
                       <div 
                         key={t.id}
-                        onClick={() => { setSelectedTournament(t); setSelectedTeamId(""); }}
+                        onClick={() => { 
+                          setSelectedTournament(t); 
+                          setSelectedTeamId(""); 
+                          setStatusMessage(null); 
+                        }}
                         className={`p-6 rounded-2xl border transition-all cursor-pointer ${
                           selectedTournament?.id === t.id 
                           ? 'bg-blue-500/10 border-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.1)]' 
@@ -181,20 +265,22 @@ export default function UserTournamentsPage() {
                              </p>
                              <h4 className="text-xl font-black uppercase tracking-tight">{t.name}</h4>
                              <p className="text-[9px] text-white/30 font-bold uppercase tracking-widest mt-2">
-                               {t.format.replace('_', ' ')}
+                               {t.format ? String(t.format).replace('_', ' ').toUpperCase() : ''}
                              </p>
                            </div>
                            <div className="text-right">
-                              <span className={`px-3 py-1 rounded text-[9px] font-bold uppercase tracking-widest ${
-                                t.status === TournamentStatus.REGISTRATION_OPEN ? "bg-emerald-500/10 text-emerald-400" :
-                                t.status === TournamentStatus.ONGOING ? "bg-amber-500/10 text-amber-400" :
-                                "bg-white/5 text-white/40"
-                              }`}>
-                                  {t.status === TournamentStatus.ONGOING ? "LIVE" : t.status.replace('_', ' ')}
-                              </span>
-                              <p className="text-green-400 text-[11px] font-black mt-3 tracking-wider">
-                                {typeof t.prizePool === 'number' ? `$${t.prizePool.toLocaleString()}` : t.prizePool}
-                              </p>
+                             <span className={`px-3 py-1 rounded text-[9px] font-bold uppercase tracking-widest ${
+                                String(t.status).toLowerCase().includes('ongoing')
+                                  ? "bg-amber-500/10 text-amber-400" 
+                                  : String(t.status).toLowerCase().includes('open')
+                                  ? "bg-emerald-500/10 text-emerald-400" 
+                                  : "bg-white/5 text-white/40"
+                             }`}>
+                                  {String(t.status).toLowerCase().includes('ongoing') ? "LIVE" : String(t.status).replace('_', ' ').toUpperCase()}
+                             </span>
+                             <p className="text-green-400 text-[11px] font-black mt-3 tracking-wider">
+                               {typeof t.prizePool === 'number' ? `$${t.prizePool.toLocaleString()}` : t.prizePool}
+                             </p>
                            </div>
                          </div>
                       </div>
@@ -204,7 +290,7 @@ export default function UserTournamentsPage() {
               </div>
             </div>
 
-            {/* --- DESNA KOLONA: REGISTRACIJA --- */}
+            {/* --- RIGHT COLUMN: REGISTRATION SIDE --- */}
             <div className="lg:col-span-5 flex flex-col space-y-6">
               <div className="flex items-center justify-between px-2">
                 <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Registration Panel</h2>
@@ -217,32 +303,84 @@ export default function UserTournamentsPage() {
                     <div className="flex-1">
                       <p className="text-blue-400 text-[10px] font-bold tracking-[0.2em] uppercase mb-2 italic">Selected Mission</p>
                       <h3 className="text-4xl font-black uppercase tracking-tighter leading-tight">{selectedTournament.name}</h3>
-                      
-                      <div className="mt-12">
+
+                      {/* --- INSTANT RADIAL NOTIFICATION OVERLAY --- */}
+                      {statusMessage && (
+                        <div className={`mt-6 p-4 rounded-xl border text-center font-bold text-sm uppercase tracking-wide ${
+                          statusMessage.type === 'success' 
+                            ? 'bg-green-500/10 border-green-500/30 text-green-400' 
+                            : 'bg-red-500/10 border-red-500/30 text-red-400'
+                        }`}>
+                          {statusMessage.text}
+                        </div>
+                      )}
+
+                      <div className="mt-8">
                         <label className="text-[10px] font-black text-[#f2f0e4]/20 uppercase tracking-[0.3em] block mb-3 ml-1">
                           Select Your Team
                         </label>
-                        <select 
-                          className="w-full bg-[#080b0f] border border-white/10 rounded-xl px-6 py-5 text-[11px] tracking-[0.2em] font-bold text-[#f2f0e4] focus:border-blue-400 outline-none appearance-none cursor-pointer"
-                          value={selectedTeamId}
-                          onChange={(e) => setSelectedTeamId(e.target.value)}
-                        >
-                          <option value="">CHOOSE TEAM...</option>
-                          {myTeams.map(team => (
-                            <option key={team.id} value={team.id}>
-                              [{team.tag}] {team.name}
-                            </option>
-                          ))}
-                        </select>
+                        <div className="relative">
+                          <select 
+                            className="w-full bg-[#080b0f] border border-white/10 rounded-xl px-6 py-5 text-[11px] tracking-[0.2em] font-bold text-[#f2f0e4] focus:border-blue-400 outline-none appearance-none cursor-pointer disabled:opacity-50"
+                            value={selectedTeamId}
+                            onChange={(e) => {
+                              setSelectedTeamId(e.target.value);
+                              setStatusMessage(null); 
+                            }}
+                            disabled={isRegistering}
+                          >
+                            <option value="">CHOOSE TEAM...</option>
+                            {myTeams.map(team => {
+                              const isRegistered = ((selectedTournament as any).teams || (selectedTournament as any).registeredTeams || []).some((t: any) => t.id === team.id);
+                              const isWrongGame = String(team.gameId) !== String(selectedTournament.gameId);
+
+                              let prefix = `[${team.tag}]`;
+                              if (isRegistered) {
+                                prefix = `[ALREADY REGISTERED]`;
+                              } else if (isWrongGame) {
+                                prefix = `[WRONG GAME - ${getGameName(Number(team.gameId)).toUpperCase()}]`;
+                              }
+
+                              return (
+                                <option 
+                                  key={team.id} 
+                                  value={team.id}
+                                  disabled={isRegistered || isWrongGame}
+                                  className="bg-[#080b0f] text-white disabled:text-white/20 font-mono py-2"
+                                >
+                                  {`${prefix} ${team.name}`}
+                                </option>
+                              );
+                            })}
+                          </select>
+                          <div className="absolute inset-y-0 right-4 flex items-center pointer-events-none text-white/20 text-xs">
+                            ▼
+                          </div>
+                        </div>
                       </div>
                     </div>
 
+                    {/* INTERACTION TRIGGER BUTTON WITH MATCH CHECK LOGIC */}
                     <button 
                       className="w-full bg-[#f2f0e4] text-[#080b0f] py-5 rounded-xl text-[11px] font-black tracking-[0.3em] uppercase hover:bg-white transition-all duration-300 disabled:opacity-10 disabled:cursor-not-allowed"
-                      disabled={!selectedTeamId || selectedTournament.status !== TournamentStatus.REGISTRATION_OPEN}
+                      disabled={
+                        isRegistering || 
+                        !selectedTeamId || 
+                        isTeamAlreadyRegistered ||
+                        !isCorrectGameForTournament ||
+                        String(selectedTournament.status).toLowerCase() !== 'registration_open'
+                      }
                       onClick={handleRegister}
                     >
-                      {selectedTournament.status === TournamentStatus.REGISTRATION_OPEN ? 'Confirm Registration' : 'Registration Closed'}
+                      {isRegistering 
+                        ? 'Processing...' 
+                        : isTeamAlreadyRegistered 
+                        ? 'Already Registered'
+                        : !isCorrectGameForTournament
+                        ? 'Invalid Game Roster'
+                        : String(selectedTournament.status).toLowerCase() === 'registration_open'
+                        ? 'Confirm Registration' 
+                        : 'Registration Closed'}
                     </button>
                   </div>
                 ) : (
