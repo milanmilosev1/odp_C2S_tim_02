@@ -55,7 +55,7 @@ export function TeamDetailsModal({
            return;
         }
 
-        const res = await teamsApi.inviteByGamerTag(Number(teamId), trimmedGamerTag);
+        const res = await teamsApi.invite(Number(teamId), trimmedGamerTag);
         if (res.success) {
            setSearchGamerTag("");
            alert("Invitation sent!");
