@@ -16,14 +16,16 @@ export default class TeamController {
         private readonly teamInvitationService: ITeamInvitationService,
         private readonly userService: IUserService
     ) {
-        this.router.get("/", this.getAll.bind(this));
+        this.router.get("/", authenticate, this.getAllTeamsForUser.bind(this));
+        this.router.get("/all", this.getAll.bind(this));
+        this.router.get("/invitations/me", authenticate, this.getUserInvitations.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.post("/", authenticate, this.create.bind(this));
         this.router.put("/:id", authenticate, this.update.bind(this));
         this.router.delete("/:id", authenticate, this.delete.bind(this));
         
         // Team member and invitation endpoints
-        this.router.post("/:userId/invite", authenticate, this.invite.bind(this));
+        this.router.post("/:teamId/invite", authenticate, this.invite.bind(this));
         this.router.put("/:teamId/respond", authenticate, this.respond.bind(this));
         this.router.put("/:teamId/member/:userId/role", authenticate, authorize(UserRole.ADMIN), this.changeMemberRole.bind(this));
         this.router.delete("/:teamId/member/:userId", authenticate, this.removeMember.bind(this));    
@@ -35,6 +37,31 @@ export default class TeamController {
             res.status(200).json({ success: true, data: teams });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
+        }
+    }
+
+    private async getUserInvitations(req: Request, res: Response): Promise<void> {
+        try {
+            const userId = req.user?.id as number;
+            if (isNaN(userId)) { res.status(400).json({ success: false, message: "Invalid user" }); return; }
+
+            const invitations = await this.teamInvitationService.getPendingInvitations(userId);
+            res.status(200).json({ success: true, data: invitations });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Internal server error" });
+        }
+    }
+
+    private async getAllTeamsForUser(req: Request, res: Response): Promise<void>{
+        try{
+            const userId = req.user?.id as number;
+
+            if(isNaN(userId) || userId === 0) {res.status(404).json({success: false, message: "User not found"})}
+
+            const teams = await this.teamMemberService.getTeamsForUser(userId);
+            res.status(200).json({success: true, data: teams});
+        } catch(error){
+            res.status(500).json({success: false, message: "Internal server error"});
         }
     }
 
@@ -97,8 +124,7 @@ export default class TeamController {
 
     private async invite(req: Request, res: Response): Promise<void> {
         try {
-            console.log("Ovo je moj user", req.user);
-            const teamId = req.body.teamId as number;
+            const teamId = parseInt(<string>req.params.teamId, 10);
             const gamerTag = req.body.gamerTag as string;
             const captainId = req.user?.id as number;
 
@@ -109,7 +135,7 @@ export default class TeamController {
             if (isNaN(teamId)) { res.status(400).json({ success: false, message: "Invalid Ids" }); return; }
 
             const success = await this.teamInvitationService.sendInvite(invitee.id, captainId, teamId);
-            if (!success) { res.status(400).json({ success: false, message: "Failed to invite user" }); return; }
+            if (!success || success.id === 0) { res.status(400).json({ success: false, message: "Failed to invite user. Either already invited, already in team, or not permitted." }); return; }
 
             res.status(200).json({ success: true, message: "User invited successfully" });
         } catch (error) {
