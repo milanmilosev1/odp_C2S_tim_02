@@ -87,20 +87,6 @@ export function CreateTournamentModal({
       return;
     }
 
-    if (formData.registrationDeadline && formData.startDate && new Date(formData.registrationDeadline) >= new Date(formData.startDate)) 
-      {
-        setError("Registration deadline must be before the start date");
-        return;
-      }
-
-    const selectedGame = games.find((g) => Number(g.id) === formData.gameId);
-
-    if (selectedGame && Number(formData.minTeamSize) > selectedGame.maxTeamSize) {
-      setError(
-        `Minimum team size (${formData.minTeamSize}) cannot exceed the game's maximum team size (${selectedGame.maxTeamSize})`
-      );
-      return;
-    }
     setSubmitting(true);
     try {
       await onSubmit(formData);
@@ -153,7 +139,7 @@ export function CreateTournamentModal({
               className="h-9 w-9 rounded-full border border-white/20 text-white/70 hover:text-white hover:border-white/50 transition disabled:opacity-50"
               aria-label="Close tournament creation"
             >
-              ï¿½
+              ×
             </button>
           </div>
 

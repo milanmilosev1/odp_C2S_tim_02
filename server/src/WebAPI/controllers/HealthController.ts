@@ -20,13 +20,6 @@ export default class HealthController {
       authorize(UserRole.ADMIN),
       this.checkDatabase.bind(this),
     );
-
-    this.router.get(
-      "/api",
-      authenticate,
-      authorize(UserRole.ADMIN),
-      this.checkApis.bind(this),
-    );
   }
 
   private async healthCheck(_req: Request, res: Response): Promise<void> {
@@ -60,22 +53,6 @@ export default class HealthController {
       });
     }
   }
-
-  private async checkApis(_req: Request, res: Response): Promise<void> {
-  try {
-    const nodes = await this.healthService.checkApis();
-
-    res.status(200).json({
-      success: true,
-      data: nodes,
-    });
-  } catch {
-    res.status(500).json({
-      success: false,
-      message: "API health check failed",
-    });
-  }
-}
 
   public getRouter(): Router {
     return this.router;

@@ -1,6 +1,6 @@
 export enum TeamInvitationStatus{
 
-    PENDING ="pending",
+    PENDING ="Pending",
     ACCEPTED ="accepted",
     DECLINED = "declined",
 }

@@ -1,15 +1,14 @@
 import { useEffect } from "react";
-import type { Tournament, Game } from "../../types/landing/types";
+import type { Tournament } from "../../types/landing/types";
 import { BracketDiagram } from "./BracketDiagram";
 
 type TournamentModalProps = {
   tournament: Tournament | null;
   isOpen: boolean;
   onClose: () => void;
-  games: Game[];
 };
 
-export function TournamentModal({ tournament, isOpen, onClose, games }: TournamentModalProps) {
+export function TournamentModal({ tournament, isOpen, onClose }: TournamentModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     const { overflow } = document.body.style;
@@ -18,11 +17,6 @@ export function TournamentModal({ tournament, isOpen, onClose, games }: Tourname
       document.body.style.overflow = overflow;
     };
   }, [isOpen, tournament?.minTeamSize]);
-
-  const getGameName = (gameId: number | string): string => {
-    const game = games.find((g) => String(g.id) === String(gameId));
-    return game ? game.name : `Game #${gameId}`;
-  };
 
   if (!isOpen || !tournament) return null;
 
@@ -47,7 +41,7 @@ export function TournamentModal({ tournament, isOpen, onClose, games }: Tourname
               <h3 id="tournament-modal-title" className="text-xl font-semibold">
                 {tournament.name}
               </h3>
-              <p className="text-sm text-white/60 mt-1">{getGameName(tournament.gameId)} - {tournament.format}</p>
+              <p className="text-sm text-white/60 mt-1">{tournament.gameId} - {tournament.format}</p>
             </div>
             <button
               type="button"
@@ -79,7 +73,7 @@ export function TournamentModal({ tournament, isOpen, onClose, games }: Tourname
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.24em] text-white/50">Game</p>
-                <p className="font-semibold mt-1">{getGameName(tournament.gameId)}</p>
+                <p className="font-semibold mt-1">{tournament.gameId}</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.24em] text-white/50">Format</p>

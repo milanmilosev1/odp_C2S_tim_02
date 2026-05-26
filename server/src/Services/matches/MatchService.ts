@@ -157,9 +157,4 @@ export default class MatchService implements IMatchService {
 
         return true;
     }
-
-    async getLiveMatchesForUser(userId: number): Promise<Match[]> {
-    if (userId <= 0) return [];
-    return await this.matchQueries.findLiveMatchesByUserId(userId);
-}
 }

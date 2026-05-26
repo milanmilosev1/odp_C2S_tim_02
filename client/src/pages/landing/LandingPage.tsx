@@ -66,8 +66,7 @@ export default function LandingPage() {
     const filteredTournaments = tournaments.filter((tournament) => {
         if (tournamentStatusFilter && tournament.status.toLowerCase() !== tournamentStatusFilter.toLowerCase()) return false;
         if (tournamentFormatFilter && !tournament.format.toLowerCase().includes(tournamentFormatFilter.toLowerCase())) return false;
-        const tournamentGame = (tournament as Tournament & { game?: string }).game;
-        if (tournamentGameFilter && tournamentGame?.toLowerCase() !== tournamentGameFilter.toLowerCase()) return false;
+        if (tournamentGameFilter && tournament.game.toLowerCase() !== tournamentGameFilter.toLowerCase()) return false;
         return true;
     });
 
@@ -167,7 +166,6 @@ export default function LandingPage() {
                     tournamentFormatFilter={tournamentFormatFilter}
                     tournamentGameFilter={tournamentGameFilter}
                     hasTournamentFilters={hasTournamentFilters}
-                    games={games}
                     onTournamentSelect={setActiveTournament}
                     onStatusFilterToggle={(status) => setTournamentStatusFilter(status === tournamentStatusFilter ? null : status)}
                     onFormatFilterToggle={(format) => setTournamentFormatFilter(format === tournamentFormatFilter ? null : format)}
@@ -202,7 +200,6 @@ export default function LandingPage() {
                     tournament={activeTournament}
                     isOpen={!!activeTournament}
                     onClose={() => setActiveTournament(null)}
-                    games={games}
                 />
             </div>
         </main>
