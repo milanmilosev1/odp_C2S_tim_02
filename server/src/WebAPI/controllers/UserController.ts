@@ -9,11 +9,6 @@ import CreateAuditLogDto from "../../Domain/DTOs/auditLog/CreateAuditLogDto";
 export class UserController {
   private readonly router = Router();
 
-  public constructor(private readonly userService: IUserService) {
-    this.router.get("/users",                  authenticate, authorize(UserRole.ADMIN), this.getAll.bind(this));
-    this.router.get("/users/:id",              authenticate, this.getById.bind(this));
-    this.router.patch("/users/:id",            authenticate, this.updateProfile.bind(this));
-    this.router.patch("/users/:id/deactivate", authenticate, this.deactivate.bind(this));
   public constructor(
     private readonly userService: IUserService,
     private readonly auditLogCommands: IAuditLogCommands
