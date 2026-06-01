@@ -19,7 +19,7 @@ function RoleModal({
   const handleSave = async () => {
     setSaving(true);
     setError("");
-    const res = await (usersApi as any).changeRole(user.id, role);
+    const res = await usersApi.changeRole(user.id, role);
     setSaving(false);
     if (res.success) {
       onSaved();

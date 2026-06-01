@@ -1,6 +1,6 @@
 import ITeamInvitationService from "../../Domain/services/teamInvitation/ITeamInvitationService";
 import TeamInvitation from "../../Domain/models/TeamInvitation";
-import TeamInvitationDto from "../../Domain/DTOs/teamInvitation/TeamInvitationDto";
+import PendingTeamInvitationDto from "../../Domain/DTOs/teamInvitation/PendingTeamInvitationDto";
 import TeamMember from "../../Domain/models/TeamMember";
 
 import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMemberCommands";
@@ -105,23 +105,23 @@ export default class TeamInvitationService implements ITeamInvitationService {
         return await this.teamInvitationCommands.update(invitation);
     }
 
-    async getPendingInvitations(inviteeId: number): Promise<TeamInvitation[]> {
+    async getPendingInvitations(inviteeId: number): Promise<PendingTeamInvitationDto[]> {
         if (inviteeId <= 0) return [];
 
         const allInvs = await this.teamInvitationQueries.findByInviteeId(inviteeId);
         const pending = allInvs.filter(i => i.status === TeamInvitationStatus.PENDING);
         
-        let results = [];
+        const results: PendingTeamInvitationDto[] = [];
         for (const inv of pending) {
             const team = await this.teamQueries.findById(inv.teamId);
-            results.push({
-                id: inv.id,
-                teamId: inv.teamId,
-                teamName: team.name,
-                teamTag: team.tag,
-                status: inv.status,
-                createdAt: inv.createdAt
-            });
+            results.push(new PendingTeamInvitationDto(
+                inv.id,
+                inv.teamId,
+                team.name,
+                team.tag,
+                inv.status,
+                inv.createdAt
+            ));
         }
         return results;
     }

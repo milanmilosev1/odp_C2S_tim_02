@@ -377,13 +377,13 @@ export default class TournamentService implements ITournamentService {
     private normalizeDto(dto?: TournamentDto): TournamentDto {
         const name = typeof dto?.name === "string" ? dto.name.trim() : "";
         const gameId = Number(dto?.gameId);
-        const format = dto?.format as TournamentFormat;
+        const format = this.normalizeTournamentFormat(dto?.format);
         const maxTeams = Number(dto?.maxTeams);
         const minTeamSize = Number(dto?.minTeamSize);
         const prizePool = Number(dto?.prizePool);
         const registrationDeadline = dto?.registrationDeadline;
         const startDate = dto?.startDate;
-        const status = dto?.status as TournamentStatus;
+        const status = this.normalizeTournamentStatus(dto?.status);
 
         return new TournamentDto(
             name,
@@ -501,6 +501,26 @@ export default class TournamentService implements ITournamentService {
         }
 
         return new Date(NaN);
+    }
+
+    private normalizeTournamentFormat(format: string | undefined): TournamentFormat {
+        const rawFormat = format ?? "";
+
+        if (Object.values(TournamentFormat).includes(rawFormat as TournamentFormat)) {
+            return rawFormat as TournamentFormat;
+        }
+
+        return TournamentFormat[rawFormat as keyof typeof TournamentFormat] ?? rawFormat as TournamentFormat;
+    }
+
+    private normalizeTournamentStatus(status: string | undefined): TournamentStatus {
+        const rawStatus = status ?? "";
+
+        if (Object.values(TournamentStatus).includes(rawStatus as TournamentStatus)) {
+            return rawStatus as TournamentStatus;
+        }
+
+        return TournamentStatus[rawStatus as keyof typeof TournamentStatus] ?? rawStatus as TournamentStatus;
     }
 
     private isValidStatus(status: TournamentStatus): boolean {

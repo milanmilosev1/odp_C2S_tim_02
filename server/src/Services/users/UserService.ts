@@ -81,13 +81,15 @@ export default class UserService implements IUserService {
         return updated;
     }
 
-    async updateRole(id: number, role: UserRole): Promise<boolean> {
-        if (!this.isValidId(id) || !this.isValidRole(role)) return false;
+    async updateRole(id: number, role: string): Promise<boolean> {
+        const normalizedRole = this.normalizeRole(role);
+
+        if (!this.isValidId(id) || !this.isValidRole(normalizedRole)) return false;
 
         const existingUser = await this.userQueries.findById(id);
         if (!this.exists(existingUser)) return false;
 
-        existingUser.role = role;
+        existingUser.role = normalizedRole;
 
         const updated = await this.userCommands.update(existingUser);
 
@@ -121,8 +123,21 @@ export default class UserService implements IUserService {
         return Number.isInteger(id) && id > 0;
     }
 
-    private isValidRole(role: UserRole): boolean {
-        return Object.values(UserRole).includes(role);
+    private isValidRole(role: string): role is UserRole {
+        return Object.values(UserRole).some((validRole) => validRole === role);
+    }
+
+    private normalizeRole(role: string): string {
+        switch (role) {
+            case UserRole.ADMIN:
+            case "ADMIN":
+                return UserRole.ADMIN;
+            case UserRole.USER:
+            case "USER":
+                return UserRole.USER;
+            default:
+                return role;
+        }
     }
 
     private removeSensitiveData(user: User): User {
