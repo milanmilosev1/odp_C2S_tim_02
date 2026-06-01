@@ -1,180 +1,247 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../hooks/auth/useAuthHook";
 import { TopNav } from "../../components/layout/TopNav";
+import { ErrorBox, Spinner, SuccessBox } from "../../components/ui/UI";
 import { usersApi } from "../../api_services/users/UsersAPIService";
-import { Spinner } from "../../components/ui/UI";
+import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { UserDto } from "../../models/user/UserTypes";
 
+const emptyProfile: UserDto = {
+  id: 0,
+  gamerTag: "",
+  fullName: "",
+  email: "",
+  role: "",
+  profilePhoto: "",
+  isActive: 0
+};
+
 export default function UserProfilePage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState<UserDto | null>(null);
-  const [passwords, setPasswords] = useState({ current: "", new: "" });
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [saveLoading, setSaveLoading] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{text: string, type: 'success' | 'error'} | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [profile, setProfile] = useState<UserDto>(emptyProfile);
+  const [gamerTag, setGamerTag] = useState("");
+  const [profilePhoto, setProfilePhoto] = useState("");
+  const [selectedPhotoName, setSelectedPhotoName] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const compressImage = (file: File): Promise<string> => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = (event) => {
-        const img = new Image();
-        img.src = event.target?.result as string;
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const MAX_SIZE = 400;
-          let width = img.width;
-          let height = img.height;
-          if (width > height) { if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; } }
-          else { if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; } }
-          canvas.width = width; canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx?.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL("image/jpeg", 0.7));
-        };
-      };
-    });
-  };
+  const initials = useMemo(() => {
+    const source = gamerTag.trim() || profile.gamerTag || "P";
+    return source.slice(0, 1).toUpperCase();
+  }, [gamerTag, profile.gamerTag]);
 
   useEffect(() => {
-    const loadProfile = async () => {
-      if (!user?.id) return;
-      const res = await usersApi.getById(user.id);
-      if (res.success && res.data) setFormData(res.data);
-    };
-    loadProfile();
-  }, [user]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData) return;
-    
-    const updatePayload: any = { 
-      gamerTag: formData.gamerTag, 
-      fullName: formData.fullName, 
-      profilePhoto: formData.profilePhoto 
-    };
-
-    if (isChangingPassword) {
-      if (!passwords.current || !passwords.new) { 
-        setStatusMessage({ text: "Please fill in both password fields.", type: 'error' });
-        return; 
-      }
-      updatePayload.currentPassword = passwords.current;
-      updatePayload.password = passwords.new;
+    if (!user?.id) {
+      navigate("/login");
+      return;
     }
 
-    setSaveLoading(true);
-    const res = await usersApi.update(formData.id, updatePayload);
-    setSaveLoading(false);
+    setIsLoading(true);
+    usersApi.getById(user.id)
+      .then((res) => {
+        if (res.success && res.data) {
+          setProfile(res.data);
+          setGamerTag(res.data.gamerTag);
+          setProfilePhoto(res.data.profilePhoto);
+          setSelectedPhotoName("");
+          setError("");
+          return;
+        }
 
-    if (res.success) {
-      // 1. Čitamo i odmah nasilno menjamo localStorage na frontu
-      const storedUser = localStorage.getItem("user");
-      if (storedUser) {
-        const userObj = JSON.parse(storedUser);
-        userObj.gamerTag = formData.gamerTag;
-        userObj.fullName = formData.fullName;
-        userObj.profilePhoto = formData.profilePhoto;
-        localStorage.setItem("user", JSON.stringify(userObj));
-      }
+        setError(res.message || "Failed to load profile.");
+      })
+      .catch(() => setError("Connection error."))
+      .finally(() => setIsLoading(false));
+  }, [navigate, user?.id]);
 
-      setStatusMessage({ text: "Profile updated! Redirecting...", type: 'success' });
-      setPasswords({ current: "", new: "" });
-      setIsChangingPassword(false);
-      
-      // 2. Koristimo replace sa potpunim reload-om aplikacije da se povuku novi podaci
-      setTimeout(() => {
-        window.location.replace("/dashboard");
-      }, 1200);
-    } else {
-      setStatusMessage({ text: "Error: Please check your current password.", type: 'error' });
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!user?.id) {
+      setError("You need to log in again.");
+      return;
     }
+
+    const trimmedGamerTag = gamerTag.trim();
+
+    if (trimmedGamerTag.length < 3) {
+      setError("GamerTag must be at least 3 characters.");
+      setSuccess("");
+      return;
+    }
+
+    setIsSaving(true);
+    setError("");
+    setSuccess("");
+
+    const res = await usersApi.update(user.id, {
+      gamerTag: trimmedGamerTag,
+      profilePhoto: profilePhoto.trim()
+    });
+
+    if (!res.success) {
+      setError(res.message || "Failed to update profile.");
+      setIsSaving(false);
+      return;
+    }
+
+    const refreshed = await usersApi.getById(user.id);
+
+    if (refreshed.success && refreshed.data) {
+      setProfile(refreshed.data);
+      setGamerTag(refreshed.data.gamerTag);
+      setProfilePhoto(refreshed.data.profilePhoto);
+    }
+
+    window.dispatchEvent(new Event("profile-updated"));
+    setSuccess("Profile updated successfully.");
+    setIsSaving(false);
   };
 
-  const handleDeactivate = async () => {
-    if (!formData || !confirm("Are you sure? This action is irreversible.")) return;
-    const res = await usersApi.deactivate(formData.id);
-    if (res.success) { 
-      logout(); 
-      navigate("/login"); 
-    } else {
-      setStatusMessage({ text: "Failed to deactivate account.", type: 'error' });
-    }
-  };
+  const handleProfilePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
 
-  if (!formData) return <div className="min-h-screen bg-[#080b0f] flex items-center justify-center"><Spinner size={32} /></div>;
+    if (!file) {
+      return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+      setError("Please choose an image file.");
+      setSuccess("");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = reader.result;
+
+      if (typeof result !== "string") {
+        setError("Failed to read selected image.");
+        setSuccess("");
+        return;
+      }
+
+      setProfilePhoto(result);
+      setSelectedPhotoName(file.name);
+      setError("");
+      setSuccess("");
+    };
+
+    reader.onerror = () => {
+      setError("Failed to read selected image.");
+      setSuccess("");
+    };
+
+    reader.readAsDataURL(file);
+  };
 
   return (
-    <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden font-['Space_Grotesk']">
-      <div className="pointer-events-none absolute -top-40 -right-20 h-144 w-xl rounded-full bg-[radial-gradient(circle_at_center,rgba(236,72,153,0.25),rgba(236,72,153,0)_70%)] blur-[100px]" />
-      <div className="pointer-events-none absolute top-20 -left-20 h-160 w-160 rounded-full bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.25),rgba(56,189,248,0)_70%)] blur-[100px]" />
+    <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] font-['Space_Grotesk','Segoe_UI',sans-serif]">
+      <TopNav />
 
-      <div className="relative z-10">
-        <TopNav />
-        <div className="max-w-3xl mx-auto px-6 py-12">
-          <h1 className="text-3xl font-bold mb-12">Edit <span className="text-blue-400 italic">profile</span></h1>
-          
-          <div className="bg-white/5 border border-white/10 rounded-[2.5rem] p-8 md:p-12 backdrop-blur-md">
-            <form onSubmit={handleSubmit} className="space-y-10">
-              <div className="flex items-center gap-8 pb-8 border-b border-white/10">
-                <div className="w-28 h-28 rounded-full overflow-hidden border border-white/20 bg-[#0d1117] flex items-center justify-center text-4xl">
-                  {formData.profilePhoto ? <img src={formData.profilePhoto} className="w-full h-full object-cover" /> : formData.gamerTag?.[0]}
+      <main className="max-w-5xl mx-auto px-6 py-12">
+        <div className="mb-10">
+          <p className="text-[11px] font-bold tracking-[0.2em] text-[#f2f0e4]/30 uppercase">
+            Player Profile
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#f2f0e4]">
+            Account settings
+          </h1>
+        </div>
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-24">
+            <Spinner size={28} />
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="grid lg:grid-cols-12 gap-8">
+            <section className="lg:col-span-5 bg-white/2 border border-white/5 rounded-[2rem] p-8 backdrop-blur-md">
+              <div className="flex flex-col items-center text-center">
+                <div className="w-36 h-36 rounded-full overflow-hidden border border-white/10 bg-[#111722] flex items-center justify-center shadow-2xl">
+                  {profilePhoto.trim() ? (
+                    <img
+                      src={profilePhoto.trim()}
+                      alt="Profile preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-5xl font-black text-blue-300">{initials}</span>
+                  )}
                 </div>
-                <button type="button" onClick={() => fileInputRef.current?.click()} className="px-5 py-2.5 rounded-xl border border-white/10 bg-[#0d1117] hover:border-white/30 text-xs font-bold uppercase">Change Photo</button>
-                <input type="file" ref={fileInputRef} className="hidden" onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const compressed = await compressImage(file);
-                    setFormData({ ...formData, profilePhoto: compressed });
-                  }
-                }} />
+
+                <h2 className="mt-6 text-2xl font-bold text-white">{gamerTag || profile.gamerTag}</h2>
+                <p className="mt-1 text-sm text-white/35">{profile.email}</p>
+                <span className="mt-5 inline-flex items-center px-3 py-1 rounded-lg border border-blue-400/20 bg-blue-400/10 text-blue-300 text-xs font-bold uppercase tracking-widest">
+                  {profile.role}
+                </span>
+              </div>
+            </section>
+
+            <section className="lg:col-span-7 bg-white/2 border border-white/5 rounded-[2rem] p-8 backdrop-blur-md space-y-6">
+              <div>
+                <h2 className="text-lg font-bold uppercase tracking-widest text-white">Profile details</h2>
+                <p className="mt-2 text-sm text-white/35">Update how other players see you across PulseGrid.</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <input value={formData.gamerTag} onChange={e => setFormData({...formData, gamerTag: e.target.value})} className="w-full bg-[#0d1117]/50 border border-white/5 rounded-2xl px-5 py-4" placeholder="Gamer Tag" />
-                <input value={formData.fullName} onChange={e => setFormData({...formData, fullName: e.target.value})} className="w-full bg-[#0d1117]/50 border border-white/5 rounded-2xl px-5 py-4" placeholder="Full Name" />
-                <input value={formData.email} disabled className="w-full bg-[#0d1117]/30 border border-white/5 rounded-2xl px-5 py-4 opacity-50 cursor-not-allowed" placeholder="Email" />
-              </div>
+              {error && <ErrorBox message={error} />}
+              {success && <SuccessBox message={success} />}
 
-              <label className="flex items-center gap-3 cursor-pointer text-sm text-white/60">
-                <input type="checkbox" checked={isChangingPassword} onChange={(e) => setIsChangingPassword(e.target.checked)} className="accent-blue-500" />
-                I want to change my password
+              <label className="block space-y-2">
+                <span className="text-[11px] font-bold tracking-[0.18em] uppercase text-white/35">GamerTag</span>
+                <input
+                  value={gamerTag}
+                  onChange={(event) => setGamerTag(event.target.value)}
+                  className="w-full rounded-2xl border border-white/10 bg-[#0d1117] px-4 py-3 text-sm text-white outline-none transition-colors focus:border-blue-400/60"
+                  placeholder="Your gamer tag"
+                />
               </label>
 
-              {isChangingPassword && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <input type="password" placeholder="Current Password" onChange={e => setPasswords({...passwords, current: e.target.value})} className="w-full bg-[#0d1117]/50 border border-white/5 rounded-2xl px-5 py-4" />
-                  <input type="password" placeholder="New Password" onChange={e => setPasswords({...passwords, new: e.target.value})} className="w-full bg-[#0d1117]/50 border border-white/5 rounded-2xl px-5 py-4" />
-                </div>
-              )}
+              <div className="space-y-3">
+                <span className="block text-[11px] font-bold tracking-[0.18em] uppercase text-white/35">Profile picture</span>
+                <input
+                  id="profile-photo-picker"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleProfilePhotoChange}
+                  className="sr-only"
+                />
+                <label
+                  htmlFor="profile-photo-picker"
+                  className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#0d1117] px-4 py-3 text-sm text-white/70 transition-colors hover:border-blue-400/50 hover:text-white"
+                >
+                  <span className="truncate">{selectedPhotoName || "Choose an image from your computer"}</span>
+                  <span className="shrink-0 rounded-full bg-white/10 px-4 py-2 text-[10px] font-extrabold tracking-[0.12em] text-white">
+                    BROWSE
+                  </span>
+                </label>
+              </div>
 
-              {statusMessage && (
-                <div className={`p-4 rounded-xl border text-center font-bold text-sm ${
-                  statusMessage.type === 'success' 
-                    ? 'bg-green-500/10 border-green-500/30 text-green-400' 
-                    : 'bg-red-500/10 border-red-500/30 text-red-400'
-                }`}>
-                  {statusMessage.text}
-                </div>
-              )}
-
-              <div className="flex items-center gap-4">
-                <button type="submit" disabled={saveLoading} className="px-10 py-4 rounded-full bg-[#f2f0e4] text-[#080b0f] font-black uppercase text-xs disabled:opacity-50">
-                  {saveLoading ? "SAVING..." : "SAVE CHANGES"}
+              <div className="flex flex-col sm:flex-row gap-3 pt-4">
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="inline-flex items-center justify-center rounded-full bg-[#f2f0e4] px-8 py-3 text-[11px] font-extrabold tracking-[0.1em] text-[#080b0f] transition-colors hover:bg-white disabled:opacity-50"
+                >
+                  {isSaving ? "SAVING..." : "SAVE CHANGES"}
                 </button>
-                <button type="button" onClick={handleDeactivate} className="ml-auto px-10 py-4 rounded-full border border-red-500/20 text-red-500 font-bold uppercase text-xs hover:bg-red-500/10">
-                  Deactivate Account
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                  className="inline-flex items-center justify-center rounded-full border border-white/10 px-8 py-3 text-[11px] font-extrabold tracking-[0.1em] text-white/55 transition-colors hover:border-white/25 hover:text-white"
+                >
+                  BACK TO DASHBOARD
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      </div>
+            </section>
+          </form>
+        )}
+      </main>
     </div>
   );
 }

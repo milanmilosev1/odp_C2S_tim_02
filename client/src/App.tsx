@@ -14,6 +14,7 @@ import UserDashboard from "./pages/user/UserDashboard";
 import UserTournamentsPage from "./pages/user/UserTournamentsPage";
 import UserGamesPage from "./pages/user/UserGamesPage";
 import UserTeamsPage from "./pages/user/UserTeamsPage";
+import UserProfilePage from "./pages/user/UserProfilePage";
 import TeamPublicPage from "./pages/teamPublicPage/TeamPublicPage";
 
 // Admin Pages
@@ -39,6 +40,7 @@ export default function App() {
       <Route path="/tournaments" element={<ProtectedRoute requiredRole="user"><UserTournamentsPage /></ProtectedRoute>} />
       <Route path="/games" element={<ProtectedRoute requiredRole="user"><UserGamesPage /></ProtectedRoute>} />
       <Route path="/teams" element={<ProtectedRoute requiredRole="user"><UserTeamsPage /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute requiredRole="user"><UserProfilePage /></ProtectedRoute>} />
 
       {/* Admin routes */}
       <Route path="/admin"             element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
