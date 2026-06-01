@@ -37,7 +37,14 @@ export default class GameCommands implements IGameCommands {
                 [result.insertId]
             );
 
-            return rows.length > 0 ? game : new Game();
+            return rows.length > 0 ? new Game(
+                rows[0].id,
+                rows[0].name,
+                rows[0].logo ?? '',
+                rows[0].genre,
+                rows[0].maxTeamSize,
+                new Date(rows[0].createdAt)
+            ) : new Game();
         }
         catch (err) {
             this.logger.error("GameCommands", "create failed", err);

@@ -11,9 +11,10 @@ export class UserController {
   public constructor(private readonly userService: IUserService,
     private readonly auditLogCommands: IAuditLogCommands
   ) {
-    this.router.get("/users",                  authenticate, authorize(UserRole.ADMIN), this.getAll.bind(this));
+    this.router.get("/users/all",                  authenticate, authorize(UserRole.ADMIN), this.getAll.bind(this));
     this.router.get("/users/:id",              authenticate, this.getById.bind(this));
     this.router.patch("/users/:id",            authenticate, this.updateProfile.bind(this));
+    this.router.patch("/users/:id/role",       authenticate, authorize(UserRole.ADMIN), this.updateRole.bind(this));
     this.router.patch("/users/:id/deactivate", authenticate, this.deactivate.bind(this));
   }
 
@@ -58,6 +59,21 @@ export class UserController {
                 : "Failed to update profile. Please verify your current password."
         });
     }
+
+  private async updateRole(req: Request, res: Response): Promise<void> {
+    const id = parseInt(String(req.params.id), 10);
+    if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
+
+    const { role } = req.body as { role?: string };
+    if (!role) { res.status(400).json({ success: false, message: "Invalid role" }); return; }
+
+    const ok = await this.userService.updateRole(id, role);
+
+    res.status(ok ? 200 : 400).json({
+      success: ok,
+      message: ok ? "User role updated successfully." : "Failed to update user role."
+    });
+  }
 
   private async deactivate(req: Request, res: Response): Promise<void> {
     const id = parseInt(String(req.params.id), 10);
