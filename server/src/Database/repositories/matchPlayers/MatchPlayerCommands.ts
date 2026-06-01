@@ -23,7 +23,7 @@ export default class MatchPlayerCommands implements IMatchPlayerCommands {
                     matchPlayer.matchId,
                     matchPlayer.userId,
                     matchPlayer.teamId,
-                    matchPlayer.performanceNotes ?? null
+                    matchPlayer.performanceNotes ?? ""
                 ]
             );
 
@@ -59,7 +59,7 @@ export default class MatchPlayerCommands implements IMatchPlayerCommands {
                  WHERE matchId = ? AND userId = ?`,
                 [
                     matchPlayer.teamId,
-                    matchPlayer.performanceNotes ?? null,
+                    matchPlayer.performanceNotes ?? "",
                     matchPlayer.matchId,
                     matchPlayer.userId
                 ]

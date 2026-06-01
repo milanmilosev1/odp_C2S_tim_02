@@ -3,6 +3,6 @@ export default class MatchPlayer {
         public matchId: number = 0,
         public userId: number = 0,
         public teamId: number = 0,
-        public performanceNotes: string | null = null
+        public performanceNotes: string = ''
     ) {}
 }

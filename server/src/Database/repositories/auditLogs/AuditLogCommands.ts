@@ -29,7 +29,7 @@ export default class AuditLogCommands implements IAuditLogCommands {
                     log.action,
                     log.entity,
                     log.entityId,
-                    log.details ? JSON.stringify(log.details) : null,
+                    log.details ? JSON.stringify(log.details) : JSON.stringify(''),
                     log.ipAddress
                 ]
             );

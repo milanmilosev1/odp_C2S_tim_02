@@ -15,7 +15,7 @@ export default class GameQueries implements IGameQueries {
     return new Game(
         r.id,
         r.name,
-        r.logo ?? null,
+        r.logo ?? '',
         r.genre as GameGenres,
         r.maxTeamSize,
         new Date(r.createdAt)

@@ -74,7 +74,7 @@ export class LoadBalancer implements ILoadBalancer {
     this.logger.info("LB", "Stopped health probing");
   }
 
-  public selectNode(clientIp = "0.0.0.0"): ApiNode | null {
+  public selectNode(clientIp = "0.0.0.0"): ApiNode {
     const healthy = this.nodes.filter((n) => n.status === NodeStatus.HEALTHY);
     const degraded = this.nodes.filter((n) => n.status === NodeStatus.DEGRADED);
 
@@ -82,7 +82,7 @@ export class LoadBalancer implements ILoadBalancer {
     const pool = healthy.length > 0 ? healthy : degraded;
 
     if (pool.length === 0) {
-      return null;
+      return new ApiNode("", "", 0, 0);
     }
 
     switch (this.strategy) {
@@ -331,7 +331,7 @@ export class LoadBalancer implements ILoadBalancer {
               resolve({
                 success: statusCode < 400,
                 statusCode,
-                body: null,
+                body,
               });
 
               return;

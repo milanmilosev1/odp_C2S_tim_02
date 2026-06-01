@@ -12,7 +12,7 @@ interface TeamRow extends RowDataPacket {
     tag: string;
     logo: string | undefined;
     description: string | undefined;
-    gameId: number | null;
+    gameId: number; 
     createdAt: Date;
 }
 

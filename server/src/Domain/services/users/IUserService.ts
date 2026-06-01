@@ -7,5 +7,5 @@ export default interface IUserService {
     findByGamerTag(gamerTag: string): Promise<User>;
     updateRole(id: number, role: UserRole): Promise<boolean>;
     deactivate(id: number): Promise<boolean>;
-    updateProfile(id: number, updatedFields: any): Promise<boolean>;
+    updateProfile(id: number, updatedFields: Partial<User> & { currentPassword?: string; password?: string }): Promise<boolean>;
 }

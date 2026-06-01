@@ -22,7 +22,7 @@ export default class GameCommands implements IGameCommands {
                  VALUES (?, ?, ?, ?)`,
                 [
                     game.name,
-                    game.logo ?? null,
+                    game.logo ?? '',
                     game.genre,
                     game.maxTeamSize
                 ]
@@ -60,7 +60,7 @@ export default class GameCommands implements IGameCommands {
                  WHERE id = ?`,
                 [
                     game.name,
-                    game.logo ?? null,
+                    game.logo ?? '',
                     game.genre,
                     game.maxTeamSize,
                     id

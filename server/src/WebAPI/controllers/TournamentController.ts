@@ -7,6 +7,7 @@ import ITournamentRegistrationService from "../../Domain/services/tournamentRegi
 import { TournamentRegistrationStatus } from "../../Domain/enums/TournamentRegistrationStatus";
 import IAuditLogCommands from "../../Domain/repositories/auditLog/IAuditLogCommands";
 import CreateAuditLogDto from "../../Domain/DTOs/auditLog/CreateAuditLogDto";
+import { JsonValue } from "../../Domain/types/JsonValue";
 export default class TournamentController {
     private readonly router = Router();
 
@@ -29,24 +30,24 @@ export default class TournamentController {
     }
 
 
-    private getIpAddress(req: Request): string | null {
-        return req.ip ?? req.socket?.remoteAddress ?? null;
+    private getIpAddress(req: Request): string {
+        return req.ip ?? req.socket?.remoteAddress ?? "";
     }
 
     private async writeAudit(
         req: Request,
         action: string,
         entity: string,
-        entityId: number | null,
-        details: Record<string, unknown> | null = null
+        entityId: number,
+        details: JsonValue = {}
     ): Promise<void> {
         await this.auditLogCommands.create(
             new CreateAuditLogDto(
-                req.user?.id ?? null,
+                req.user?.id ?? 0,
                 action,
                 entity,
                 entityId,
-                details as JSON | null,
+                details,
                 this.getIpAddress(req)
             )
         );
@@ -83,7 +84,7 @@ export default class TournamentController {
             const tournament = await this.tournamentService.create(payload);
             if (!tournament || tournament.id === 0) { res.status(400).json({ success: false, message: "Failed to create tournament" }); return; }
 
-            await this.writeAudit(req, "CREATE_TOURNAMENT", "Tournament", tournament.id, { name: tournament.name ?? payload.name ?? null });
+            await this.writeAudit(req, "CREATE_TOURNAMENT", "Tournament", tournament.id, { name: tournament.name ?? payload.name ?? "" });
             res.status(201).json({ success: true, data: tournament });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -101,7 +102,7 @@ export default class TournamentController {
             const success = await this.tournamentService.update(id, payload);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update tournament" }); return; }
 
-            await this.writeAudit(req, "UPDATE_TOURNAMENT", "Tournament", id, { name: payload.name ?? null });
+            await this.writeAudit(req, "UPDATE_TOURNAMENT", "Tournament", id, { name: payload.name ?? "" });
             res.status(200).json({ success: true, message: "Tournament updated successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -242,7 +243,7 @@ export default class TournamentController {
             return;
         }
 
-        const userId = (req as any).user?.id;
+        const userId = req.user?.id;
 
         if (!userId) {
             res.status(401).json({
@@ -288,7 +289,7 @@ export default class TournamentController {
             return;
         }
 
-        const userId = (req as any).user?.id;
+        const userId = req.user?.id;
 
         if (!userId) {
             res.status(401).json({

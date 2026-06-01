@@ -63,8 +63,8 @@ export class UserController {
     const id = parseInt(String(req.params.id), 10);
     if (isNaN(id)) { res.status(400).json({ success: false, message: "Invalid id" }); return; }
 
-    const loggedInUser = (req as any).user;
-    const loggedInUserId = loggedInUser?.id || (req as any).userId;
+    const loggedInUser = req.user;
+    const loggedInUserId = loggedInUser?.id || (req as Request).user?.id;
     const loggedInUserRole = loggedInUser?.role;
 
     if (id !== loggedInUserId && loggedInUserRole !== UserRole.ADMIN) {

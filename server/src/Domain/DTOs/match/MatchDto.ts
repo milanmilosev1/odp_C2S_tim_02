@@ -5,11 +5,11 @@ constructor(
     public tournamentId: number = 0,
     public team1Id: number = 0,
     public team2Id: number = 0,
-    public winnerId: number | null = null,
-    public score: string | null = null,
+    public winnerId: number = 0,
+    public score: string = '',
     public round: number = 1,
     public status: MatchStatus = MatchStatus.SCHEDULED,
-    public scheduledAt: Date | null = null,
-    public playedAt: Date | null = null
+    public scheduledAt: Date = new Date(),
+    public playedAt: Date = new Date()
 ) {}
 }

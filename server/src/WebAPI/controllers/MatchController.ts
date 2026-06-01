@@ -88,7 +88,7 @@ export default class MatchController {
                 return;
             }
 
-            const player = new CreateMatchPlayerDto(matchId, userId, teamId, performanceNotes as string | null)
+            const player = new CreateMatchPlayerDto(matchId, userId, teamId, performanceNotes as string)
 
             const success = await this.matchPlayerService.addMatchPlayer(player, captainId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to add player" }); return; }
