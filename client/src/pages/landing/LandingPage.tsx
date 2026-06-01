@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
-import type { FeatureCard, Game, Team, Tournament } from "../../types/landing/types";
+import { GameGenres, TournamentStatus, type FeatureCard, type Game, type Team, type Tournament } from "../../types/landing/types";
 import { LandingHeader } from "../../components/landing/LandingHeader";
 import { HeroSection } from "../../components/landing/HeroSection";
 import { FeatureCards } from "../../components/landing/FeatureCards";
@@ -58,16 +58,19 @@ export default function LandingPage() {
     const gamesReady = games.length > 0;
     const teamsReady = teams.length > 0;
 
-    const tournamentStatusOptions = ["Active", "Registration", "Completed"];
-    const tournamentFormatOptions = ["Single Elim", "Double Elim", "Swiss"];
-    const tournamentGameOptions = Array.from(new Set(games.map((game) => game.name))).filter(Boolean);
-    const gameGenreOptions = Array.from(new Set(games.map((game) => game.genre))).filter(Boolean);
+    const tournamentStatusOptions = Object.values(TournamentStatus);
+    const tournamentFormatOptions = Array.from(new Set(tournaments.map((tournament) => String(tournament.format)))).filter(Boolean);
+    const tournamentGameOptions = games.map((game) => ({ id: String(game.id), name: game.name }));
+    const gameGenreOptions = Object.values(GameGenres);
+
+    const normalizeFilterValue = (value: string | number): string => {
+        return String(value).trim().toLowerCase();
+    };
 
     const filteredTournaments = tournaments.filter((tournament) => {
-        if (tournamentStatusFilter && tournament.status.toLowerCase() !== tournamentStatusFilter.toLowerCase()) return false;
-        if (tournamentFormatFilter && !tournament.format.toLowerCase().includes(tournamentFormatFilter.toLowerCase())) return false;
-        const tournamentGame = (tournament as Tournament & { game?: string }).game;
-        if (tournamentGameFilter && tournamentGame?.toLowerCase() !== tournamentGameFilter.toLowerCase()) return false;
+        if (tournamentStatusFilter && normalizeFilterValue(tournament.status) !== normalizeFilterValue(tournamentStatusFilter)) return false;
+        if (tournamentFormatFilter && normalizeFilterValue(tournament.format) !== normalizeFilterValue(tournamentFormatFilter)) return false;
+        if (tournamentGameFilter && String(tournament.gameId) !== tournamentGameFilter) return false;
         return true;
     });
 
@@ -86,58 +89,7 @@ export default function LandingPage() {
     const gamesFilteredReady = filteredGames.length > 0;
     const teamsFilteredReady = filteredTeams.length > 0;
     const hasTournamentFilters = Boolean(tournamentStatusFilter || tournamentFormatFilter || tournamentGameFilter);
-    const hasGameFilters = Boolean(gameGenreFilter);
     const hasTeamFilters = Boolean(teamTagFilter.trim());
-
-    const scrollToSection = (id: string) => {
-        const target = document.getElementById(id);
-        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-
-    const featureCards: FeatureCard[] = [
-        {
-            title: "Tournaments",
-            description: "View formats, prize pools, and status in one place.",
-            actionLabel: "Filter by status",
-            onFilter: () => {
-                setTournamentStatusFilter("Active");
-                setTournamentFormatFilter(null);
-                setTournamentGameFilter(null);
-                scrollToSection("tournaments");
-            },
-        },
-        {
-            title: "Games catalogue",
-            description: "Track the games that power each tournament.",
-            actionLabel: "Filter by genre",
-            onFilter: () => {
-                const nextGenre = gameGenreOptions[0] ?? null;
-                setGameGenreFilter(nextGenre);
-                scrollToSection("games");
-            },
-        },
-        {
-            title: "Team profiles",
-            description: "Review rosters, performance, and match history.",
-            actionLabel: "Filter by tag",
-            onFilter: () => {
-                const nextTag = teams[0]?.tag ?? "";
-                setTeamTagFilter(nextTag);
-                scrollToSection("teams");
-            },
-        },
-        {
-            title: "Live brackets",
-            description: "Follow every round with connected bracket view.",
-            actionLabel: "Filter by round",
-            onFilter: () => {
-                setMatchRoundFilter("Semifinal");
-                setMatchStatusFilter(null);
-                setMatchTeamFilter(null);
-                scrollToSection("bracket");
-            },
-        },
-    ];
 
     if (isAuthenticated) return null;
 
@@ -156,13 +108,13 @@ export default function LandingPage() {
                     teamsCount={teams.length}
                     gamesCount={games.length}
                 />
-                <FeatureCards cards={featureCards} />
                 <TournamentsSection
                     tournamentsReady={tournamentsReady}
                     tournamentsFilteredReady={tournamentsFilteredReady}
                     filteredTournaments={filteredTournaments}
                     tournamentStatusOptions={tournamentStatusOptions}
                     tournamentFormatOptions={tournamentFormatOptions}
+                    tournamentGameOptions={tournamentGameOptions}
                     tournamentStatusFilter={tournamentStatusFilter}
                     tournamentFormatFilter={tournamentFormatFilter}
                     tournamentGameFilter={tournamentGameFilter}
@@ -171,7 +123,7 @@ export default function LandingPage() {
                     onTournamentSelect={setActiveTournament}
                     onStatusFilterToggle={(status) => setTournamentStatusFilter(status === tournamentStatusFilter ? null : status)}
                     onFormatFilterToggle={(format) => setTournamentFormatFilter(format === tournamentFormatFilter ? null : format)}
-                    onGameFilterToggle={() => setTournamentGameFilter(tournamentGameFilter ? null : (tournamentGameOptions[0] ?? null))}
+                    onGameFilterToggle={(gameId) => setTournamentGameFilter(gameId === tournamentGameFilter ? null : gameId)}
                     onClearFilters={() => {
                         setTournamentStatusFilter(null);
                         setTournamentFormatFilter(null);
@@ -184,7 +136,6 @@ export default function LandingPage() {
                     filteredGames={filteredGames}
                     gameGenreOptions={gameGenreOptions}
                     gameGenreFilter={gameGenreFilter}
-                    hasGameFilters={hasGameFilters}
                     onGenreFilterToggle={(genre) => setGameGenreFilter(genre === gameGenreFilter ? null : genre)}
                     onClearFilters={() => setGameGenreFilter(null)}
                 />

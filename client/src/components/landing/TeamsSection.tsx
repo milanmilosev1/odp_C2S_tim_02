@@ -24,54 +24,90 @@ export function TeamsSection({
 
   return (
     <section id="teams" className="max-w-6xl mx-auto px-6 pb-16">
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-4">
+      <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
           <p className="text-xs uppercase tracking-[0.28em] text-white/50">Teams</p>
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight">Profiles, captains, and roster depth</h2>
         </div>
-        <span className="text-xs text-white/50">Search by name or tag</span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-white/50 mb-6">
-        <input
-          value={teamTagFilter}
-          onChange={(event) => onTeamFilterChange(event.target.value)}
-          placeholder="Filter by team name or tag"
-          className="w-48 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/80 placeholder:text-white/35 focus:outline-none focus:border-white/40"
-        />
+
+      <div className="mb-8 rounded-2xl border border-white/8 bg-white/4 p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <label className="block flex-1">
+            <span className="mb-3 block text-[10px] font-bold uppercase tracking-[0.22em] text-white/35">
+              Filter by team name or tag
+            </span>
+            <input
+              value={teamTagFilter}
+              onChange={(event) => onTeamFilterChange(event.target.value)}
+              placeholder="Search teams..."
+              className="w-full rounded-2xl border border-white/15 bg-[#0d1117] px-4 py-3 text-sm text-white/80 placeholder:text-white/35 transition focus:outline-none focus:border-white/40"
+            />
+          </label>
+
         {hasTeamFilters && (
           <button
             type="button"
             onClick={onClearFilters}
-            className="px-3 py-1 rounded-full border border-white/30 text-white/80 hover:border-white/60 transition"
+            className="rounded-full border border-white/30 px-4 py-2 text-xs text-white/80 transition hover:border-white/60"
           >
             Clear filters
           </button>
         )}
+        </div>
       </div>
       <div className="grid md:grid-cols-3 gap-4">
         {teamsReady ? (
           teamsFilteredReady ? (
             filteredTeams.slice(0, 3).map((team) => (
-              <div 
+              <article
                 key={team.id} 
                 onClick={() => navigate(`/team/${team.id}`)}
-                className="rounded-3xl border border-white/10 bg-white/5 p-5 cursor-pointer hover:bg-white/10 hover:border-white/20 transition-all group"
+                className="group flex min-h-[330px] cursor-pointer flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0d1117]/85 shadow-2xl shadow-black/20 transition-all duration-300 hover:-translate-y-1 hover:border-white/25 hover:bg-[#111824]"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <p className="text-lg font-semibold group-hover:text-blue-400 transition-colors">{team.name}</p>
-                    <p className="text-xs uppercase tracking-[0.28em] text-white/50">{team.tag}</p>
-                  </div>
-                  <div className="h-10 w-10 rounded-2xl border border-white/15 bg-[#f6f2e8] text-[#0b0f14] flex items-center justify-center text-xs font-semibold overflow-hidden">
+                <div className="relative h-44 w-full overflow-hidden bg-[#141b26]">
+                  <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/15 via-sky-500/10 to-violet-500/15">
                     {team.logo ? (
-                      <img src={team.logo} alt={team.name} className="w-full h-full object-cover" />
+                      <img
+                        src={team.logo}
+                        alt={`${team.name} logo`}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
                     ) : (
-                      <span>{team.name[0]?.toUpperCase()}</span>
+                      <span className="text-6xl font-black uppercase text-white/30">
+                        {team.name.slice(0, 1)}
+                      </span>
                     )}
                   </div>
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-[#0d1117] to-transparent" />
                 </div>
-                <p className="text-sm text-white/60">{team.members} active members</p>
-              </div>
+
+                <div className="flex flex-1 flex-col justify-between p-6">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/35">
+                      {team.tag}
+                    </p>
+                    <h3 className="mt-2 text-xl font-semibold leading-tight tracking-tight text-white group-hover:text-blue-300 transition-colors">
+                      {team.name}
+                    </h3>
+                  </div>
+
+                  <div className="mt-8 grid grid-cols-2 gap-3 text-sm">
+                    <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-3">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
+                        Members
+                      </p>
+                      <p className="mt-1 font-semibold text-white">{team.members}</p>
+                    </div>
+                    <div className="rounded-2xl border border-white/8 bg-white/4 px-4 py-3">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">
+                        Profile
+                      </p>
+                      <p className="mt-1 font-semibold text-white/80">View</p>
+                    </div>
+                  </div>
+                </div>
+              </article>
             ))
           ) : (
             <div className="col-span-full rounded-3xl border border-white/10 bg-white/5 p-6 text-sm text-white/60">
@@ -80,10 +116,16 @@ export function TeamsSection({
           )
         ) : (
           Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="rounded-3xl border border-white/10 bg-white/5 p-5 animate-pulse">
-              <div className="h-4 w-2/3 bg-white/10 rounded mb-3" />
-              <div className="h-3 w-1/2 bg-white/10 rounded mb-6" />
-              <div className="h-3 w-1/3 bg-white/10 rounded" />
+            <div key={index} className="min-h-[330px] overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0d1117]/85 animate-pulse">
+              <div className="h-44 w-full bg-white/10" />
+              <div className="p-6">
+                <div className="h-3 w-20 bg-white/10 rounded mb-4" />
+                <div className="h-6 w-2/3 bg-white/10 rounded" />
+                <div className="mt-8 grid grid-cols-2 gap-3">
+                  <div className="h-16 rounded-2xl bg-white/8" />
+                  <div className="h-16 rounded-2xl bg-white/8" />
+                </div>
+              </div>
             </div>
           ))
         )}

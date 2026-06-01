@@ -12,8 +12,17 @@ export function TopNav() {
   
   // Lokalni state koji direktno čuva podatke iz baze
   const [userData, setUserData] = useState<UserProfile | null>(null);
+  const [profileVersion, setProfileVersion] = useState(0);
 
   const navFontStyle = { fontFamily: '"Space Grotesk", "Segoe UI", sans-serif' };
+
+useEffect(() => {
+  const handleProfileUpdated = () => setProfileVersion((version) => version + 1);
+
+  window.addEventListener("profile-updated", handleProfileUpdated);
+
+  return () => window.removeEventListener("profile-updated", handleProfileUpdated);
+}, []);
 
 useEffect(() => {
   const fetchFreshData = async () => {
@@ -27,7 +36,7 @@ useEffect(() => {
   };
 
   fetchFreshData();
-}, [authUser?.id, location.pathname]);
+}, [authUser?.id, location.pathname, profileVersion]);
 
   const handleLogout = () => {
     logout();

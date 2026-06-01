@@ -19,6 +19,15 @@ export const TournamentStatus = {
 
 export type TournamentStatus = typeof TournamentStatus[keyof typeof TournamentStatus];
 
+export const GameGenres = {
+  ACTION: "ACTION",
+  FPS: "FPS",
+  RPG: "RPG",
+  SPORTS: "SPORTS",
+} as const;
+
+export type GameGenre = typeof GameGenres[keyof typeof GameGenres];
+
 export type Tournament = {
   id: string | number;
   name: string;
@@ -38,7 +47,7 @@ export type Tournament = {
 export type Game = {
   id: string;
   name: string;
-  genre: string;
+  genre: string | GameGenre;
   maxTeamSize: number;
   activeTournaments?: number;
   logo?: string;
