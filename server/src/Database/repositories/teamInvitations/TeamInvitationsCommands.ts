@@ -38,8 +38,8 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
                     teamInvitation.inviterId,
                     teamInvitation.inviteeId,
                     teamInvitation.status,
-                    teamInvitation.respondedAt ?? null,
-                    teamInvitation.createdAt ?? null
+                    teamInvitation.respondedAt ?? Date.now(),
+                    teamInvitation.createdAt ?? Date.now()
                 ]
             );
 
@@ -82,7 +82,7 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
                     teamInvitation.inviterId,
                     teamInvitation.inviteeId,
                     teamInvitation.status,
-                    teamInvitation.respondedAt ?? null,
+                    teamInvitation.respondedAt,
                     teamInvitation.id
                 ]
             );

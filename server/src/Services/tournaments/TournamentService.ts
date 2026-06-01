@@ -374,15 +374,15 @@ export default class TournamentService implements ITournamentService {
         return userWatchlist.userId > 0 && userWatchlist.tournamentId > 0;
     }
 
-    private normalizeDto(dto?: TournamentDto | null): TournamentDto {
+    private normalizeDto(dto?: TournamentDto): TournamentDto {
         const name = typeof dto?.name === "string" ? dto.name.trim() : "";
         const gameId = Number(dto?.gameId);
         const format = dto?.format as TournamentFormat;
         const maxTeams = Number(dto?.maxTeams);
         const minTeamSize = Number(dto?.minTeamSize);
         const prizePool = Number(dto?.prizePool);
-        const registrationDeadline = this.toDate(dto?.registrationDeadline);
-        const startDate = this.toDate(dto?.startDate);
+        const registrationDeadline = dto?.registrationDeadline;
+        const startDate = dto?.startDate;
         const status = dto?.status as TournamentStatus;
 
         return new TournamentDto(
@@ -491,7 +491,7 @@ export default class TournamentService implements ITournamentService {
         return registration.getTime() < start.getTime();
     }
 
-    private toDate(value: Date | string | null | undefined): Date {
+    private toDate(value: Date | string): Date {
         if (value instanceof Date) {
             return value;
         }

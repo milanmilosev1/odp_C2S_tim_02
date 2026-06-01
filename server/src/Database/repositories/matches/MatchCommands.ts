@@ -24,12 +24,12 @@ export default class MatchCommands implements IMatchCommands {
                     match.tournamentId,
                     match.team1Id,
                     match.team2Id,
-                    match.winnerId ?? null,
-                    match.score ?? null,
+                    match.winnerId ?? 0,
+                    match.score ?? '',
                     match.round,
                     match.status,
-                    match.scheduledAt ?? null,
-                    match.playedAt ?? null,
+                    match.scheduledAt,
+                    match.playedAt,
                 ]
             );
 
@@ -98,12 +98,12 @@ export default class MatchCommands implements IMatchCommands {
                     match.tournamentId,
                     match.team1Id,
                     match.team2Id,
-                    match.winnerId ?? null,
-                    match.score ?? null,
+                    match.winnerId ?? 0,
+                    match.score ?? "",
                     match.round,
                     match.status,
-                    match.scheduledAt ?? null,
-                    match.playedAt ?? null,
+                    match.scheduledAt,
+                    match.playedAt,
                     match.id
                 ]
             );

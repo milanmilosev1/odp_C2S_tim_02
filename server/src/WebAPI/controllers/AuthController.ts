@@ -7,6 +7,7 @@ import { validateRegister } from "../validators/auth/validateRegister";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import IAuditLogCommands from "../../Domain/repositories/auditLog/IAuditLogCommands";
 import CreateAuditLogDto from "../../Domain/DTOs/auditLog/CreateAuditLogDto";
+import { JsonValue } from "../../Domain/types/JsonValue";
 
 export class AuthController {
   private readonly router = Router();
@@ -20,17 +21,17 @@ export class AuthController {
     this.router.post("/auth/logout", authenticate, this.logout.bind(this));
   }
 
-  private getIpAddress(req: Request): string | null {
-    return req.ip ?? req.socket?.remoteAddress ?? null;
+  private getIpAddress(req: Request): string {
+    return req.ip ?? req.socket?.remoteAddress ?? "";
   }
 
   private async writeAudit(
     req: Request,
-    userId: number | null,
+    userId: number,
     action: string,
-    entity: string | null,
-    entityId: number | null,
-    details: Record<string, unknown> | null = null
+    entity: string,
+    entityId: number,
+    details: JsonValue = {}
   ): Promise<void> {
     await this.auditLogCommands.create(
       new CreateAuditLogDto(
@@ -38,7 +39,7 @@ export class AuthController {
         action,
         entity,
         entityId,
-        details as JSON | null,
+        details,
         this.getIpAddress(req)
       )
     );
@@ -99,7 +100,7 @@ export class AuthController {
 
     await this.writeAudit(req, result.id, "REGISTER", "User", result.id, {
       gamerTag: result.gamerTag,
-      email,
+      email: email ?? "",
       role: result.role
     });
 
@@ -114,11 +115,11 @@ export class AuthController {
 
   private async logout(req: Request, res: Response): Promise<void> {
     try {
-      const userId = req.user?.id ?? null;
+      const userId = req.user?.id as number;
 
       await this.writeAudit(req, userId, "LOGOUT", "User", userId, {
-        gamerTag: req.user?.gamerTag ?? null,
-        role: req.user?.role ?? null
+        gamerTag: req.user?.gamerTag ?? "",
+        role: req.user?.role ?? ""
       });
 
       res.status(200).json({ success: true, message: "Logged out successfully" });

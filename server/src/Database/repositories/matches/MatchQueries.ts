@@ -17,12 +17,12 @@ export default class MatchQueries implements IMatchQueries {
         r.tournamentId,
         r.team1Id,
         r.team2Id,
-        r.winnerId ?? null,
-        r.score ?? null,
+        r.winnerId ?? 0,
+        r.score ?? "",
         r.round,
         r.status as MatchStatus,
-        r.scheduledAt ? new Date(r.scheduledAt) : null,
-        r.playedAt ? new Date(r.playedAt) : null,
+        r.scheduledAt,
+        r.playedAt,
         new Date(r.createdAt)
     );
 }

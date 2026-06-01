@@ -3,6 +3,6 @@ export default class CreateMatchPlayerDto{
         public matchId: number = 0,
         public playerId: number = 0,
         public teamId: number = 0,
-        public performanceNotes: string | null
+        public performanceNotes: string
     ){}
 }

@@ -105,7 +105,7 @@ export default class TeamInvitationService implements ITeamInvitationService {
         return await this.teamInvitationCommands.update(invitation);
     }
 
-    async getPendingInvitations(inviteeId: number): Promise<any[]> {
+    async getPendingInvitations(inviteeId: number): Promise<TeamInvitation[]> {
         if (inviteeId <= 0) return [];
 
         const allInvs = await this.teamInvitationQueries.findByInviteeId(inviteeId);

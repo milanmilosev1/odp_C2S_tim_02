@@ -17,7 +17,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
             r.action,
             r.entity,
             r.entityId,
-            r.details ?? null,
+            r.details ?? '',
             r.ipAddress,
             new Date(r.createdAt)
         );

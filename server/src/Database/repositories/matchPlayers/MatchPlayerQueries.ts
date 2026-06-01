@@ -15,7 +15,7 @@ export default class MatchPlayerQueries implements IMatchPlayerQueries {
             r.matchId,
             r.userId,
             r.teamId,
-            r.performanceNotes ?? null
+            r.performanceNotes ?? ""
         );
     }
 

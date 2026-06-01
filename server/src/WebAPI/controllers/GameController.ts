@@ -5,6 +5,7 @@ import { UserRole } from "../../Domain/enums/UserRole";
 import IGameServices from "../../Domain/services/games/IGameServices";
 import IAuditLogCommands from "../../Domain/repositories/auditLog/IAuditLogCommands";
 import CreateAuditLogDto from "../../Domain/DTOs/auditLog/CreateAuditLogDto";
+import { JsonValue } from "../../Domain/types/JsonValue";
 
 export default class GameController {
     private readonly router = Router();
@@ -20,23 +21,23 @@ export default class GameController {
         this.router.delete("/:id", authenticate, authorize(UserRole.ADMIN), this.delete.bind(this));
     }
 
-    private getIpAddress(req: Request): string | null {
-        return req.ip ?? req.socket?.remoteAddress ?? null;
+    private getIpAddress(req: Request): string {
+        return req.ip ?? req.socket?.remoteAddress ?? "";
     }
 
     private async writeAudit(
         req: Request,
         action: string,
-        entityId: number | null,
-        details: Record<string, unknown> | null = null
+        entityId: number,
+        details: JsonValue = {}
     ): Promise<void> {
         await this.auditLogCommands.create(
             new CreateAuditLogDto(
-                req.user?.id ?? null,
+                req.user?.id ?? 0,
                 action,
                 "Game",
                 entityId,
-                details as JSON | null,
+                details,
                 this.getIpAddress(req)
             )
         );
@@ -85,7 +86,7 @@ export default class GameController {
             const success = await this.gameService.update(id, req.body);
             if (!success) { res.status(400).json({ success: false, message: "Failed to update game" }); return; }
             
-            await this.writeAudit(req, "UPDATE_GAME", id, { name: req.body?.name ?? null });
+            await this.writeAudit(req, "UPDATE_GAME", id, { name: req.body?.name ?? "" });
             res.status(200).json({ success: true, message: "Game updated successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
