@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
-import type { Tournament } from "../../types/landing/types";
+import type { Game, Tournament } from "../../types/landing/types";
 import { LandingHeader } from "../../components/landing/LandingHeader";
 import { LandingFooter } from "../../components/landing/LandingFooter";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
+import { gamesApi } from "../../api_services/games/GamesAPIService";
 import type { ApiResponse } from "../../types/response/ApiResponse";
 import { TournamentModal } from "../../components/landing/TournamentModal";
 
 export default function TournamentsPage() {
     const navigate = useNavigate();
     const [tournaments, setTournaments] = useState<Tournament[]>([]);
+    const [games, setGames] = useState<Game[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [activeTournament, setActiveTournament] = useState<Tournament | null>(null);
 
@@ -25,6 +27,9 @@ export default function TournamentsPage() {
     useEffect(() => {
         tournametsApi.getAll().then(response => {
             setDataState(response, setTournaments)
+        })
+        gamesApi.getAll().then(response => {
+            setDataState(response, setGames)
         })
     }, []);
 
@@ -210,6 +215,7 @@ export default function TournamentsPage() {
                 tournament={activeTournament}
                 isOpen={activeTournament !== null}
                 onClose={() => setActiveTournament(null)}
+                games={games}
             />
         </main>
     );

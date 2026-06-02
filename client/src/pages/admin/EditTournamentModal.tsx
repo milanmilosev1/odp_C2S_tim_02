@@ -136,13 +136,13 @@ export function EditTournamentModal({
     const payload = {
   name: String(formData.name).trim(),
   gameId: Number(formData.gameId),
-  format: String(formData.format).toUpperCase(),
+  format: String(formData.format).toLowerCase(),
   maxTeams: Number(formData.maxTeams),
   minTeamSize: Number(formData.minTeamSize),
   prizePool: formData.prizePool === "" ? 0 : Number(formData.prizePool),
   registrationDeadline: String(formData.registrationDeadline).slice(0, 16),
   startDate: String(formData.startDate).slice(0, 16),
-  status: String(formData.status).toUpperCase(),
+  status: String(formData.status).toLowerCase(),
 } as Tournament;
 
 setSubmitting(true);

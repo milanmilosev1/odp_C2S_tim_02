@@ -6,10 +6,10 @@ type TournamentModalProps = {
   tournament: Tournament | null;
   isOpen: boolean;
   onClose: () => void;
-  games: Game[];
+  games?: Game[];
 };
 
-export function TournamentModal({ tournament, isOpen, onClose, games }: TournamentModalProps) {
+export function TournamentModal({ tournament, isOpen, onClose, games = [] }: TournamentModalProps) {
   useEffect(() => {
     if (!isOpen) return;
     const { overflow } = document.body.style;
