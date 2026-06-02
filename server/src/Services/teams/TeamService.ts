@@ -5,6 +5,7 @@ import ITeamCommands from "../../Domain/repositories/teams/ITeamCommands";
 import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
 import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMemberCommands";
 import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
+import { IUserQueries } from "../../Domain/repositories/users/IUserQueries";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import ITeamService from "../../Domain/services/teams/ITeamService";
 
@@ -13,7 +14,8 @@ export default class TeamService implements ITeamService {
         private readonly teamQueries: ITeamQueries,
         private readonly teamCommands: ITeamCommands,
         private readonly teamMemberCommands: ITeamMemberCommands,
-        private readonly teamMemberQueries: ITeamMemberQueries
+        private readonly teamMemberQueries: ITeamMemberQueries,
+        private readonly userQueries: IUserQueries
     ) {}
 
     async getAll(): Promise<Team[]> {
@@ -39,7 +41,35 @@ export default class TeamService implements ITeamService {
             return new Team();
         }
 
-        return team;
+        const members = await this.teamMemberQueries.findByTeamId(id);
+        const membersList = await Promise.all(
+            members.map(async (member) => {
+                const user = await this.userQueries.findById(member.userId);
+
+                return {
+                    id: member.userId,
+                    gamerTag: user.gamerTag,
+                    role: member.role
+                };
+            })
+        );
+        const details = team as Team & {
+            members: number;
+            membersList: { id: number; gamerTag: string; role: string }[];
+        };
+
+        details.members = membersList.length;
+        details.membersList = membersList;
+
+        return details;
+    }
+
+    async canInvite(teamId: number, userId: number): Promise<boolean> {
+        if (!this.isValidId(teamId) || !this.isValidId(userId)) {
+            return false;
+        }
+
+        return await this.teamQueries.isCaptain(teamId, userId);
     }
 
     async create(dto: TeamDto, userId: number): Promise<Team> {

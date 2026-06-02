@@ -1,6 +1,7 @@
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
 import type { Team, TeamDetails } from "../../types/landing/types";
+import type { Invitation } from "../../types/user/types";
 import type { ApiResponse } from "../../types/response/ApiResponse";
 
 const BASE = import.meta.env.VITE_API_URL + "/teams";
@@ -32,11 +33,25 @@ export const teamsApi = {
       .catch((e) => err(e, "Failed to load your teams"));
   },
 
+  async getMyInvitations(): Promise<ApiResponse<Invitation[]>> {
+    return axios
+      .get<ApiResponse<Invitation[]>>(`${BASE}/invitations`, { headers: authHeader() })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load invitations"));
+  },
+
   async getById(id: string): Promise<ApiResponse<TeamDetails>> {
     return axios
       .get<ApiResponse<TeamDetails>>(`${BASE}/${id}`, { headers: authHeader() })
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to load team"));
+  },
+
+  async canInvite(teamId: number): Promise<ApiResponse<boolean>> {
+    return axios
+      .get<ApiResponse<boolean>>(`${BASE}/${teamId}/can-invite`, { headers: authHeader() })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to check invitation permissions"));
   },
 
   async create(teamDto: {
@@ -74,11 +89,15 @@ export const teamsApi = {
     return axios
       .post<ApiResponse<void>>(
         `${BASE}/${teamId}/invite`,
-        { teamId, gamerTag },
+        { gamerTag },
         { headers: authHeader() }
       )
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to send invitation"));
+  },
+
+  async inviteByGamerTag(teamId: number, gamerTag: string): Promise<ApiResponse<void>> {
+    return this.invite(teamId, gamerTag);
   },
 
   /** Respond to an invitation: accept or decline */

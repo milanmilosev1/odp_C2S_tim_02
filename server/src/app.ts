@@ -128,6 +128,7 @@ const teamsService = new TeamService(
   teamsCommands,
   teamMemberCommands,
   teamMemberQueries,
+  userQueries,
 );
 
 const teamMemberService = new TeamMemberService(

@@ -18,6 +18,7 @@ export function TeamDetailsModal({
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [searchGamerTag, setSearchGamerTag] = useState<string>("");
   const [isInviting, setIsInviting] = useState(false);
+  const [canInvite, setCanInvite] = useState(false);
 
   useEffect(() => {
     if (isOpen && teamId) {
@@ -25,13 +26,18 @@ export function TeamDetailsModal({
       setError(null);
       setInviteError(null);
       setSearchGamerTag("");
+      setCanInvite(false);
       
-      teamsApi.getById(teamId).then((resTeam) => {
+      Promise.all([
+        teamsApi.getById(teamId),
+        teamsApi.canInvite(Number(teamId))
+      ]).then(([resTeam, permissionRes]) => {
         if (resTeam.success && resTeam.data) {
           setTeam(resTeam.data);
         } else {
           setError(resTeam.message || "Failed to load team details.");
         }
+        setCanInvite(Boolean(permissionRes.success && permissionRes.data));
       }).catch(() => {
         setError("An unexpected error occurred.");
       }).finally(() => {
@@ -138,30 +144,31 @@ export function TeamDetailsModal({
                 </div>
               </div>
 
-              {/* Invite Section */}
-              <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-                 <h4 className="text-[10px] font-bold tracking-widest text-[#f2f0e4]/50 uppercase mb-4">Invite New Players</h4>
-                 {inviteError && (
-                    <div className="mb-3 text-xs text-red-400 bg-red-500/10 p-2 rounded-lg border border-red-500/20">{inviteError}</div>
-                 )}
-                 <div className="flex items-center gap-2">
-                    <input
-                       type="text"
-                       placeholder="Enter gamerTag..."
-                       value={searchGamerTag}
-                       onChange={(e) => setSearchGamerTag(e.target.value)}
-                       disabled={isInviting}
-                       className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-[#f2f0e4] focus:outline-none focus:border-blue-500/50 transition-colors"
-                    />
-                    <button
-                       onClick={handleInvite}
-                       disabled={!searchGamerTag || isInviting}
-                       className="px-6 py-2.5 rounded-xl bg-blue-500 text-white text-xs font-bold tracking-widest uppercase hover:bg-blue-400 focus:outline-none disabled:opacity-50 transition-all shadow-lg shadow-blue-500/20"
-                    >
-                       {isInviting ? "..." : "Invite"}
-                    </button>
-                 </div>
-              </div>
+              {canInvite && (
+                <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+                   <h4 className="text-[10px] font-bold tracking-widest text-[#f2f0e4]/50 uppercase mb-4">Invite New Players</h4>
+                   {inviteError && (
+                      <div className="mb-3 text-xs text-red-400 bg-red-500/10 p-2 rounded-lg border border-red-500/20">{inviteError}</div>
+                   )}
+                   <div className="flex items-center gap-2">
+                      <input
+                         type="text"
+                         placeholder="Enter gamerTag..."
+                         value={searchGamerTag}
+                         onChange={(e) => setSearchGamerTag(e.target.value)}
+                         disabled={isInviting}
+                         className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-[#f2f0e4] focus:outline-none focus:border-blue-500/50 transition-colors"
+                      />
+                      <button
+                         onClick={handleInvite}
+                         disabled={!searchGamerTag || isInviting}
+                         className="px-6 py-2.5 rounded-xl bg-blue-500 text-white text-xs font-bold tracking-widest uppercase hover:bg-blue-400 focus:outline-none disabled:opacity-50 transition-all shadow-lg shadow-blue-500/20"
+                      >
+                         {isInviting ? "..." : "Invite"}
+                      </button>
+                   </div>
+                </div>
+              )}
 
             </div>
 

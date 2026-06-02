@@ -1,9 +1,8 @@
 // src/pages/user/UserTeamsPage.tsx
 
-import { useEffect, useState, useMemo } from "react";
-import { Empty, Spinner } from "../../components/ui/UI";
+import { useEffect, useState } from "react";
+import { Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
-import { useNavigate } from "react-router-dom";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { CreateTeamModal } from "./CreateTeamModal";
@@ -28,7 +27,6 @@ export interface TeamDetails {
 }
 
 export default function UserTeamsPage() {
-    const navigate = useNavigate();
     const [teams, setTeams] = useState<Team[]>([]);
     const [userTeams, setUserTeams] = useState<Team[]>([]);
     const [games, setGames] = useState<Game[]>([]);
@@ -43,8 +41,11 @@ export default function UserTeamsPage() {
     const fetchTeams = async () => {
         setIsLoading(true);
         try {
-            //TODO: VRATITI TIMOVE ZA TOG USER-A
-            const [teamsRes, gamesRes] = await Promise.all([teamsApi.getAll(), gamesApi.getAll()]);
+            const [teamsRes, userTeamsRes, gamesRes] = await Promise.all([
+                teamsApi.getAll(),
+                teamsApi.getMyTeams(),
+                gamesApi.getAll()
+            ]);
 
             if (teamsRes.success) {
                 setTeams(teamsRes.data || []);
@@ -54,12 +55,9 @@ export default function UserTeamsPage() {
                 setGames(gamesRes.data || []);
             }
 
-            // if(userTeamsRes.success){
-            //     setUserTeams(userTeamsRes.data || []);
-            //     userTeams.forEach(x => {
-            //         console.log(x.name);
-            //     })
-            // }
+            if (userTeamsRes.success) {
+                setUserTeams(userTeamsRes.data || []);
+            }
 
         } catch (error) {
             console.error("Failed to fetch teams", error);
@@ -145,7 +143,8 @@ export default function UserTeamsPage() {
                                         <div
                                             key={team.id}
                                             onClick={() => {
-                                                navigate(`/team/${team.id}`);
+                                                setSelectedTeamId(team.id);
+                                                setIsDetailsOpen(true);
                                             }}
                                             className="group relative flex flex-col p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/8 transition-all cursor-pointer overflow-hidden"
                                         >
