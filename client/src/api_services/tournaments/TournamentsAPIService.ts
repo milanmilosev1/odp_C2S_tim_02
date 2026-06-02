@@ -1,7 +1,7 @@
 import axios from "axios";
 import { readItem } from "../../helpers/local_storage";
 import type ITournametsAPIService from "./ITournamentsAPIService";
-import type { Tournament } from "../../types/landing/types";
+import type { Registration, Tournament, TournamentDetails } from "../../types/landing/types";
 import type { ApiResponse } from "../../types/response/ApiResponse";
 import type { CreateTournamentDto } from "../../models/tournament/CreateTournamentDto";
 
@@ -24,7 +24,7 @@ export const tournametsApi: ITournametsAPIService = {
     },
     
     async getTournamnentDetails(tournmanetId: number) {
-        return await axios.get<ApiResponse<Tournament>>(BASE + "/" + tournmanetId)
+        return await axios.get<ApiResponse<TournamentDetails>>(BASE + "/" + tournmanetId)
             .then(r => r.data).catch(e => err(e, "Failed to fetch tournament details"));
     },
     
@@ -48,7 +48,7 @@ export const tournametsApi: ITournametsAPIService = {
     },
 
     async registerTeamToTournament(tournamentId: number, teamId: number) {
-        return await axios.post<ApiResponse<Tournament>>(
+        return await axios.post<ApiResponse<Registration>>(
             `${BASE}/${tournamentId}/register/${teamId}`,
             {}, 
             { headers: authHeader() }

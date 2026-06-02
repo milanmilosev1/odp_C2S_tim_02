@@ -25,6 +25,13 @@ export const teamsApi = {
       .catch((e) => err(e, "Failed to load teams"));
   },
 
+  async getMyTeams(): Promise<ApiResponse<Team[]>> {
+    return axios
+      .get<ApiResponse<Team[]>>(`${BASE}/me`, { headers: authHeader() })
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to load your teams"));
+  },
+
   async getById(id: string): Promise<ApiResponse<TeamDetails>> {
     return axios
       .get<ApiResponse<TeamDetails>>(`${BASE}/${id}`, { headers: authHeader() })

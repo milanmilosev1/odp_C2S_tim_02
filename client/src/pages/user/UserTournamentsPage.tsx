@@ -5,8 +5,7 @@ import { TopNav } from "../../components/layout/TopNav";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
-import { TournamentFormat, TournamentStatus } from "../../types/landing/types";
-import type { Tournament, Team, Game } from "../../types/landing/types";
+import type { Tournament, Team, Game, Registration } from "../../types/landing/types";
 
 export default function UserTournamentsPage() {
   // --- DATA STATE ---
@@ -33,7 +32,7 @@ export default function UserTournamentsPage() {
       setIsLoading(true);
       const [tRes, teamsRes, gamesRes] = await Promise.all([
         tournametsApi.getAll(),
-        teamsApi.getAll(),
+        teamsApi.getMyTeams(),
         gamesApi.getAll()
       ]);
 
@@ -65,17 +64,39 @@ export default function UserTournamentsPage() {
     return game ? game.name : "Unknown Game";
   };
 
+  const normalizeValue = (value: string | number | undefined) => String(value ?? "").trim().toLowerCase();
+
+  const getRegistrations = (tournament: Tournament | null): Registration[] => {
+    if (!tournament) return [];
+    return tournament.registrations ?? [];
+  };
+
+  const handleTournamentSelect = async (tournament: Tournament) => {
+    setSelectedTournament(tournament);
+    setSelectedTeamId("");
+    setStatusMessage(null);
+
+    const response = await tournametsApi.getTournamnentDetails(Number(tournament.id));
+
+    if (response.success && response.data) {
+      setSelectedTournament({
+        ...response.data.tournament,
+        registrations: response.data.registrations ?? []
+      });
+    }
+  };
+
   // --- FILTERING LOGIC ---
   const filteredTournaments = useMemo(() => {
     return tournaments.filter(t => {
       const matchesSearch = t.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesGame = filterGameId === "all" || String(t.gameId) === filterGameId;
       
-      const matchesStatus = filterStatus === "all" || 
-        String(t.status).toLowerCase() === filterStatus.toLowerCase();
+      const matchesStatus = filterStatus === "all" ||
+        normalizeValue(t.status) === normalizeValue(filterStatus);
         
-      const matchesFormat = filterFormat === "all" || 
-        String(t.format).toLowerCase() === filterFormat.toLowerCase();
+      const matchesFormat = filterFormat === "all" ||
+        normalizeValue(t.format) === normalizeValue(filterFormat);
       
       return matchesSearch && matchesGame && matchesStatus && matchesFormat;
     });
@@ -85,9 +106,7 @@ export default function UserTournamentsPage() {
   const isTeamAlreadyRegistered = useMemo(() => {
     if (!selectedTournament || !selectedTeamId) return false;
     
-    const registeredTeams = (selectedTournament as any).teams || (selectedTournament as any).registeredTeams || [];
-    
-    return registeredTeams.some((team: any) => String(team.id) === String(selectedTeamId));
+    return getRegistrations(selectedTournament).some((registration) => String(registration.teamId) === String(selectedTeamId));
   }, [selectedTournament, selectedTeamId]);
 
   const isCorrectGameForTournament = useMemo(() => {
@@ -97,6 +116,11 @@ export default function UserTournamentsPage() {
 
     return String(activeTeam.gameId) === String(selectedTournament.gameId);
   }, [selectedTournament, selectedTeamId, myTeams]);
+
+  const isRegistrationOpen = useMemo(() => {
+    if (!selectedTournament) return false;
+    return normalizeValue(selectedTournament.status) === "registration_open";
+  }, [selectedTournament]);
 
   
   const handleResetFilters = () => {
@@ -143,7 +167,15 @@ export default function UserTournamentsPage() {
           type: 'success' 
         });
         setSelectedTeamId(""); 
-        await loadData(); 
+        await loadData();
+
+        const detailsResponse = await tournametsApi.getTournamnentDetails(Number(selectedTournament.id));
+        if (detailsResponse.success && detailsResponse.data) {
+          setSelectedTournament({
+            ...detailsResponse.data.tournament,
+            registrations: detailsResponse.data.registrations ?? []
+          });
+        }
       } else {
         setStatusMessage({ 
           text: response.message || "Registration transaction failed.", 
@@ -213,16 +245,16 @@ export default function UserTournamentsPage() {
 
                       <select className={selectStyle} value={filterFormat} onChange={(e) => setFilterFormat(e.target.value)}>
                         <option value="all">ALL FORMATS</option>
-                        <option value={TournamentFormat.SINGLE_ELIMINATION}>SINGLE ELIM</option>
-                        <option value={TournamentFormat.DOUBLE_ELIMINATION}>DOUBLE ELIM</option>
-                        <option value={TournamentFormat.ROUND_ROBIN}>ROUND ROBIN</option>
+                        <option value="single_elimination">SINGLE ELIM</option>
+                        <option value="double_elimination">DOUBLE ELIM</option>
+                        <option value="round_robin">ROUND ROBIN</option>
                       </select>
 
                       <select className={selectStyle} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
                         <option value="all">ALL STATUSES</option>
-                        <option value={TournamentStatus.REGISTRATION_OPEN}>OPEN</option>
-                        <option value={TournamentStatus.ONGOING}>LIVE</option>
-                        <option value={TournamentStatus.COMPLETED}>COMPLETED</option>
+                        <option value="registration_open">OPEN</option>
+                        <option value="ongoing">LIVE</option>
+                        <option value="completed">COMPLETED</option>
                       </select>
                     </div>
 
@@ -247,11 +279,7 @@ export default function UserTournamentsPage() {
                     filteredTournaments.map((t) => (
                       <div 
                         key={t.id}
-                        onClick={() => { 
-                          setSelectedTournament(t); 
-                          setSelectedTeamId(""); 
-                          setStatusMessage(null); 
-                        }}
+                        onClick={() => handleTournamentSelect(t)}
                         className={`p-6 rounded-2xl border transition-all cursor-pointer ${
                           selectedTournament?.id === t.id 
                           ? 'bg-blue-500/10 border-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.1)]' 
@@ -331,7 +359,7 @@ export default function UserTournamentsPage() {
                           >
                             <option value="">CHOOSE TEAM...</option>
                             {myTeams.map(team => {
-                              const isRegistered = ((selectedTournament as any).teams || (selectedTournament as any).registeredTeams || []).some((t: any) => t.id === team.id);
+                              const isRegistered = getRegistrations(selectedTournament).some((registration) => String(registration.teamId) === String(team.id));
                               const isWrongGame = String(team.gameId) !== String(selectedTournament.gameId);
 
                               let prefix = `[${team.tag}]`;
@@ -368,7 +396,7 @@ export default function UserTournamentsPage() {
                         !selectedTeamId || 
                         isTeamAlreadyRegistered ||
                         !isCorrectGameForTournament ||
-                        String(selectedTournament.status).toLowerCase() !== 'registration_open'
+                        !isRegistrationOpen
                       }
                       onClick={handleRegister}
                     >
@@ -378,7 +406,7 @@ export default function UserTournamentsPage() {
                         ? 'Already Registered'
                         : !isCorrectGameForTournament
                         ? 'Invalid Game Roster'
-                        : String(selectedTournament.status).toLowerCase() === 'registration_open'
+                        : isRegistrationOpen
                         ? 'Confirm Registration' 
                         : 'Registration Closed'}
                     </button>

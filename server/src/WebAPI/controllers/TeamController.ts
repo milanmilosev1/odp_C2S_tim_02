@@ -17,6 +17,7 @@ export default class TeamController {
         private readonly userService: IUserService
     ) {
         this.router.get("/", this.getAll.bind(this));
+        this.router.get("/me", authenticate, this.getMyTeams.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.post("/", authenticate, this.create.bind(this));
         this.router.put("/:id", authenticate, this.update.bind(this));
@@ -32,6 +33,22 @@ export default class TeamController {
     private async getAll(req: Request, res: Response): Promise<void> {
         try {
             const teams = await this.teamService.getAll();
+            res.status(200).json({ success: true, data: teams });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Internal server error" });
+        }
+    }
+
+    private async getMyTeams(req: Request, res: Response): Promise<void> {
+        try {
+            const userId = req.user?.id;
+
+            if (!userId) {
+                res.status(401).json({ success: false, message: "Unauthorized" });
+                return;
+            }
+
+            const teams = await this.teamService.getMyTeams(userId);
             res.status(200).json({ success: true, data: teams });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });

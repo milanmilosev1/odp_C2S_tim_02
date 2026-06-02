@@ -28,7 +28,7 @@ export default function AdminDashboard() {
     ]).finally(() => setLoading(false));
   }, []);
 
-  const activeTournaments = tournaments.filter(t => t.status === "ONGOING" || t.status === "REGISTRATION_OPEN");
+  const activeTournaments = tournaments.filter(t => t.status === "ongoing" || t.status === "registration_open");
   const recentTournaments = [...tournaments].slice(0, 5);
   const recentUsers = [...users].slice(0, 5);
 

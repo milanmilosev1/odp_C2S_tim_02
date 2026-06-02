@@ -4,6 +4,7 @@ import TeamMember from "../../Domain/models/TeamMember";
 import ITeamCommands from "../../Domain/repositories/teams/ITeamCommands";
 import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
 import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMemberCommands";
+import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import ITeamService from "../../Domain/services/teams/ITeamService";
 
@@ -11,11 +12,20 @@ export default class TeamService implements ITeamService {
     public constructor(
         private readonly teamQueries: ITeamQueries,
         private readonly teamCommands: ITeamCommands,
-        private readonly teamMemberCommands: ITeamMemberCommands
+        private readonly teamMemberCommands: ITeamMemberCommands,
+        private readonly teamMemberQueries: ITeamMemberQueries
     ) {}
 
     async getAll(): Promise<Team[]> {
         return await this.teamQueries.findAll();
+    }
+
+    async getMyTeams(userId: number): Promise<Team[]> {
+        if (!this.isValidId(userId)) {
+            return [];
+        }
+
+        return await this.teamMemberQueries.findAllTeamsByUserId(userId);
     }
 
     async getById(id: number): Promise<Team> {

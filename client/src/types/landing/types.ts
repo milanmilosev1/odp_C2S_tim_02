@@ -1,20 +1,20 @@
 import type { Match, MatchPlayer } from "../admin/types";
 
 export const TournamentFormat = {
-  SINGLE_ELIMINATION: "SINGLE_ELIMINATION",
-  DOUBLE_ELIMINATION: "DOUBLE_ELIMINATION",
-  ROUND_ROBIN: "ROUND_ROBIN",
+  SINGLE_ELIMINATION: "single_elimination",
+  DOUBLE_ELIMINATION: "double_elimination",
+  ROUND_ROBIN: "round_robin",
 } as const;
 
 export type TournamentFormat = typeof TournamentFormat[keyof typeof TournamentFormat];
 
 export const TournamentStatus = {
-  UPCOMING: "UPCOMING",
-  ONGOING: "ONGOING",
-  COMPLETED: "COMPLETED",
-  CANCELLED: "CANCELLED",
-  REGISTRATION_OPEN: "REGISTRATION_OPEN",
-  REGISTRATION_CLOSED: "REGISTRATION_CLOSED",
+  UPCOMING: "upcoming",
+  ONGOING: "ongoing",
+  COMPLETED: "completed",
+  CANCELLED: "cancelled",
+  REGISTRATION_OPEN: "registration_open",
+  REGISTRATION_CLOSED: "registration_closed",
 } as const;
 
 export type TournamentStatus = typeof TournamentStatus[keyof typeof TournamentStatus];
@@ -42,6 +42,20 @@ export type Tournament = {
   teamCount?: number;
   createdAt?: string;
   registrations?: Registration[];
+};
+
+export type Registration = {
+  tournamentId: string | number;
+  teamId: string | number;
+  registeredAt?: string;
+  status?: string;
+  seed?: number;
+};
+
+export type TournamentDetails = {
+  tournament: Tournament;
+  registrations: Registration[];
+  matches?: Match[];
 };
 
 export type Game = {

@@ -7,6 +7,7 @@ import ITournamentRegistrationService from "../../Domain/services/tournamentRegi
 import ITournamentRegistrationsCommands from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsCommands";
 import ITournamentRegistrationsQueries from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsQueries";
 import ITournamentsQueries from "../../Domain/repositories/tournaments/ITournamentsQueries";
+import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 
 export default class TournamentRegistrationService implements ITournamentRegistrationService {
@@ -14,11 +15,12 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         private readonly tournamentQueries: ITournamentsQueries,
         private readonly registrationQueries: ITournamentRegistrationsQueries,
         private readonly registrationCommands: ITournamentRegistrationsCommands,
+        private readonly teamQueries: ITeamQueries,
         private readonly logger: ILoggerService
     ) {}
 
-    public async registerTeam(tournamentId: number, teamId: number): Promise<TournamentRegistration> {
-        if (!this.isValidId(tournamentId) || !this.isValidId(teamId)) {
+    public async registerTeam(tournamentId: number, teamId: number, userId: number): Promise<TournamentRegistration> {
+        if (!this.isValidId(tournamentId) || !this.isValidId(teamId) || !this.isValidId(userId)) {
             return new TournamentRegistration();
         }
 
@@ -29,6 +31,18 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         }
 
         if (!this.canRegisterForTournament(tournament)) {
+            return new TournamentRegistration();
+        }
+
+        const team = await this.teamQueries.findById(teamId);
+
+        if (team.id === 0 || team.gameId !== tournament.gameId) {
+            return new TournamentRegistration();
+        }
+
+        const isCaptain = await this.teamQueries.isCaptain(teamId, userId);
+
+        if (!isCaptain) {
             return new TournamentRegistration();
         }
 
@@ -180,10 +194,11 @@ export default class TournamentRegistrationService implements ITournamentRegistr
 
     private canRegisterForTournament(tournament: Tournament): boolean {
         const now = new Date();
+        const registrationDeadline = new Date(tournament.registrationDeadline);
 
         return (
             tournament.status === TournamentStatus.REGISTRATION_OPEN &&
-            tournament.registrationDeadline.getTime() > now.getTime()
+            registrationDeadline.getTime() > now.getTime()
         );
     }
 

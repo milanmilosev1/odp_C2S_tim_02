@@ -134,16 +134,22 @@ export default class TournamentController {
                 return;
             }
 
-            // POPRAVLJENO: Redosled usklađen sa interfejsom servisa (tournamentId, teamId)
-            const registration = await this.tournamentRegistrationService.registerTeam(tournamentId, teamId);
+            const userId = req.user?.id;
+
+            if (!userId) {
+                res.status(401).json({ success: false, message: "Unauthorized" });
+                return;
+            }
+
+            const registration = await this.tournamentRegistrationService.registerTeam(tournamentId, teamId, userId);
             
-            if (!registration) { 
+            if (!registration || registration.tournamentId === 0 || registration.teamId === 0) { 
                 res.status(400).json({ success: false, message: "Failed to register team" }); 
                 return; 
             }
 
             await this.writeAudit(req, "REGISTER_TEAM_FOR_TOURNAMENT", "TournamentRegistration", tournamentId, { teamId });
-            res.status(200).json({ success: true, message: "Team registered successfully" });
+            res.status(200).json({ success: true, data: registration, message: "Team registered successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
         }

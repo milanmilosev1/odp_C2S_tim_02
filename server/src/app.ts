@@ -119,6 +119,7 @@ const tournamentRegistrationService = new TournamentRegistrationService(
   tournamentQueries,
   tournamentRegistrationsQueries,
   tournamentRegistrationCommands,
+  teamsQueries,
   logger,
 );
 
@@ -126,6 +127,7 @@ const teamsService = new TeamService(
   teamsQueries,
   teamsCommands,
   teamMemberCommands,
+  teamMemberQueries,
 );
 
 const teamMemberService = new TeamMemberService(
