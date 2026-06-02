@@ -141,7 +141,7 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             res.conn.release();
         }
     }
-    
+
     async findAllTeamsByUserId(userId: number): Promise<Team[]> {
         const res = await this.db.getReadConnection();
 

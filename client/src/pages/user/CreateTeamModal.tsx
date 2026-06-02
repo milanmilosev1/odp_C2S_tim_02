@@ -22,9 +22,11 @@ export function CreateTeamModal({
   const [gamesLoading, setGamesLoading] = useState(false);
   
   const [selectedUsersToInvite, setSelectedUsersToInvite] = useState<string[]>([]);
+  const [inviteGamerTag, setInviteGamerTag] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [inviteMessage, setInviteMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -51,6 +53,29 @@ export function CreateTeamModal({
     }
   };
 
+  const handleAddInvite = () => {
+    const gamerTag = inviteGamerTag.trim();
+
+    if (!gamerTag) {
+      setInviteMessage({ text: "Enter a gamerTag before adding an invite.", type: "error" });
+      return;
+    }
+
+    if (selectedUsersToInvite.some((tag) => tag.toLowerCase() === gamerTag.toLowerCase())) {
+      setInviteMessage({ text: `${gamerTag} is already in the invite list.`, type: "error" });
+      return;
+    }
+
+    setSelectedUsersToInvite((prev) => [...prev, gamerTag]);
+    setInviteGamerTag("");
+    setInviteMessage({ text: `${gamerTag} added to invite list.`, type: "success" });
+  };
+
+  const handleRemoveInvite = (gamerTag: string) => {
+    setSelectedUsersToInvite((prev) => prev.filter((tag) => tag !== gamerTag));
+    setInviteMessage(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!gameId) {
@@ -60,6 +85,7 @@ export function CreateTeamModal({
     
     setLoading(true);
     setError(null);
+    setInviteMessage(null);
 
     try {
       const res = await teamsApi.create({ 
@@ -70,20 +96,32 @@ export function CreateTeamModal({
         gameId: Number(gameId) 
       });
       if (res.success && res.data) {
-        // Invite selected users
         const createdTeamId = Number(res.data.id);
+        const inviteResults: string[] = [];
+
         for (const gamerTag of selectedUsersToInvite) {
-          await teamsApi.invite(createdTeamId, gamerTag).catch(err => console.error("Invite failed", err));
+          const inviteRes = await teamsApi.invite(createdTeamId, gamerTag);
+          inviteResults.push(
+            inviteRes.success
+              ? `${gamerTag}: invited`
+              : `${gamerTag}: ${inviteRes.message || "invite failed"}`
+          );
         }
 
         onSuccess();
-        onClose();
         setName("");
         setTag("");
         setLogo("");
         setDescription("");
         setGameId(games.length > 0 ? parseInt(games[0].id) : "");
         setSelectedUsersToInvite([]);
+        setInviteGamerTag("");
+        setInviteMessage({
+          text: inviteResults.length > 0
+            ? `Team created. ${inviteResults.join(" | ")}`
+            : "Team created successfully.",
+          type: inviteResults.some((result) => !result.endsWith(": invited")) ? "error" : "success"
+        });
 
       } else {
         setError(res.message || "Failed to create team.");
@@ -104,7 +142,7 @@ export function CreateTeamModal({
       />
       
       {/* Modal */}
-      <div className="relative bg-[#0d1117] border border-white/10 rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl">
+      <div className="relative bg-[#0d1117] border border-white/10 rounded-[2.5rem] w-full max-w-md max-h-[90vh] overflow-y-auto p-8 shadow-2xl">
         <h2 className="text-2xl font-bold tracking-tight text-[#f2f0e4] mb-6">
           Create <span className="text-blue-400 italic">Team</span>
         </h2>
@@ -183,6 +221,58 @@ export function CreateTeamModal({
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
             </select>
+          </div>
+
+          <div className="space-y-3">
+            <label className="text-[10px] font-bold tracking-widest text-[#f2f0e4]/50 uppercase">Invite Players by GamerTag</label>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={inviteGamerTag}
+                onChange={(e) => setInviteGamerTag(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddInvite();
+                  }
+                }}
+                className="min-w-0 flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-[#f2f0e4] focus:outline-none focus:border-blue-500/50 transition-colors"
+                placeholder="e.g. nova42"
+              />
+              <button
+                type="button"
+                onClick={handleAddInvite}
+                className="px-4 rounded-xl bg-white/10 border border-white/10 text-xs font-bold tracking-widest uppercase text-[#f2f0e4] hover:bg-white/15 transition-colors"
+              >
+                Add
+              </button>
+            </div>
+
+            {selectedUsersToInvite.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {selectedUsersToInvite.map((gamerTag) => (
+                  <button
+                    type="button"
+                    key={gamerTag}
+                    onClick={() => handleRemoveInvite(gamerTag)}
+                    className="rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 text-[10px] font-bold tracking-wider text-blue-300 hover:border-red-400/30 hover:bg-red-400/10 hover:text-red-300 transition-colors"
+                    title="Remove invite"
+                  >
+                    {gamerTag} ×
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {inviteMessage && (
+              <div className={`border p-3 rounded-xl text-sm ${
+                inviteMessage.type === "success"
+                  ? "bg-green-500/10 border-green-500/20 text-green-400"
+                  : "bg-red-500/10 border-red-500/20 text-red-400"
+              }`}>
+                {inviteMessage.text}
+              </div>
+            )}
           </div>
 
           <div className="pt-4 flex items-center justify-end gap-3">

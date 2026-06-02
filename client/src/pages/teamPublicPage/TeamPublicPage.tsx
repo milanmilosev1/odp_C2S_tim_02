@@ -22,16 +22,7 @@ export default function TeamPublicPage() {
         setLoading(true);
         teamsApi.getById(id).then(res => {
             if (res.success && res.data) {
-                // Mock members for now if the API doesn't return them properly initially
-                const fetchedTeam = res.data;
-                if (!fetchedTeam.membersList || fetchedTeam.membersList.length === 0) {
-                    fetchedTeam.membersList = [
-                        { id: "m1", gamerTag: "PlayerOne", role: "Captain" },
-                        { id: "m2", gamerTag: "ShadowStriker", role: "Member" },
-                        { id: "m3", gamerTag: "NoobMaster", role: "Member" },
-                    ].slice(0, fetchedTeam.members || 3);
-                }
-                setTeam(fetchedTeam);
+                setTeam(res.data);
             } else {
                 setError(res.message || "Failed to load team details");
             }
