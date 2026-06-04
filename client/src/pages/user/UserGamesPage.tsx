@@ -1,11 +1,16 @@
-// src/pages/user/UserGames.tsx
-
-import { useEffect, useState, useMemo } from "react";
-import { Empty, Spinner } from "../../components/ui/UI";
+import { useContext, useEffect, useState, useMemo } from "react";
+import { Empty, Spinner, ErrorBox } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
+import { gamesApi } from "../../api_services/games/GamesAPIService";
+import { matchApi } from "../../api_services/matches/MatchesAPIServices";
+import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
+import { teamsApi } from "../../api_services/teams/TeamsAPIService";
+import AuthContext from "../../contexts/auth/AuthContext";
+import type { Game, Tournament, Team } from "../../types/landing/types";
+import type { Match } from "../../types/admin/types";
 
 interface ParticipatedGame {
-  id: number; // Služi kao gameId
+  id: number;
   title: string;
   genre: string;
   tournamentCount: number;
@@ -13,20 +18,25 @@ interface ParticipatedGame {
 
 interface PlayerMatch {
   id: number;
-  gameId: number; // Dodato radi preciznog filtriranja preko ID-ja
-  gameTitle: string; // Zadržano za brzi ispis na kartici meča
+  gameId: number;
+  gameTitle: string;
   tournamentName: string;
   opposingTeam: string;
-  result: "WIN" | "LOSS";
+  result: "WIN" | "LOSS" | "PENDING";
   score: string;
   date: string;
 }
 
 export default function UserGames() {
+  // --- AUTH CONTEXT ---
+  const authContext = useContext(AuthContext);
+
   // --- STATE ZA PODATKE ---
   const [myGames, setMyGames] = useState<ParticipatedGame[]>([]);
   const [recentMatches, setRecentMatches] = useState<PlayerMatch[]>([]);
+  const [userTeams, setUserTeams] = useState<Team[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // --- STATE ZA FILTERE ---
   const [filterGame, setFilterGame] = useState<string | number>("all");
@@ -36,27 +46,116 @@ export default function UserGames() {
     const fetchData = async () => {
       try {
         setIsLoading(true);
+        setError(null);
 
-        // Sinhronizacija sa backend rutama
-        const [gamesRes, matchesRes] = await Promise.all([
-          fetch("/api/users/me/active-games"), // Prilagodi tvojoj ruti za igre igrača
-          fetch("/api/users/me/matches")       // Prilagodi tvojoj ruti za mečeve igrača
+        // Fetch all games, user's matches, and user's teams in parallel
+        const [gamesRes, matchesRes, teamsRes] = await Promise.all([
+          gamesApi.getAll(),
+          matchApi.getLiveMatchesForUser(),
+          teamsApi.getMyTeams()
         ]);
 
-        if (!gamesRes.ok || !matchesRes.ok) {
-          throw new Error("Neuspešno povlačenje podataka sa servera.");
+        if (!gamesRes.success || !matchesRes.success || !teamsRes.success) {
+          throw new Error(gamesRes.message || matchesRes.message || teamsRes.message || "Failed to fetch data");
         }
 
-        const [gamesData, matchesData] = await Promise.all([
-          gamesRes.json(),
-          matchesRes.json()
-        ]);
+        const games = gamesRes.data ?? [];
+        const matches = matchesRes.data ?? [];
+        const teams = teamsRes.data ?? [];
 
-        setMyGames(gamesData);
-        setRecentMatches(matchesData);
+        setUserTeams(teams);
 
-      } catch (error) {
-        console.error("Greška pri učitavanju podataka:", error);
+        // Get unique tournament IDs from matches
+        const uniqueTournamentIds = Array.from(new Set(matches.map(m => m.tournamentId)));
+        
+        // Fetch tournament details for all unique tournaments
+        const tournamentDetailsPromises = uniqueTournamentIds.map(id =>
+          tournametsApi.getTournamnentDetails(id)
+        );
+        const tournamentDetailsResponses = await Promise.all(tournamentDetailsPromises);
+        
+        // Create a map of tournament details for easy lookup
+        const tournamentMap = new Map<number, Tournament>();
+        tournamentDetailsResponses.forEach(res => {
+          if (res.success && res.data?.tournament) {
+            tournamentMap.set(res.data.tournament.id as number, res.data.tournament);
+          }
+        });
+
+        // Transform games to ParticipatedGame format
+        // Group matches by gameId to count tournaments per game
+        const gameToTournaments = new Map<number, Set<number>>();
+        matches.forEach(match => {
+          const tournament = tournamentMap.get(match.tournamentId);
+          if (tournament) {
+            const gameId = Number(tournament.gameId);
+            if (!gameToTournaments.has(gameId)) {
+              gameToTournaments.set(gameId, new Set());
+            }
+            gameToTournaments.get(gameId)!.add(match.tournamentId);
+          }
+        });
+
+        const participatedGames = games
+          .filter(game => gameToTournaments.has(Number(game.id)))
+          .map(game => ({
+            id: Number(game.id),
+            title: game.name,
+            genre: String(game.genre),
+            tournamentCount: gameToTournaments.get(Number(game.id))?.size ?? 0
+          }));
+
+        // Get user's team IDs for determining win/loss
+        const userTeamIds = teams.map(t => Number(t.id));
+
+        // Transform matches to PlayerMatch format
+        const playerMatches = matches.map(match => {
+          // Determine which team the user was on and who the opponent is
+          let userTeamId: number | null = null;
+          let opposingTeamId: number | null = null;
+
+          if (userTeamIds.includes(match.team1Id)) {
+            userTeamId = match.team1Id;
+            opposingTeamId = match.team2Id;
+          } else if (userTeamIds.includes(match.team2Id)) {
+            userTeamId = match.team2Id;
+            opposingTeamId = match.team1Id;
+          }
+
+          // Determine match result
+          let result: "WIN" | "LOSS" | "PENDING" = "PENDING";
+          if (match.status === "completed" || match.status === "played") {
+            if (userTeamId) {
+              if (match.winnerId === userTeamId) {
+                result = "WIN";
+              } else if (match.winnerId !== userTeamId) {
+                result = "LOSS";
+              }
+            }
+          }
+
+          const tournament = tournamentMap.get(match.tournamentId);
+          
+          return {
+            id: match.id,
+            gameId: tournament ? Number(tournament.gameId) : 0,
+            gameTitle: tournament?.name ?? "Tournament Match",
+            tournamentName: tournament?.name ?? `Tournament ${match.tournamentId}`,
+            opposingTeam: `Team ${opposingTeamId ?? match.team2Id}`,
+            result: result,
+            score: match.score || "TBD",
+            date: match.playedAt 
+              ? new Date(match.playedAt).toLocaleDateString() 
+              : new Date(match.scheduledAt).toLocaleDateString()
+          } as PlayerMatch;
+        });
+
+        setMyGames(participatedGames);
+        setRecentMatches(playerMatches);
+
+      } catch (err) {
+        console.error("Error fetching data:", err);
+        setError(err instanceof Error ? err.message : "Failed to load games and matches");
       } finally {
         setIsLoading(false);
       }
@@ -98,6 +197,11 @@ export default function UserGames() {
 
           <div className="space-y-16">
             
+            {/* Error Display */}
+            {error && (
+              <ErrorBox message={error} />
+            )}
+
             {/* GORNJA SEKCIJA: IGRE U KOJIMA JE IGRAO */}
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
