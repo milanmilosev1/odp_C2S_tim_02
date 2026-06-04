@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import type { TeamDetails } from "../../types/landing/types";
 import { Spinner } from "../../components/ui/UI";
+import AuthContext from "../../contexts/auth/AuthContext";
 
 export function TeamDetailsModal({
   teamId,
@@ -12,6 +13,7 @@ export function TeamDetailsModal({
   isOpen: boolean;
   onClose: () => void;
 }) {
+  const authContext = useContext(AuthContext);
   const [team, setTeam] = useState<TeamDetails | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,6 +21,17 @@ export function TeamDetailsModal({
   const [searchGamerTag, setSearchGamerTag] = useState<string>("");
   const [isInviting, setIsInviting] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
+  const [confirmActionType, setConfirmActionType] = useState<string | null>(null);
+  const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Get current user from auth context
+  const currentUserId = authContext?.user?.id;
+  
+  // Find captain member
+  const captainMember = team?.membersList?.find(m => m.role?.toLowerCase() === "captain");
+  const isCaptain = currentUserId && captainMember?.id === currentUserId;
+  const isRegularMember = currentUserId && team?.membersList?.some(m => m.id === currentUserId);
 
   useEffect(() => {
     if (isOpen && teamId) {
@@ -27,6 +40,8 @@ export function TeamDetailsModal({
       setInviteError(null);
       setSearchGamerTag("");
       setCanInvite(false);
+      setConfirmActionType(null);
+      setSelectedMemberId(null);
       
       Promise.all([
         teamsApi.getById(teamId),
@@ -73,6 +88,95 @@ export function TeamDetailsModal({
      } finally {
         setIsInviting(false);
      }
+  };
+
+  const handleRemoveMember = async (memberId: number) => {
+    if (!teamId) return;
+    setIsProcessing(true);
+    try {
+      const res = await teamsApi.removeMember(Number(teamId), memberId);
+      if (res.success) {
+        // Remove member from local state
+        setTeam(prev => prev ? {
+          ...prev,
+          membersList: prev.membersList?.filter(m => m.id !== memberId)
+        } : null);
+        alert("Member removed successfully!");
+      } else {
+        alert(res.message || "Failed to remove member");
+      }
+    } catch {
+      alert("Error removing member");
+    } finally {
+      setIsProcessing(false);
+      setConfirmActionType(null);
+      setSelectedMemberId(null);
+    }
+  };
+
+  const handleTransferCaptaincy = async (newCaptainId: number) => {
+    if (!teamId) return;
+    setIsProcessing(true);
+    try {
+      const res = await teamsApi.transferCaptaincy(Number(teamId), newCaptainId);
+      if (res.success) {
+        // Update team data to reflect new captain
+        setTeam(prev => prev ? {
+          ...prev,
+          membersList: prev.membersList?.map(m => ({
+            ...m,
+            role: m.id === newCaptainId ? "captain" : m.role
+          }))
+        } : null);
+        alert("Captaincy transferred successfully!");
+      } else {
+        alert(res.message || "Failed to transfer captaincy");
+      }
+    } catch {
+      alert("Error transferring captaincy");
+    } finally {
+      setIsProcessing(false);
+      setConfirmActionType(null);
+      setSelectedMemberId(null);
+    }
+  };
+
+  const handleDeleteTeam = async () => {
+    if (!teamId) return;
+    setIsProcessing(true);
+    try {
+      const res = await teamsApi.deleteTeam(Number(teamId));
+      if (res.success) {
+        alert("Team deleted successfully!");
+        onClose();
+      } else {
+        alert(res.message || "Failed to delete team");
+      }
+    } catch {
+      alert("Error deleting team");
+    } finally {
+      setIsProcessing(false);
+      setConfirmActionType(null);
+    }
+  };
+
+  const handleLeaveTeam = async () => {
+    if (!teamId || !currentUserId) return;
+    setIsProcessing(true);
+    try {
+      const res = await teamsApi.removeMember(Number(teamId), currentUserId);
+      if (res.success) {
+        alert("You left the team successfully!");
+        onClose();
+      } else {
+        alert(res.message || "Failed to leave team");
+      }
+    } catch {
+      alert("Error leaving team");
+    } finally {
+      setIsProcessing(false);
+      setConfirmActionType(null);
+    }
   };
 
   if (!isOpen) return null;
@@ -136,8 +240,40 @@ export function TeamDetailsModal({
                   ) : (
                     team.membersList.map(member => (
                       <div key={member.id} className="flex items-center justify-between p-3 rounded-xl bg-black/20 border border-white/5">
-                        <span className="text-sm font-bold text-[#f2f0e4]">{member.gamerTag}</span>
-                        <span className="text-[10px] text-white/40 uppercase tracking-wider">{member.role}</span>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-bold text-[#f2f0e4]">{member.gamerTag}</span>
+                          <span className="text-[10px] text-white/40 uppercase tracking-wider">{member.role || "Member"}</span>
+                        </div>
+                        
+                        {/* Captain Actions */}
+                        {isCaptain && member.id !== currentUserId && (
+                          <div className="flex gap-2">
+                            {member.role?.toLowerCase() !== "captain" && (
+                              <>
+                                <button
+                                  onClick={() => {
+                                    setConfirmActionType("remove");
+                                    setSelectedMemberId(member.id);
+                                  }}
+                                  disabled={isProcessing}
+                                  className="px-3 py-1 rounded-lg bg-red-500/10 text-red-400 text-[10px] font-bold tracking-widest uppercase hover:bg-red-500/20 focus:outline-none disabled:opacity-50 transition-colors border border-red-500/20"
+                                >
+                                  Remove
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setConfirmActionType("transfer");
+                                    setSelectedMemberId(member.id);
+                                  }}
+                                  disabled={isProcessing}
+                                  className="px-3 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-[10px] font-bold tracking-widest uppercase hover:bg-amber-500/20 focus:outline-none disabled:opacity-50 transition-colors border border-amber-500/20"
+                                >
+                                  Make Captain
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))
                   )}
@@ -172,14 +308,161 @@ export function TeamDetailsModal({
 
             </div>
 
-            <div className="pt-6 mt-2 border-t border-white/10 flex justify-end">
+            <div className="pt-6 mt-2 border-t border-white/10 flex justify-end gap-3">
+              {/* Delete Team Button (Captain Only) */}
+              {isCaptain && (
+                <button
+                  onClick={() => setConfirmActionType("deleteTeam")}
+                  disabled={isProcessing}
+                  className="px-6 py-3 rounded-xl bg-red-600 text-white text-xs font-black tracking-widest uppercase hover:bg-red-700 focus:outline-none disabled:opacity-50 transition-all shadow-lg shadow-red-500/20"
+                >
+                  Delete Team
+                </button>
+              )}
+
+              {/* Leave Team Button (Regular Members Only) */}
+              {isRegularMember && !isCaptain && (
+                <button
+                  onClick={() => setConfirmActionType("leave")}
+                  disabled={isProcessing}
+                  className="px-6 py-3 rounded-xl bg-orange-600 text-white text-xs font-black tracking-widest uppercase hover:bg-orange-700 focus:outline-none disabled:opacity-50 transition-all shadow-lg shadow-orange-500/20"
+                >
+                  Leave Team
+                </button>
+              )}
+
               <button
                 onClick={onClose}
-                className="px-8 py-3 rounded-xl bg-[#f2f0e4] text-[#080b0f] text-xs font-black tracking-widest uppercase hover:bg-white transition-all shadow-lg hover:shadow-white/20"
+                disabled={isProcessing}
+                className="px-8 py-3 rounded-xl bg-[#f2f0e4] text-[#080b0f] text-xs font-black tracking-widest uppercase hover:bg-white transition-all shadow-lg hover:shadow-white/20 disabled:opacity-50"
               >
                 Close
               </button>
             </div>
+
+            {/* Confirmation Dialog */}
+            {confirmActionType && (
+              <div className="fixed inset-0 z-300 flex items-center justify-center p-4">
+                <div 
+                  className="absolute inset-0 bg-black/60 backdrop-blur-md" 
+                  onClick={() => {
+                    setConfirmActionType(null);
+                    setSelectedMemberId(null);
+                  }}
+                />
+                
+                <div className="relative bg-[#0d1117] border border-white/10 rounded-2xl p-6 max-w-sm shadow-2xl">
+                  {confirmActionType === "remove" && selectedMemberId && (
+                    <>
+                      <h3 className="text-lg font-bold text-[#f2f0e4] mb-2">Remove Member?</h3>
+                      <p className="text-sm text-[#f2f0e4]/70 mb-6">
+                        Are you sure you want to remove this member from the team? This action cannot be undone.
+                      </p>
+                      <div className="flex gap-3 justify-end">
+                        <button
+                          onClick={() => {
+                            setConfirmActionType(null);
+                            setSelectedMemberId(null);
+                          }}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleRemoveMember(selectedMemberId)}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-red-500 text-white text-xs font-bold uppercase hover:bg-red-600 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          {isProcessing ? "..." : "Remove"}
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {confirmActionType === "transfer" && selectedMemberId && (
+                    <>
+                      <h3 className="text-lg font-bold text-[#f2f0e4] mb-2">Transfer Captaincy?</h3>
+                      <p className="text-sm text-[#f2f0e4]/70 mb-6">
+                        Are you sure you want to transfer captaincy to this member? You will become a regular member.
+                      </p>
+                      <div className="flex gap-3 justify-end">
+                        <button
+                          onClick={() => {
+                            setConfirmActionType(null);
+                            setSelectedMemberId(null);
+                          }}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleTransferCaptaincy(selectedMemberId)}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-amber-500 text-white text-xs font-bold uppercase hover:bg-amber-600 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          {isProcessing ? "..." : "Transfer"}
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {confirmActionType === "deleteTeam" && (
+                    <>
+                      <h3 className="text-lg font-bold text-[#f2f0e4] mb-2">Delete Team?</h3>
+                      <p className="text-sm text-[#f2f0e4]/70 mb-2">
+                        Are you sure you want to delete this team? This action is permanent and cannot be undone.
+                      </p>
+                      <p className="text-xs text-red-400 mb-6">
+                        ⚠️ All team data, members, and registrations will be deleted.
+                      </p>
+                      <div className="flex gap-3 justify-end">
+                        <button
+                          onClick={() => setConfirmActionType(null)}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handleDeleteTeam}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-bold uppercase hover:bg-red-700 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          {isProcessing ? "..." : "Delete"}
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {confirmActionType === "leave" && (
+                    <>
+                      <h3 className="text-lg font-bold text-[#f2f0e4] mb-2">Leave Team?</h3>
+                      <p className="text-sm text-[#f2f0e4]/70 mb-6">
+                        Are you sure you want to leave this team? You can request an invitation to rejoin later.
+                      </p>
+                      <div className="flex gap-3 justify-end">
+                        <button
+                          onClick={() => setConfirmActionType(null)}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handleLeaveTeam}
+                          disabled={isProcessing}
+                          className="px-4 py-2 rounded-lg bg-orange-500 text-white text-xs font-bold uppercase hover:bg-orange-600 focus:outline-none disabled:opacity-50 transition-colors"
+                        >
+                          {isProcessing ? "..." : "Leave"}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
           </>
         ) : null}
       </div>
