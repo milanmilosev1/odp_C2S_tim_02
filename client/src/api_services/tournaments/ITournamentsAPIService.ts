@@ -15,5 +15,6 @@ export default interface ITournamentsAPIService{
     generateBracket(tournamentId: number): Promise<ApiResponse<Tournament>>;
     addTournamentToWatchList(tournamentId: number, userId: number): Promise<ApiResponse<Tournament>>;
     removeTournamentFromWatchList(tournamentId: number, userId: number): Promise<ApiResponse<Tournament>>;
+    getWatchedTournaments(userId: number): Promise<ApiResponse<Tournament[]>>;
 
 }  

@@ -100,5 +100,14 @@ export const tournametsApi: ITournametsAPIService = {
                 data: { userId: userId } // Express delete ponekad traži userId u body-ju kroz data config
             })
             .then(r => r.data).catch(e => err(e, "Failed to remove tournament from watchlist"));
+    },
+
+    async getWatchedTournaments(userId: number): Promise<ApiResponse<Tournament[]>> {
+        return await axios.get<ApiResponse<Tournament[]>>(
+            `${BASE}/user/${userId}/watchlist`,
+            { headers: authHeader() }
+        )
+        .then(r => r.data)
+        .catch(e => err(e, "Failed to load watched tournaments"));
     }
 }
