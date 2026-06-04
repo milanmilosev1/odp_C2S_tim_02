@@ -124,4 +124,16 @@ export const teamsApi = {
       .then((r) => r.data)
       .catch((e) => err(e, "Failed to remove member"));
   },
+
+  /** Transfer captaincy to another member */
+  async transferCaptaincy(teamId: number, newCaptainId: number): Promise<ApiResponse<void>> {
+    return axios
+      .put<ApiResponse<void>>(
+        `${BASE}/${teamId}/transfer-captain`,
+        { newCaptainId },
+        { headers: authHeader() }
+      )
+      .then((r) => r.data)
+      .catch((e) => err(e, "Failed to transfer captaincy"));
+  },
 };
