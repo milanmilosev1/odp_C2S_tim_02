@@ -22,6 +22,9 @@ export default function UserDashboard() {
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [isTournamentsLoading, setIsTournamentsLoading] = useState(true);
+  const [watchedTournaments, setWatchedTournaments] = useState<Tournament[]>([]);
+  const [isWatchedTournamentsLoading, setIsWatchedTournamentsLoading] = useState(true);
+  const [watchedTournamentsError, setWatchedTournamentsError] = useState("");
 
   const [selectedInvite, setSelectedInvite] = useState<Invitation | null>(null);
 
@@ -64,7 +67,19 @@ export default function UserDashboard() {
       })
       .catch(() => {})
       .finally(() => setIsTournamentsLoading(false));
-  }, []);
+
+    // Fetch watched tournaments if user is authenticated
+    if (user?.id) {
+      setIsWatchedTournamentsLoading(true);
+      tournametsApi.getWatchedTournaments(Number(user.id))
+        .then(res => {
+          if (res.success) setWatchedTournaments(res.data ?? []);
+          else setWatchedTournamentsError(res.message || "Failed to load watched tournaments");
+        })
+        .catch(() => setWatchedTournamentsError("Connection error"))
+        .finally(() => setIsWatchedTournamentsLoading(false));
+    }
+  }, [user?.id]);
 
   const handleRespondToInvite = async (teamId: number, accept: boolean) => {
     try {
@@ -202,7 +217,34 @@ export default function UserDashboard() {
                 <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
               <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
-                <Empty message="You are not currently enrolled in any tournaments." />
+                {isWatchedTournamentsLoading ? (
+                  <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                ) : watchedTournamentsError ? (
+                  <ErrorBox message={watchedTournamentsError} />
+                ) : watchedTournaments.length === 0 ? (
+                  <Empty message="You are not currently watching any tournaments." />
+                ) : (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {watchedTournaments.map((tournament) => (
+                      <div
+                        key={tournament.id}
+                        onClick={() => navigate(`/tournaments/${tournament.id}`)}
+                        className="group flex flex-col justify-between p-6 rounded-2xl bg-[#0d1117]/50 border border-white/5 hover:border-[#f2f0e4]/20 transition-all cursor-pointer"
+                      >
+                        <div>
+                          <p className="font-bold text-[#f2f0e4] tracking-tight group-hover:text-blue-400 transition-colors">{tournament.name}</p>
+                          <p className="text-[10px] text-blue-400 font-bold tracking-widest uppercase mt-1">{tournament.format}</p>
+                        </div>
+                        <div className="flex items-center justify-between mt-4 pt-4 border-t border-white/5">
+                          <span className="text-[10px] text-white/50 uppercase">{tournament.status}</span>
+                          <div className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-[#f2f0e4] group-hover:text-[#080b0f] transition-all">
+                            <span className="text-xs">★</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
 
