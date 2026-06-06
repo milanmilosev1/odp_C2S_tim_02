@@ -328,6 +328,25 @@ export default class TournamentService implements ITournamentService {
         return created;
     }
 
+    public async getWatchedTournaments(userId: number): Promise<Tournament[]> {
+    if (!this.isValidId(userId)) {
+        return [];
+    }
+
+    const watchlistItems = await this.watchlistQueries.findByUserId(userId);
+    const tournaments: Tournament[] = [];
+
+    for (const item of watchlistItems) {
+        const tournament = await this.tournamentQueries.findById(item.tournamentId);
+
+        if (this.exists(tournament)) {
+            tournaments.push(tournament);
+        }
+    }
+
+    return tournaments;
+}
+
     public async removeFromWatchlist(
         tournamentId: number,
         userId: number

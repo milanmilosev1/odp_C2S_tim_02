@@ -17,6 +17,7 @@ export default class TournamentController {
         private readonly auditLogCommands: IAuditLogCommands
     ) {
         this.router.get("/", this.getAll.bind(this));
+        this.router.get("/user/:userId/watchlist", authenticate, this.getWatchedTournaments.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.post("/", authenticate, this.create.bind(this));
         this.router.put("/:id", authenticate, this.update.bind(this));
@@ -252,6 +253,49 @@ export default class TournamentController {
             res.status(500).json({ success: false, message: "Internal server error" });
         }
     }
+
+    private async getWatchedTournaments(req: Request, res: Response): Promise<void> {
+    try {
+        const requestedUserId = parseInt(req.params.userId as string, 10);
+        const authenticatedUserId = req.user?.id;
+
+        if (isNaN(requestedUserId)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid user id"
+            });
+            return;
+        }
+
+        if (!authenticatedUserId) {
+            res.status(401).json({
+                success: false,
+                message: "Unauthorized"
+            });
+            return;
+        }
+
+        if (requestedUserId !== authenticatedUserId) {
+            res.status(403).json({
+                success: false,
+                message: "Forbidden"
+            });
+            return;
+        }
+
+        const tournaments = await this.tournamentService.getWatchedTournaments(authenticatedUserId);
+
+        res.status(200).json({
+            success: true,
+            data: tournaments
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+}
 
     private async addToWatchlist(req: Request, res: Response): Promise<void> {
     try {

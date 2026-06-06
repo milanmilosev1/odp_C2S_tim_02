@@ -27,4 +27,5 @@ export default interface ITournamentService {
     generateBracket(tournamentId: number): Promise<boolean>;
     addToWatchlist(tournamentId: number, userId: number): Promise<boolean>;
     removeFromWatchlist(tournamentId: number, userId: number): Promise<boolean>;
+    getWatchedTournaments(userId: number): Promise<Tournament[]>;
 }

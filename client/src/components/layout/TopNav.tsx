@@ -59,7 +59,7 @@ useEffect(() => {
         <div className="hidden lg:flex items-center gap-16">
           {[
             { to: "/tournaments", label: "TOURNAMENTS" },
-            { to: "/games", label: "GAMES" },
+            { to: "/watchlist", label: "WATCHLIST" },
             { to: "/teams", label: "TEAMS" }
           ].map((link) => (
             <button
