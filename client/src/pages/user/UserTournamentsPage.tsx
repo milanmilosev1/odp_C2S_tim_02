@@ -24,7 +24,6 @@ export default function UserTournamentsPage() {
 
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [myTeams, setMyTeams] = useState<Team[]>([]);
-  const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [watchedTournamentIds, setWatchedTournamentIds] = useState<number[]>([]);
 
@@ -77,11 +76,10 @@ export default function UserTournamentsPage() {
         ? tournametsApi.getWatchedTournaments(Number(user.id))
         : Promise.resolve({ success: true, data: [] as Tournament[] });
 
-      const [tRes, teamsRes, gamesRes, allTeamsRes, watchlistRes] = await Promise.all([
+      const [tRes, teamsRes, gamesRes, watchlistRes] = await Promise.all([
         tournametsApi.getAll(),
         teamsApi.getMyTeams(),
         gamesApi.getAll(),
-        teamsApi.getAll(),
         watchlistPromise,
       ]);
 
@@ -100,7 +98,6 @@ export default function UserTournamentsPage() {
       }
 
       if (teamsRes.success) setMyTeams(teamsRes.data ?? []);
-      if (allTeamsRes.success) setAllTeams(allTeamsRes.data ?? []);
       if (gamesRes.success) setGames(gamesRes.data ?? []);
 
       if (watchlistRes.success) {
