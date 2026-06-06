@@ -141,14 +141,30 @@ export default class TournamentController {
                 return;
             }
 
-            const registration = await this.tournamentRegistrationService.registerTeam(tournamentId, teamId, userId);
+            const playerIds = Array.isArray(req.body?.playerIds) ? req.body.playerIds.map(Number) : [];
+            const substituteUserId =
+                req.body?.substituteUserId === null || req.body?.substituteUserId === undefined || req.body?.substituteUserId === ""
+                    ? null
+                    : Number(req.body.substituteUserId);
+
+            const registration = await this.tournamentRegistrationService.registerTeam(
+                tournamentId,
+                teamId,
+                userId,
+                playerIds,
+                substituteUserId
+            );
             
             if (!registration || registration.tournamentId === 0 || registration.teamId === 0) { 
                 res.status(400).json({ success: false, message: "Failed to register team" }); 
                 return; 
             }
 
-            await this.writeAudit(req, "REGISTER_TEAM_FOR_TOURNAMENT", "TournamentRegistration", tournamentId, { teamId });
+            await this.writeAudit(req, "REGISTER_TEAM_FOR_TOURNAMENT", "TournamentRegistration", tournamentId, {
+                teamId,
+                playerIds,
+                substituteUserId
+            });
             res.status(200).json({ success: true, data: registration, message: "Team registered successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });

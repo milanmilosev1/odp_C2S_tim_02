@@ -5,7 +5,7 @@ import { MatchStatus } from "../../enums/MatchStatus";
 export default interface IMatchCommands {
     create(match: Match): Promise<Match>;
 
-    createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<boolean>;
+    createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<Match>;
 
     update(match: Match): Promise<boolean>;
 

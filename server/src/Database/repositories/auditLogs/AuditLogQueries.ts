@@ -1,6 +1,6 @@
 import { RowDataPacket } from "mysql2";
 import AuditLog from "../../../Domain/models/AuditLog";
-import IAuditLogQueries from "../../../Domain/repositories/auditLog/IAuditLogQueries";
+import IAuditLogQueries, { TournamentRegistrationRoster } from "../../../Domain/repositories/auditLog/IAuditLogQueries";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 
@@ -119,6 +119,57 @@ export default class AuditLogQueries implements IAuditLogQueries {
         } catch (err) {
             this.logger.error("AuditLogQueries", "countAll failed", err);
             return 0;
+        } finally {
+            res.conn.release();
+        }
+    }
+
+    async findLatestTournamentRegistrationRoster(
+        tournamentId: number,
+        teamId: number
+    ): Promise<TournamentRegistrationRoster | null> {
+        const res = await this.db.getReadConnection();
+
+        if (!res) return null;
+
+        try {
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `
+                SELECT details
+                FROM auditLogs
+                WHERE action = 'REGISTER_TEAM_FOR_TOURNAMENT'
+                  AND entity = 'TournamentRegistration'
+                  AND entityId = ?
+                  AND CAST(JSON_UNQUOTE(JSON_EXTRACT(details, '$.teamId')) AS UNSIGNED) = ?
+                ORDER BY createdAt DESC
+                LIMIT 1
+                `,
+                [tournamentId, teamId]
+            );
+
+            if (rows.length === 0) {
+                return null;
+            }
+
+            const details =
+                typeof rows[0].details === "string"
+                    ? JSON.parse(rows[0].details)
+                    : rows[0].details;
+
+            if (!Array.isArray(details?.playerIds)) {
+                return null;
+            }
+
+            return {
+                playerIds: details.playerIds.map(Number).filter((id: number) => Number.isInteger(id) && id > 0),
+                substituteUserId:
+                    details.substituteUserId === null || details.substituteUserId === undefined
+                        ? null
+                        : Number(details.substituteUserId)
+            };
+        } catch (err) {
+            this.logger.error("AuditLogQueries", "findLatestTournamentRegistrationRoster failed", err);
+            return null;
         } finally {
             res.conn.release();
         }

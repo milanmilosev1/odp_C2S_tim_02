@@ -47,10 +47,14 @@ export const tournametsApi: ITournametsAPIService = {
             .then(r => r.data).catch(e => err(e, "Failed to delete tournament"));
     },
 
-    async registerTeamToTournament(tournamentId: number, teamId: number) {
+    async registerTeamToTournament(
+        tournamentId: number,
+        teamId: number,
+        roster?: { playerIds: number[]; substituteUserId?: number | null }
+    ) {
         return await axios.post<ApiResponse<Registration>>(
             `${BASE}/${tournamentId}/register/${teamId}`,
-            {}, 
+            roster ?? {},
             { headers: authHeader() }
         )
         .then(r => r.data)

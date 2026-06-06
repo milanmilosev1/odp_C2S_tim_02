@@ -9,7 +9,11 @@ export default interface ITournamentsAPIService{
     //TODO: Change to update enum
     updateTournamentInfo(tournamentId: number, updated: Tournament): Promise<ApiResponse<Tournament>>;
     deleteTournament(tournamentId: number): Promise<ApiResponse<boolean>>;
-    registerTeamToTournament(tournamentId: number, teamId: number): Promise<ApiResponse<Registration>>;
+    registerTeamToTournament(
+        tournamentId: number,
+        teamId: number,
+        roster?: { playerIds: number[]; substituteUserId?: number | null }
+    ): Promise<ApiResponse<Registration>>;
     deregisterTeamFromTournament(tournamentId: number, teamId: number): Promise<ApiResponse<Tournament>>;
     confirmRegistration(tournamentId: number, teamId: number, accepted?: boolean): Promise<ApiResponse<Tournament>>;
     generateBracket(tournamentId: number): Promise<ApiResponse<Tournament>>;

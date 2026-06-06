@@ -73,7 +73,6 @@ export function BracketPanel({
   matches,
   rounds,
   roundNumbers,
-  bracketTeamNames,
   teamMaps,
   canEditMatch,
   onSelectMatch
@@ -84,7 +83,6 @@ export function BracketPanel({
   matches: Match[];
   rounds: Record<number, Match[]>;
   roundNumbers: number[];
-  bracketTeamNames?: string[];
   teamMaps: TeamMaps;
   canEditMatch: (match: Match) => boolean;
   onSelectMatch: (match: Match) => void;
@@ -107,11 +105,13 @@ export function BracketPanel({
         </div>
       ) : (
         <div className="overflow-x-auto pb-4">
-          {bracketTeamNames && (
-            <div className="mb-6">
-              <BracketDiagram teamNames={bracketTeamNames} teamCount={selectedTournament?.teamCount} />
-            </div>
-          )}
+          <div className="mb-6">
+            <BracketDiagram
+              matches={matches}
+              teamCount={selectedTournament?.teamCount}
+              getTeamName={(teamId) => teamMaps.tags[teamId] ?? `Team #${teamId}`}
+            />
+          </div>
           <div className="flex gap-10 min-w-max">
             {roundNumbers.map((round) => (
               <BracketRound

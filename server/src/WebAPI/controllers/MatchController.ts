@@ -17,6 +17,7 @@ export default class MatchController {
     ) {
         this.router.get("/tournament/:tournamentId", this.getByTournamentId.bind(this));
         this.router.post("/tournament/:tournamentId", authenticate, authorize(UserRole.ADMIN), this.createTournamentMatch.bind(this));
+        this.router.get("/:matchId/players", this.getPlayersByMatchId.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.patch("/:matchId/result", authenticate, authorize(UserRole.ADMIN), this.updateResult.bind(this));
         this.router.post("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.addPlayer.bind(this));
@@ -61,6 +62,23 @@ export default class MatchController {
         }
     }
 
+    private async getPlayersByMatchId(req: Request, res: Response): Promise<void> {
+        try {
+            const matchId = parseInt(<string>req.params.matchId, 10);
+
+            if (isNaN(matchId)) {
+                res.status(400).json({ success: false, message: "Invalid match id" });
+                return;
+            }
+
+            const players = await this.matchPlayerService.getPlayersByMatchId(matchId);
+
+            res.status(200).json({ success: true, data: players });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Internal server error" });
+        }
+    }
+
     private async createTournamentMatch(req: Request, res: Response): Promise<void> {
         try {
             const tournamentId = parseInt(<string>req.params.tournamentId, 10);
@@ -76,7 +94,7 @@ export default class MatchController {
                 return;
             }
 
-            const success = await this.matchService.createFromTournament(
+            const match = await this.matchService.createFromTournament(
                 tournamentId,
                 Number(team1Id),
                 Number(team2Id),
@@ -84,12 +102,12 @@ export default class MatchController {
                 MatchStatus.SCHEDULED
             );
 
-            if (!success) {
+            if (!match || match.id === 0) {
                 res.status(400).json({ success: false, message: "Failed to create match" });
                 return;
             }
 
-            res.status(201).json({ success: true, message: "Match created successfully" });
+            res.status(201).json({ success: true, data: match, message: "Match created successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
         }

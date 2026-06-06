@@ -27,6 +27,11 @@ export const matchApi : IMatchesAPIServices = {
             .then(r => r.data).catch(e => err(e, "Failed to fetch match details"));
     },
 
+    async getPlayersByMatchId(matchId: number){
+        return await axios.get<ApiResponse<MatchPlayer[]>>(BASE + "/" + matchId + "/players", {headers: authHeader()})
+            .then(r => r.data).catch(e => err(e, "Failed to fetch match players"));
+    },
+
     async updateMatchScore(matchId: number, score: string){
         return await axios.patch<ApiResponse<Match>>(BASE + "/" + matchId + "/result", 
             {score: score}, {headers: authHeader()})

@@ -1,5 +1,6 @@
 export type TeamMaps = {
   names: Record<number, string>;
+  tags: Record<number, string>;
   logos: Record<number, string>;
 };
 
