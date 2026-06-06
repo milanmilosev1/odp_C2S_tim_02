@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from "react";
-import type { Tournament, Game } from "../../types/landing/types";
+import type { Tournament, Game, Team } from "../../types/landing/types";
+import type { Match } from "../../types/admin/types";
 import { BracketDiagram } from "./BracketDiagram";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import AuthContext from "../../contexts/auth/AuthContext";
@@ -9,12 +10,15 @@ type TournamentModalProps = {
   isOpen: boolean;
   onClose: () => void;
   games?: Game[];
+  teams?: Team[];
 };
 
-export function TournamentModal({ tournament, isOpen, onClose, games = [] }: TournamentModalProps) {
+export function TournamentModal({ tournament, isOpen, onClose, games = [], teams = [] }: TournamentModalProps) {
   const authContext = useContext(AuthContext);
   const [isWatched, setIsWatched] = useState(false);
   const [isLoadingWatchlist, setIsLoadingWatchlist] = useState(false);
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [isLoadingBracket, setIsLoadingBracket] = useState(false);
 
   const currentUserId = authContext?.user?.id;
   const isAuthenticated = !!authContext?.user;
@@ -34,6 +38,37 @@ export function TournamentModal({ tournament, isOpen, onClose, games = [] }: Tou
       checkIfWatched();
     }
   }, [isOpen, tournament?.id, currentUserId, isAuthenticated]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    const loadTournamentBracket = async () => {
+      if (!isOpen || !tournament) {
+        setMatches([]);
+        return;
+      }
+
+      setIsLoadingBracket(true);
+
+      try {
+        const response = await tournametsApi.getTournamnentDetails(Number(tournament.id));
+
+        if (isActive) {
+          setMatches(response.success && response.data ? response.data.matches ?? [] : []);
+        }
+      } finally {
+        if (isActive) {
+          setIsLoadingBracket(false);
+        }
+      }
+    };
+
+    loadTournamentBracket();
+
+    return () => {
+      isActive = false;
+    };
+  }, [isOpen, tournament?.id]);
 
   const checkIfWatched = async () => {
     if (!tournament || !currentUserId) return;
@@ -69,6 +104,11 @@ export function TournamentModal({ tournament, isOpen, onClose, games = [] }: Tou
   const getGameName = (gameId: number | string): string => {
     const game = games.find((g) => String(g.id) === String(gameId));
     return game ? game.name : `Game #${gameId}`;
+  };
+
+  const getTeamName = (teamId: number): string => {
+    const team = teams.find((candidate) => Number(candidate.id) === Number(teamId));
+    return team?.tag ?? `Team #${teamId}`;
   };
 
   if (!isOpen || !tournament) return null;
@@ -152,7 +192,17 @@ export function TournamentModal({ tournament, isOpen, onClose, games = [] }: Tou
 
             <div>
               <p className="text-xs uppercase tracking-[0.28em] text-white/50 mb-3">Bracket</p>
-              <BracketDiagram teamCount={tournament.teamCount} />
+              {isLoadingBracket ? (
+                <div className="rounded-[32px] border border-white/10 bg-white/5 px-6 py-12 text-center">
+                  <p className="text-xs uppercase tracking-[0.28em] text-white/35">Loading bracket</p>
+                </div>
+              ) : matches.length > 0 ? (
+                <BracketDiagram matches={matches} getTeamName={getTeamName} />
+              ) : (
+                <div className="rounded-[32px] border border-dashed border-white/10 bg-white/5 px-6 py-12 text-center">
+                  <p className="text-sm text-white/45">No bracket has been generated for this tournament yet.</p>
+                </div>
+              )}
             </div>
           </div>
         </div>

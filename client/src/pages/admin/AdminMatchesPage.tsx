@@ -21,7 +21,7 @@ const authHeader = () => {
   return token ? { Authorization: `Bearer ${token}` } : {};
 };
 
-const emptyTeamMaps = (): TeamMaps => ({ names: {}, logos: {} });
+const emptyTeamMaps = (): TeamMaps => ({ names: {}, tags: {}, logos: {} });
 
 function apiErrorMessage(error: unknown, fallback = "Connection error"): string {
   if (!axios.isAxiosError(error)) return fallback;
@@ -41,23 +41,6 @@ function groupMatchesByRound(matches: Match[]): Record<number, Match[]> {
     (acc[match.round] = acc[match.round] ?? []).push(match);
     return acc;
   }, {});
-}
-
-function buildBracketTeamNames(matches: Match[], teamNames: Record<number, string>): string[] | undefined {
-  if (matches.length === 0) return undefined;
-
-  const minRound = Math.min(...matches.map((match) => match.round));
-  const firstRoundMatches = matches
-    .filter((match) => match.round === minRound)
-    .sort((a, b) => a.id - b.id);
-  const slots = Array.from({ length: firstRoundMatches.length * 2 }, () => "TBD");
-
-  firstRoundMatches.forEach((match, index) => {
-    slots[index * 2] = teamNames[match.team1Id] ?? `Team #${match.team1Id}`;
-    slots[index * 2 + 1] = teamNames[match.team2Id] ?? `Team #${match.team2Id}`;
-  });
-
-  return slots;
 }
 
 export default function AdminMatchesPage() {
@@ -98,17 +81,19 @@ export default function AdminMatchesPage() {
       ].filter(Boolean))
     ];
     const names: Record<number, string> = {};
+    const tags: Record<number, string> = {};
     const logos: Record<number, string> = {};
 
     await Promise.allSettled(
       ids.map(async (id) => {
-        const res = await axios.get<{ success: boolean; data: { name: string; logo?: string } }>(
+        const res = await axios.get<{ success: boolean; data: { name: string; tag?: string; logo?: string } }>(
           `${TEAMS_BASE}/${id}`,
           { headers: authHeader() }
         );
 
         if (res.data.success && res.data.data?.name) {
           names[id] = res.data.data.name;
+          if (res.data.data.tag) tags[id] = res.data.data.tag;
           if (res.data.data.logo) logos[id] = res.data.data.logo;
         }
       })
@@ -116,6 +101,7 @@ export default function AdminMatchesPage() {
 
     setTeamMaps((prev) => ({
       names: { ...prev.names, ...names },
+      tags: { ...prev.tags, ...tags },
       logos: { ...prev.logos, ...logos }
     }));
   }, []);
@@ -366,7 +352,6 @@ export default function AdminMatchesPage() {
     : null;
   const rounds = groupMatchesByRound(matches);
   const roundNumbers = Object.keys(rounds).map(Number).sort((a, b) => a - b);
-  const bracketTeamNames = buildBracketTeamNames(matches, teamMaps.names);
   const latestRound = roundNumbers.length > 0 ? Math.max(...roundNumbers) : 0;
   const canEditMatch = (match: Match) => match.round === latestRound;
 
@@ -412,7 +397,6 @@ export default function AdminMatchesPage() {
         matches={matches}
         rounds={rounds}
         roundNumbers={roundNumbers}
-        bracketTeamNames={bracketTeamNames}
         teamMaps={teamMaps}
         canEditMatch={canEditMatch}
         onSelectMatch={setSelectedMatch}

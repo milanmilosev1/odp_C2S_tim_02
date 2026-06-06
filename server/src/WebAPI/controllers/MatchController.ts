@@ -17,6 +17,7 @@ export default class MatchController {
     ) {
         this.router.get("/tournament/:tournamentId", this.getByTournamentId.bind(this));
         this.router.post("/tournament/:tournamentId", authenticate, authorize(UserRole.ADMIN), this.createTournamentMatch.bind(this));
+        this.router.get("/:matchId/players", this.getPlayersByMatchId.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.patch("/:matchId/result", authenticate, authorize(UserRole.ADMIN), this.updateResult.bind(this));
         this.router.post("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.addPlayer.bind(this));
@@ -56,6 +57,23 @@ export default class MatchController {
             if (!match) { res.status(404).json({ success: false, message: "Match not found" }); return; }
 
             res.status(200).json({ success: true, data: match });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Internal server error" });
+        }
+    }
+
+    private async getPlayersByMatchId(req: Request, res: Response): Promise<void> {
+        try {
+            const matchId = parseInt(<string>req.params.matchId, 10);
+
+            if (isNaN(matchId)) {
+                res.status(400).json({ success: false, message: "Invalid match id" });
+                return;
+            }
+
+            const players = await this.matchPlayerService.getPlayersByMatchId(matchId);
+
+            res.status(200).json({ success: true, data: players });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
         }

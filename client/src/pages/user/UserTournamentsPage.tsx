@@ -5,12 +5,19 @@ import { TopNav } from "../../components/layout/TopNav";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
+import { matchApi } from "../../api_services/matches/MatchesAPIServices";
 import type { Tournament, Team, Game, Registration, TeamDetails } from "../../types/landing/types";
-import type { Match } from "../../types/admin/types";
+import type { Match, MatchPlayer } from "../../types/admin/types";
 
 type PastTournamentDetails = {
   tournament: Tournament;
   matches: Match[];
+};
+
+type PastMatchDetails = {
+  match: Match;
+  players: MatchPlayer[];
+  teamDetails: Record<number, TeamDetails>;
 };
 
 export default function UserTournamentsPage() {
@@ -22,6 +29,7 @@ export default function UserTournamentsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRegistering, setIsRegistering] = useState(false);
   const [isPastDetailsLoading, setIsPastDetailsLoading] = useState(false);
+  const [isPastMatchLoading, setIsPastMatchLoading] = useState(false);
 
   // --- FILTER STATE ---
   const [searchTerm, setSearchTerm] = useState("");
@@ -31,6 +39,7 @@ export default function UserTournamentsPage() {
 
   const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
   const [selectedPastTournament, setSelectedPastTournament] = useState<PastTournamentDetails | null>(null);
+  const [selectedPastMatch, setSelectedPastMatch] = useState<PastMatchDetails | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string>("");
   const [selectedTeamDetails, setSelectedTeamDetails] = useState<TeamDetails | null>(null);
   const [selectedRosterIds, setSelectedRosterIds] = useState<number[]>([]);
@@ -377,6 +386,7 @@ export default function UserTournamentsPage() {
 
   const handlePastTournamentSelect = async (tournament: Tournament) => {
     setIsPastDetailsLoading(true);
+    setSelectedPastMatch(null);
 
     try {
       const response = await tournametsApi.getTournamnentDetails(Number(tournament.id));
@@ -395,6 +405,55 @@ export default function UserTournamentsPage() {
     } finally {
       setIsPastDetailsLoading(false);
     }
+  };
+
+  const handlePastMatchSelect = async (match: Match) => {
+    setIsPastMatchLoading(true);
+    setSelectedPastMatch({
+      match,
+      players: [],
+      teamDetails: {}
+    });
+
+    try {
+      const [playersResponse, team1Response, team2Response] = await Promise.all([
+        matchApi.getPlayersByMatchId(match.id),
+        teamsApi.getById(String(match.team1Id)),
+        teamsApi.getById(String(match.team2Id))
+      ]);
+
+      const teamDetails: Record<number, TeamDetails> = {};
+
+      if (team1Response.success && team1Response.data) {
+        teamDetails[match.team1Id] = team1Response.data;
+      }
+
+      if (team2Response.success && team2Response.data) {
+        teamDetails[match.team2Id] = team2Response.data;
+      }
+
+      setSelectedPastMatch({
+        match,
+        players: playersResponse.success ? playersResponse.data ?? [] : [],
+        teamDetails
+      });
+    } finally {
+      setIsPastMatchLoading(false);
+    }
+  };
+
+  const getMatchRoster = (match: Match, teamId: number) => {
+    if (!selectedPastMatch || selectedPastMatch.match.id !== match.id) return [];
+
+    return selectedPastMatch.players.filter((player) => Number(player.teamId) === Number(teamId));
+  };
+
+  const getMatchPlayerName = (teamId: number, userId: number) => {
+    const member = selectedPastMatch?.teamDetails[teamId]?.membersList?.find(
+      (teamMember) => Number(teamMember.id) === Number(userId)
+    );
+
+    return member?.gamerTag ?? `Player #${userId}`;
   };
 
   const selectStyle = "bg-[#0d1117] border border-white/10 rounded-lg px-3 py-2 text-[10px] font-bold text-[#f2f0e4] focus:border-blue-500/50 outline-none cursor-pointer uppercase tracking-wider transition-all hover:border-white/20 w-full";
@@ -831,9 +890,11 @@ export default function UserTournamentsPage() {
                                   Round {round}
                                 </p>
                                 {(pastTournamentRounds[round] ?? []).map((match) => (
-                                  <div
+                                  <button
                                     key={match.id}
-                                    className="rounded-xl border border-white/10 bg-black/20 p-3 space-y-2"
+                                    type="button"
+                                    onClick={() => handlePastMatchSelect(match)}
+                                    className="w-full text-left rounded-xl border border-white/10 bg-black/20 p-3 space-y-2 transition-all hover:border-blue-500/40 hover:bg-blue-500/10 focus:outline-none focus:border-blue-400"
                                   >
                                     <div className={`text-xs font-bold truncate ${match.winnerId === match.team1Id ? "text-emerald-400" : "text-white/60"}`}>
                                       {getTeamName(match.team1Id)}
@@ -844,7 +905,7 @@ export default function UserTournamentsPage() {
                                     <div className={`text-xs font-bold truncate ${match.winnerId === match.team2Id ? "text-emerald-400" : "text-white/60"}`}>
                                       {getTeamName(match.team2Id)}
                                     </div>
-                                  </div>
+                                  </button>
                                 ))}
                               </div>
                             ))}
@@ -863,6 +924,104 @@ export default function UserTournamentsPage() {
           </div>
         </div>
       </div>
+
+      {selectedPastMatch && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm px-4 py-8">
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#0b0f14] shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-6 border-b border-white/10 bg-[#0b0f14]/95 px-6 py-5 backdrop-blur">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-blue-400">
+                  Match Details
+                </p>
+                <h3 className="mt-2 text-2xl font-black uppercase tracking-tight text-[#f2f0e4]">
+                  Round {selectedPastMatch.match.round}
+                </h3>
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-white/35">
+                  {selectedPastMatch.match.score || "Final score unavailable"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPastMatch(null)}
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white/60 transition-all hover:border-white/25 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            {isPastMatchLoading ? (
+              <div className="px-6 py-16 text-center">
+                <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/25">
+                  Loading match roster
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-5 p-6 md:grid-cols-2">
+                {[selectedPastMatch.match.team1Id, selectedPastMatch.match.team2Id].map((teamId) => {
+                  const roster = getMatchRoster(selectedPastMatch.match, teamId);
+                  const isWinner = Number(selectedPastMatch.match.winnerId) === Number(teamId);
+
+                  return (
+                    <div
+                      key={teamId}
+                      className={`rounded-2xl border p-5 ${
+                        isWinner
+                          ? "border-emerald-500/35 bg-emerald-500/10"
+                          : "border-white/10 bg-white/3"
+                      }`}
+                    >
+                      <div className="mb-5 flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-black uppercase tracking-[0.25em] text-white/30">
+                            {isWinner ? "Winner" : "Team"}
+                          </p>
+                          <h4 className={`mt-1 truncate text-lg font-black uppercase ${isWinner ? "text-emerald-400" : "text-white/80"}`}>
+                            {getTeamName(teamId)}
+                          </h4>
+                        </div>
+                        <span className="rounded bg-black/25 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-white/35">
+                          {roster.length} players
+                        </span>
+                      </div>
+
+                      {roster.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-white/10 py-10 text-center">
+                          <p className="text-sm font-bold text-white/25">
+                            No roster was recorded for this match.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {roster.map((player) => (
+                            <div
+                              key={`${player.matchId}-${player.teamId}-${player.userId}`}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold text-white/80">
+                                  {getMatchPlayerName(teamId, player.userId)}
+                                </p>
+                                <p className="mt-0.5 text-[9px] font-bold uppercase tracking-widest text-white/25">
+                                  Player #{player.userId}
+                                </p>
+                              </div>
+                              {player.performanceNotes && (
+                                <span className="max-w-36 truncate text-[10px] font-bold text-white/35">
+                                  {player.performanceNotes}
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

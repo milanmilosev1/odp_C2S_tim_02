@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
-import { GameGenres, TournamentStatus, type FeatureCard, type Game, type Team, type Tournament } from "../../types/landing/types";
+import { GameGenres, TournamentStatus, type Game, type Team, type Tournament } from "../../types/landing/types";
 import { LandingHeader } from "../../components/landing/LandingHeader";
 import { HeroSection } from "../../components/landing/HeroSection";
-import { FeatureCards } from "../../components/landing/FeatureCards";
 import { TournamentsSection } from "../../components/landing/TournamentsSection";
 import { GamesSection } from "../../components/landing/GamesSection";
 import { TeamsSection } from "../../components/landing/TeamsSection";
@@ -50,9 +49,6 @@ export default function LandingPage() {
     const [activeTournament, setActiveTournament] = useState<Tournament | null>(null);
     const [gameGenreFilter, setGameGenreFilter] = useState<string | null>(null);
     const [teamTagFilter, setTeamTagFilter] = useState("");
-    const [matchRoundFilter, setMatchRoundFilter] = useState<string | null>(null);
-    const [matchStatusFilter, setMatchStatusFilter] = useState<string | null>(null);
-    const [matchTeamFilter, setMatchTeamFilter] = useState<string | null>(null);
 
     const tournamentsReady = tournaments.length > 0;
     const gamesReady = games.length > 0;
@@ -154,6 +150,7 @@ export default function LandingPage() {
                     isOpen={!!activeTournament}
                     onClose={() => setActiveTournament(null)}
                     games={games}
+                    teams={teams}
                 />
             </div>
         </main>
