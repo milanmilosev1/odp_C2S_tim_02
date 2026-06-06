@@ -35,6 +35,7 @@ export type Tournament = {
   format: string | TournamentFormat;
   prizePool: string | number;
   status: string | TournamentStatus;
+  logo?: string;
   maxTeams?: number;
   minTeamSize?: number;
   registrationDeadline?: string;

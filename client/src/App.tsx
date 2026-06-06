@@ -12,7 +12,7 @@ import TeamsPage from "./pages/landing/TeamsPage";
 
 import UserDashboard from "./pages/user/UserDashboard";
 import UserTournamentsPage from "./pages/user/UserTournamentsPage";
-import UserGamesPage from "./pages/user/UserGamesPage";
+import UserWatchlistPage from "./pages/user/UserWatchlistPage";
 import UserTeamsPage from "./pages/user/UserTeamsPage";
 import UserProfilePage from "./pages/user/UserProfilePage";
 import TeamPublicPage from "./pages/teamPublicPage/TeamPublicPage";
@@ -38,7 +38,8 @@ export default function App() {
       {/* User routes */}
       <Route path="/dashboard" element={<ProtectedRoute requiredRole="user"><UserDashboard /></ProtectedRoute>} />
       <Route path="/tournaments" element={<ProtectedRoute requiredRole="user"><UserTournamentsPage /></ProtectedRoute>} />
-      <Route path="/games" element={<ProtectedRoute requiredRole="user"><UserGamesPage /></ProtectedRoute>} />
+      <Route path="/watchlist" element={<ProtectedRoute requiredRole="user"><UserWatchlistPage /></ProtectedRoute>} />
+      <Route path="/games" element={<Navigate to="/watchlist" replace />} />  
       <Route path="/teams" element={<ProtectedRoute requiredRole="user"><UserTeamsPage /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute requiredRole="user"><UserProfilePage /></ProtectedRoute>} />
 
