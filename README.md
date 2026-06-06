@@ -2,6 +2,8 @@
 
 Pulsegrid is a full-stack esports tournament platform where users can browse games, create or join teams, register for tournaments, follow matches, and manage their profile. The app includes separate user and admin experiences, with admin tools for managing tournaments, games, teams, matches, users, audit logs, and database health.
 
+URL: https://odp-c2-s-tim-02.vercel.app
+
 ## Tech Stack
 
 | Layer | Technology |
