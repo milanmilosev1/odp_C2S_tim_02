@@ -5,8 +5,17 @@ import { TopNav } from "../../components/layout/TopNav";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
-import type { Team, Tournament } from "../../types/landing/types";
+import { matchApi } from "../../api_services/matches/MatchesAPIServices";
+import type { Team, TeamDetails, Tournament, TournamentDetails } from "../../types/landing/types";
+import type { Match, MatchPlayer } from "../../types/admin/types";
 import type { Invitation } from "../../types/user/types";
+
+type CaptainTournamentEntry = {
+  tournament: Tournament;
+  team: TeamDetails;
+  nextMatch: Match | null;
+  matchPlayers: MatchPlayer[];
+};
 
 export default function UserDashboard() {
   const { user } = useAuth();
@@ -25,6 +34,13 @@ export default function UserDashboard() {
   const [watchedTournaments, setWatchedTournaments] = useState<Tournament[]>([]);
   const [isWatchedTournamentsLoading, setIsWatchedTournamentsLoading] = useState(true);
   const [watchedTournamentsError, setWatchedTournamentsError] = useState("");
+  const [captainTournaments, setCaptainTournaments] = useState<CaptainTournamentEntry[]>([]);
+  const [isCaptainTournamentsLoading, setIsCaptainTournamentsLoading] = useState(false);
+  const [captainTournamentError, setCaptainTournamentError] = useState("");
+  const [selectedCaptainTournament, setSelectedCaptainTournament] = useState<CaptainTournamentEntry | null>(null);
+  const [selectedMatchPlayerIds, setSelectedMatchPlayerIds] = useState<number[]>([]);
+  const [savingMatchRoster, setSavingMatchRoster] = useState(false);
+  const [deregisteringKey, setDeregisteringKey] = useState("");
 
   const [selectedInvite, setSelectedInvite] = useState<Invitation | null>(null);
 
@@ -32,9 +48,33 @@ export default function UserDashboard() {
     t.status === "ongoing" || t.status === "registration_open"
   ).length;
 
-  // const liveMatchCount = tournaments.filter(t =>
-  //   t.status === "ongoing"
-  // ).length;
+  const liveMatchCount = captainTournaments.filter(entry => entry.nextMatch).length;
+
+  const normalizeStatus = (status?: string) => String(status ?? "").toLowerCase();
+
+  const canDeregisterTournament = (tournament: Tournament) => {
+    const status = normalizeStatus(tournament.status);
+    return status === "upcoming" || status === "registration_open";
+  };
+
+  const formatDate = (value?: string) => {
+    if (!value) return "TBA";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "TBA" : date.toLocaleDateString();
+  };
+
+  const getNextTeamMatch = (matches: Match[] = [], teamId: number) => {
+    return matches
+      .filter(match => (
+        (Number(match.team1Id) === Number(teamId) || Number(match.team2Id) === Number(teamId)) &&
+        normalizeStatus(match.status) !== "completed"
+      ))
+      .sort((a, b) => a.round - b.round || a.id - b.id)[0] ?? null;
+  };
+
+  const tournamentHasTeamRegistration = (details: TournamentDetails, teamId: number) => {
+    return (details.registrations ?? []).some(registration => Number(registration.teamId) === Number(teamId));
+  };
 
   const fetchTeams = () => {
     setIsTeamsLoading(true);
@@ -81,6 +121,68 @@ export default function UserDashboard() {
     }
   }, [user?.id]);
 
+  const loadCaptainTournamentControl = async (teamList: Team[], tournamentList: Tournament[]) => {
+    setIsCaptainTournamentsLoading(true);
+    setCaptainTournamentError("");
+
+    try {
+      const teamDetailsResponses = await Promise.all(
+        teamList.map(team => teamsApi.getById(String(team.id)))
+      );
+
+      const captainTeams = teamDetailsResponses
+        .filter(response => response.success && response.data)
+        .map(response => response.data as TeamDetails)
+        .filter(team => team.membersList?.some(member => (
+          Number(member.id) === Number(user?.id) &&
+          member.role?.toLowerCase() === "captain"
+        )));
+
+      if (captainTeams.length === 0) {
+        setCaptainTournaments([]);
+        return;
+      }
+
+      const manageableStatuses = new Set(["upcoming", "registration_open", "registration_closed", "ongoing"]);
+      const candidateTournaments = tournamentList.filter(tournament => manageableStatuses.has(normalizeStatus(tournament.status)));
+      const detailResponses = await Promise.all(
+        candidateTournaments.map(tournament => tournametsApi.getTournamnentDetails(Number(tournament.id)))
+      );
+      const entries: CaptainTournamentEntry[] = [];
+
+      for (const response of detailResponses) {
+        if (!response.success || !response.data) continue;
+
+        const details = response.data;
+        const registeredCaptainTeam = captainTeams.find(team => tournamentHasTeamRegistration(details, Number(team.id)));
+        if (!registeredCaptainTeam) continue;
+
+        const nextMatch = getNextTeamMatch(details.matches ?? [], Number(registeredCaptainTeam.id));
+        const playersResponse = nextMatch
+          ? await matchApi.getPlayersByMatchId(nextMatch.id)
+          : null;
+
+        entries.push({
+          tournament: details.tournament,
+          team: registeredCaptainTeam,
+          nextMatch,
+          matchPlayers: playersResponse?.success ? playersResponse.data ?? [] : []
+        });
+      }
+
+      setCaptainTournaments(entries);
+    } catch {
+      setCaptainTournamentError("Failed to load captain tournament controls.");
+    } finally {
+      setIsCaptainTournamentsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isTeamsLoading || isTournamentsLoading) return;
+    void loadCaptainTournamentControl(teams, tournaments);
+  }, [isTeamsLoading, isTournamentsLoading, teams, tournaments, user?.id]);
+
   const handleRespondToInvite = async (teamId: number, accept: boolean) => {
     try {
       const res = await teamsApi.respondToInvite(teamId, accept);
@@ -95,6 +197,90 @@ export default function UserDashboard() {
       }
     } catch {
       setInvitationsError("Unexpected error responding to invite");
+    }
+  };
+
+  const openCaptainTournament = (entry: CaptainTournamentEntry) => {
+    const teamMatchPlayers = entry.nextMatch
+      ? entry.matchPlayers.filter(player => Number(player.teamId) === Number(entry.team.id))
+      : [];
+
+    setSelectedCaptainTournament(entry);
+    setSelectedMatchPlayerIds(teamMatchPlayers.map(player => Number(player.userId)));
+  };
+
+  const toggleMatchPlayer = (playerId: number) => {
+    setSelectedMatchPlayerIds(current => (
+      current.includes(playerId)
+        ? current.filter(id => id !== playerId)
+        : [...current, playerId]
+    ));
+  };
+
+  const refreshCaptainTournamentControl = async () => {
+    await loadCaptainTournamentControl(teams, tournaments);
+  };
+
+  const handleSaveMatchRoster = async () => {
+    if (!selectedCaptainTournament?.nextMatch) return;
+
+    const { nextMatch, team, matchPlayers } = selectedCaptainTournament;
+    const currentPlayerIds = matchPlayers
+      .filter(player => Number(player.teamId) === Number(team.id))
+      .map(player => Number(player.userId));
+    const selectedIds = selectedMatchPlayerIds;
+    const addIds = selectedIds.filter(id => !currentPlayerIds.includes(id));
+    const removeIds = currentPlayerIds.filter(id => !selectedIds.includes(id));
+
+    setSavingMatchRoster(true);
+    setCaptainTournamentError("");
+
+    try {
+      for (const userId of addIds) {
+        const response = await matchApi.addPlayerToMatch(nextMatch.id, userId, Number(team.id));
+        if (!response.success) throw new Error(response.message || "Failed to add player");
+      }
+
+      for (const userId of removeIds) {
+        const response = await matchApi.removePlayerFromMatch({
+          matchId: nextMatch.id,
+          userId,
+          teamId: Number(team.id),
+          performanceNotes: ""
+        });
+        if (!response.success) throw new Error(response.message || "Failed to remove player");
+      }
+
+      await refreshCaptainTournamentControl();
+      setSelectedCaptainTournament(null);
+    } catch (error) {
+      setCaptainTournamentError(error instanceof Error ? error.message : "Failed to save match roster.");
+    } finally {
+      setSavingMatchRoster(false);
+    }
+  };
+
+  const handleDeregisterTeam = async (entry: CaptainTournamentEntry) => {
+    const key = `${entry.tournament.id}-${entry.team.id}`;
+    setDeregisteringKey(key);
+    setCaptainTournamentError("");
+
+    try {
+      const response = await tournametsApi.deregisterTeamFromTournament(
+        Number(entry.tournament.id),
+        Number(entry.team.id)
+      );
+
+      if (!response.success) {
+        setCaptainTournamentError(response.message || "Failed to deregister team.");
+        return;
+      }
+
+      setSelectedCaptainTournament(null);
+      setTournaments(current => [...current]);
+      await refreshCaptainTournamentControl();
+    } finally {
+      setDeregisteringKey("");
     }
   };
 
@@ -129,7 +315,7 @@ export default function UserDashboard() {
             <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
               <StatCard label="My Teams" value={teams.length} sub="active" />
               <StatCard label="Tournaments" value={isTournamentsLoading ? "..." : activeTournamentCount} sub="active" />
-              <StatCard label="Live Matches" value={"..."} sub="in progress" />
+              <StatCard label="Live Matches" value={isCaptainTournamentsLoading ? "..." : liveMatchCount} sub="scheduled for you" />
               <StatCard label="Pending Invitations" value={isInvitationsLoading ? "..." : invitations.length} sub="action required" />
             </div>
 
@@ -139,14 +325,117 @@ export default function UserDashboard() {
                   <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
                   <h3 className="text-xs font-black tracking-[0.2em] uppercase text-white/80">Upcoming Matches</h3>
                 </div>
-                <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-white/5 rounded-2xl p-6 text-center">
-                  <p className="text-[10px] text-[#f2f0e4]/20 font-bold tracking-widest uppercase italic">No matches scheduled</p>
-                </div>
+                {isCaptainTournamentsLoading ? (
+                  <div className="flex-1 flex items-center justify-center"><Spinner size={22} /></div>
+                ) : captainTournaments.some(entry => entry.nextMatch) ? (
+                  <div className="space-y-3">
+                    {captainTournaments.filter(entry => entry.nextMatch).slice(0, 3).map(entry => (
+                      <button
+                        key={`${entry.tournament.id}-${entry.team.id}`}
+                        onClick={() => openCaptainTournament(entry)}
+                        className="w-full text-left rounded-2xl border border-white/5 bg-[#0d1117]/60 p-4 hover:border-blue-500/30 transition-all"
+                      >
+                        <p className="text-sm font-bold text-white truncate">{entry.tournament.name}</p>
+                        <p className="text-[10px] text-blue-400 font-bold uppercase tracking-widest mt-1">
+                          [{entry.team.tag}] Round {entry.nextMatch?.round}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-white/5 rounded-2xl p-6 text-center">
+                    <p className="text-[10px] text-[#f2f0e4]/20 font-bold tracking-widest uppercase italic">No matches scheduled</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
           <div className="space-y-16 pt-8">
+
+            <section className="space-y-6">
+              <div className="flex items-center justify-between px-2">
+                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Captain Tournament Control</h2>
+                <div className="h-px flex-1 ml-8 bg-white/10"></div>
+              </div>
+              <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
+                {captainTournamentError && (
+                  <div className="mb-5">
+                    <ErrorBox message={captainTournamentError} />
+                  </div>
+                )}
+                {isCaptainTournamentsLoading ? (
+                  <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                ) : captainTournaments.length === 0 ? (
+                  <Empty message="No captain-managed tournaments found." />
+                ) : (
+                  <div className="grid lg:grid-cols-2 gap-4">
+                    {captainTournaments.map(entry => {
+                      const deregisterKey = `${entry.tournament.id}-${entry.team.id}`;
+                      const canDeregister = canDeregisterTournament(entry.tournament);
+
+                      return (
+                        <div
+                          key={deregisterKey}
+                          className="rounded-2xl border border-white/5 bg-[#0d1117]/60 p-6 space-y-5"
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-blue-400 font-bold tracking-widest uppercase">
+                                [{entry.team.tag}] {entry.team.name}
+                              </p>
+                              <h3 className="mt-1 text-lg font-black uppercase tracking-tight text-white truncate">
+                                {entry.tournament.name}
+                              </h3>
+                              <p className="mt-2 text-[10px] text-white/35 font-bold uppercase tracking-widest">
+                                {entry.tournament.status} · Starts {formatDate(entry.tournament.startDate)}
+                              </p>
+                            </div>
+                            <span className="shrink-0 rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white/45">
+                              Captain
+                            </span>
+                          </div>
+
+                          <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                            <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest mb-2">Next Match</p>
+                            {entry.nextMatch ? (
+                              <div className="flex items-center justify-between gap-4">
+                                <div>
+                                  <p className="text-sm font-bold text-white">Round {entry.nextMatch.round}</p>
+                                  <p className="text-xs text-white/40 mt-1">{entry.nextMatch.status}</p>
+                                </div>
+                                <span className="text-xs font-bold text-emerald-400">
+                                  {entry.matchPlayers.filter(player => Number(player.teamId) === Number(entry.team.id)).length} selected
+                                </span>
+                              </div>
+                            ) : (
+                              <p className="text-xs text-white/30 italic">No upcoming match for this team yet.</p>
+                            )}
+                          </div>
+
+                          <div className="flex flex-col sm:flex-row gap-3">
+                            <button
+                              onClick={() => openCaptainTournament(entry)}
+                              className="flex-1 rounded-xl bg-[#f2f0e4] px-4 py-3 text-[10px] font-black uppercase tracking-widest text-[#080b0f] hover:bg-white transition-all"
+                            >
+                              Open Modal
+                            </button>
+                            <button
+                              onClick={() => handleDeregisterTeam(entry)}
+                              disabled={!canDeregister || deregisteringKey === deregisterKey}
+                              className="flex-1 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-red-400 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                              title={canDeregister ? "Deregister team" : "Deregistration is only available before registration closes."}
+                            >
+                              {deregisteringKey === deregisterKey ? "Deregistering..." : "Deregister"}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
 
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
@@ -263,6 +552,138 @@ export default function UserDashboard() {
           </div>
         </div>
       </div>
+
+      {selectedCaptainTournament && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-[#0c0f16] border border-white/10 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="sticky top-0 z-10 bg-[#0c0f16]/95 border-b border-white/10 px-8 py-6 flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-blue-400">
+                  Tournament Control
+                </p>
+                <h3 className="mt-2 text-2xl font-black uppercase tracking-tight text-white truncate">
+                  {selectedCaptainTournament.tournament.name}
+                </h3>
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-white/35">
+                  [{selectedCaptainTournament.team.tag}] {selectedCaptainTournament.team.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setSelectedCaptainTournament(null)}
+                className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-white hover:border-white/25 transition-all"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="p-8 space-y-6">
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                  <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold">Status</p>
+                  <p className="mt-1 text-sm font-bold text-white/80">{selectedCaptainTournament.tournament.status}</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                  <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold">Start</p>
+                  <p className="mt-1 text-sm font-bold text-white/80">{formatDate(selectedCaptainTournament.tournament.startDate)}</p>
+                </div>
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                  <p className="text-[9px] uppercase tracking-widest text-white/30 font-bold">Format</p>
+                  <p className="mt-1 text-sm font-bold text-white/80">{selectedCaptainTournament.tournament.format}</p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-5">
+                <div className="flex items-start justify-between gap-4 mb-5">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/30">Next Match</p>
+                    {selectedCaptainTournament.nextMatch ? (
+                      <h4 className="mt-2 text-lg font-black uppercase tracking-tight text-white">
+                        Round {selectedCaptainTournament.nextMatch.round}
+                      </h4>
+                    ) : (
+                      <h4 className="mt-2 text-lg font-black uppercase tracking-tight text-white/40">
+                        No match scheduled
+                      </h4>
+                    )}
+                  </div>
+                  {selectedCaptainTournament.nextMatch && (
+                    <span className="rounded bg-emerald-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                      {selectedCaptainTournament.nextMatch.status}
+                    </span>
+                  )}
+                </div>
+
+                {selectedCaptainTournament.nextMatch ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                      <span className="text-sm font-bold text-white/80">Match roster</span>
+                      <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">
+                        {selectedMatchPlayerIds.length} selected
+                      </span>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-2 max-h-80 overflow-y-auto pr-1">
+                      {(selectedCaptainTournament.team.membersList ?? []).map(member => {
+                        const checked = selectedMatchPlayerIds.includes(member.id);
+
+                        return (
+                          <label
+                            key={member.id}
+                            className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-all ${
+                              checked
+                                ? "border-blue-500/40 bg-blue-500/10 text-white"
+                                : "border-white/5 bg-white/3 text-white/60 hover:border-white/15"
+                            }`}
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-bold">{member.gamerTag}</span>
+                              <span className="mt-0.5 block text-[9px] uppercase tracking-widest text-white/25 font-bold">
+                                {member.role || "Member"}
+                              </span>
+                            </span>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={savingMatchRoster}
+                              onChange={() => toggleMatchPlayer(member.id)}
+                              className="h-4 w-4 accent-blue-500"
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-white/10 py-10 text-center">
+                    <p className="text-sm text-white/30">Once the bracket creates your next match, the match roster will appear here.</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 border-t border-white/10 pt-6">
+                <button
+                  onClick={handleSaveMatchRoster}
+                  disabled={!selectedCaptainTournament.nextMatch || savingMatchRoster}
+                  className="flex-1 rounded-xl bg-blue-500 px-5 py-3 text-[10px] font-black uppercase tracking-widest text-white hover:bg-blue-400 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                >
+                  {savingMatchRoster ? "Saving..." : "Save Match Members"}
+                </button>
+                <button
+                  onClick={() => handleDeregisterTeam(selectedCaptainTournament)}
+                  disabled={
+                    !canDeregisterTournament(selectedCaptainTournament.tournament) ||
+                    deregisteringKey === `${selectedCaptainTournament.tournament.id}-${selectedCaptainTournament.team.id}`
+                  }
+                  className="flex-1 rounded-xl border border-red-500/20 bg-red-500/10 px-5 py-3 text-[10px] font-black uppercase tracking-widest text-red-400 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  title={canDeregisterTournament(selectedCaptainTournament.tournament) ? "Deregister team" : "Deregistration is only available before registration closes."}
+                >
+                  {deregisteringKey ? "Deregistering..." : "Deregister Team"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selectedInvite && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">

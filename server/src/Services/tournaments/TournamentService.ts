@@ -12,6 +12,7 @@ import ITournamentService, {
 import ITournamentsQueries from "../../Domain/repositories/tournaments/ITournamentsQueries";
 import ITournamentsCommands from "../../Domain/repositories/tournaments/ITournamentsCommands";
 import ITournamentRegistrationsQueries from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsQueries";
+import ITournamentRegistrationsCommands from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsCommands";
 import IMatchQueries from "../../Domain/repositories/match/IMatchQueries";
 import IMatchCommands from "../../Domain/repositories/match/IMatchCommands";
 import IMatchPlayerCommands from "../../Domain/repositories/matchPlayer/IMatchPlayerCommands";
@@ -28,6 +29,7 @@ export default class TournamentService implements ITournamentService {
         private readonly tournamentQueries: ITournamentsQueries,
         private readonly tournamentCommands: ITournamentsCommands,
         private readonly registrationQueries: ITournamentRegistrationsQueries,
+        private readonly registrationCommands: ITournamentRegistrationsCommands,
         private readonly matchQueries: IMatchQueries,
         private readonly matchCommands: IMatchCommands,
         private readonly matchPlayerCommands: IMatchPlayerCommands,
@@ -191,6 +193,39 @@ export default class TournamentService implements ITournamentService {
 
         if (!this.exists(existingTournament)) {
             return false;
+        }
+
+        const matches = await this.matchQueries.findByTournamentId(id);
+
+        for (const match of matches) {
+            const deletedMatch = await this.matchCommands.delete(match.id);
+
+            if (!deletedMatch) {
+                this.logger.error(
+                    "TournamentService",
+                    "delete failed",
+                    `Match ${match.id} was not deleted for tournament ${id}`
+                );
+                return false;
+            }
+        }
+
+        const registrations = await this.registrationQueries.findByTournamentId(id);
+
+        for (const registration of registrations) {
+            const deletedRegistration = await this.registrationCommands.delete(
+                registration.tournamentId,
+                registration.teamId
+            );
+
+            if (!deletedRegistration) {
+                this.logger.error(
+                    "TournamentService",
+                    "delete failed",
+                    `Registration for team ${registration.teamId} was not deleted for tournament ${id}`
+                );
+                return false;
+            }
         }
 
         const deleted = await this.tournamentCommands.delete(id);

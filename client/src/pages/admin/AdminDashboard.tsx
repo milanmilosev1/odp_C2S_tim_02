@@ -18,6 +18,8 @@ export default function AdminDashboard() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingTournamentId, setDeletingTournamentId] = useState<string>("");
+  const [dashboardMessage, setDashboardMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     Promise.allSettled([
@@ -31,6 +33,33 @@ export default function AdminDashboard() {
   const activeTournaments = tournaments.filter(t => t.status === "ongoing" || t.status === "registration_open");
   const recentTournaments = [...tournaments].slice(0, 5);
   const recentUsers = [...users].slice(0, 5);
+
+  const handleDeleteTournament = async (tournament: Tournament) => {
+    const confirmed = window.confirm(
+      `Delete ${tournament.name}? This will remove its matches, bracket, registrations, and watchlist entries.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDashboardMessage(null);
+      setDeletingTournamentId(String(tournament.id));
+
+      const response = await tournametsApi.deleteTournament(Number(tournament.id));
+
+      if (response.success) {
+        setTournaments((current) => current.filter((item) => String(item.id) !== String(tournament.id)));
+        setDashboardMessage({ type: "success", text: "Tournament deleted successfully." });
+      } else {
+        setDashboardMessage({ type: "error", text: response.message || "Failed to delete tournament." });
+      }
+    } catch {
+      setDashboardMessage({ type: "error", text: "Failed to delete tournament." });
+    } finally {
+      setDeletingTournamentId("");
+      setTimeout(() => setDashboardMessage(null), 3000);
+    }
+  };
 
   return (
     <div className="space-y-10 font-['Space_Grotesk','Segoe_UI',sans-serif]">
@@ -57,6 +86,16 @@ export default function AdminDashboard() {
         </div>
       ) : (
         <>
+          {dashboardMessage && (
+            <div className={`rounded-xl border px-4 py-3 text-sm ${
+              dashboardMessage.type === "success"
+                ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                : "border-red-500/20 bg-red-500/10 text-red-300"
+            }`}>
+              {dashboardMessage.text}
+            </div>
+          )}
+
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               label="Total Users"
@@ -126,13 +165,22 @@ export default function AdminDashboard() {
                     {recentTournaments.map((t) => (
                       <div
                         key={t.id}
-                        className="flex items-center justify-between px-5 py-3.5 hover:bg-white/3 transition-colors"
+                        className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-white/3 transition-colors"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-sm font-medium text-white/80">{t.name}</p>
                           <p className="text-[11px] text-white/30 font-mono mt-0.5">{t.format}</p>
                         </div>
-                        <StatusBadge status={t.status?.toString().toLowerCase()} />
+                        <div className="flex items-center gap-3 shrink-0">
+                          <StatusBadge status={t.status?.toString().toLowerCase()} />
+                          <button
+                            onClick={() => handleDeleteTournament(t)}
+                            disabled={deletingTournamentId === String(t.id)}
+                            className="rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
+                          >
+                            {deletingTournamentId === String(t.id) ? "..." : "Delete"}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

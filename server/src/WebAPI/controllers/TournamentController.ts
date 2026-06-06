@@ -20,7 +20,7 @@ export default class TournamentController {
         this.router.get("/:id", this.getById.bind(this));
         this.router.post("/", authenticate, this.create.bind(this));
         this.router.put("/:id", authenticate, this.update.bind(this));
-        this.router.delete("/:id", authenticate, this.delete.bind(this));
+        this.router.delete("/:id", authenticate, authorize(UserRole.ADMIN), this.delete.bind(this));
         this.router.post("/:tournamentId/register/:teamId", authenticate, this.register.bind(this));
         this.router.delete("/:tournamentId/deregister/:teamId", authenticate, this.deregister.bind(this));
         this.router.patch("/:tournamentId/registrations/:teamId",authenticate,authorize(UserRole.ADMIN),this.confirmRegistration.bind(this));
@@ -181,8 +181,14 @@ export default class TournamentController {
                 return;
             }
 
-            // POPRAVLJENO: Redosled usklađen sa interfejsom servisa (tournamentId, teamId)
-            const success = await this.tournamentRegistrationService.deregisterTeam(tournamentId, teamId);
+            const userId = req.user?.id;
+
+            if (!userId) {
+                res.status(401).json({ success: false, message: "Unauthorized" });
+                return;
+            }
+
+            const success = await this.tournamentRegistrationService.deregisterTeam(tournamentId, teamId, userId);
             if (!success) { res.status(400).json({ success: false, message: "Failed to deregister team" }); return; }
 
             await this.writeAudit(req, "DEREGISTER_TEAM_FROM_TOURNAMENT", "TournamentRegistration", tournamentId, { teamId });

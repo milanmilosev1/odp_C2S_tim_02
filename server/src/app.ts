@@ -115,6 +115,7 @@ const tournamentService = new TournamentService(
   tournamentQueries,
   tournamentCommands,
   tournamentRegistrationsQueries,
+  tournamentRegistrationCommands,
   matchQueries,
   matchCommands,
   matchPlayerCommands,

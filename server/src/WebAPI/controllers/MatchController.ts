@@ -17,13 +17,13 @@ export default class MatchController {
     ) {
         this.router.get("/tournament/:tournamentId", this.getByTournamentId.bind(this));
         this.router.post("/tournament/:tournamentId", authenticate, authorize(UserRole.ADMIN), this.createTournamentMatch.bind(this));
+        this.router.get("/user/live", authenticate, this.getLiveMatchesForUser.bind(this));
         this.router.get("/:matchId/players", this.getPlayersByMatchId.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.patch("/:matchId/result", authenticate, authorize(UserRole.ADMIN), this.updateResult.bind(this));
         this.router.post("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.addPlayer.bind(this));
         this.router.put("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.updatePlayerPerformance.bind(this));
         this.router.delete("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.removePlayer.bind(this));
-        this.router.get("/user/live", authenticate, this.getLiveMatchesForUser.bind(this));
     }
 
     private async getByTournamentId(req: Request, res: Response) : Promise<void>{
@@ -133,7 +133,7 @@ export default class MatchController {
         try {
             const matchId = parseInt(<string>req.params.matchId, 10);
             const userId = parseInt(<string>req.params.userId, 10);
-            const teamId = parseInt(<string>req.params.teamId, 10);
+            const teamId = Number(req.body?.teamId);
             const { performanceNotes }= req.body;
             const captainId = req.user?.id as number;
 
@@ -144,10 +144,10 @@ export default class MatchController {
 
             const player = new CreateMatchPlayerDto(matchId, userId, teamId, performanceNotes as string)
 
-            const success = await this.matchPlayerService.addMatchPlayer(player, captainId);
-            if (!success) { res.status(400).json({ success: false, message: "Failed to add player" }); return; }
+            const created = await this.matchPlayerService.addMatchPlayer(player, captainId);
+            if (!created || created.matchId === 0) { res.status(400).json({ success: false, message: "Failed to add player" }); return; }
 
-            res.status(200).json({ success: true, message: "Player added successfully" });
+            res.status(200).json({ success: true, data: created, message: "Player added successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
         }
@@ -167,10 +167,10 @@ export default class MatchController {
 
             let player = new UpdateMatchPlayerDto(matchId, userId, notes)
 
-            const success = await this.matchPlayerService.updatePerformanceNotes(player, captainId);
-            if (!success) { res.status(400).json({ success: false, message: "Failed to update player performance" }); return; }
+            const updated = await this.matchPlayerService.updatePerformanceNotes(player, captainId);
+            if (!updated || updated.matchId === 0) { res.status(400).json({ success: false, message: "Failed to update player performance" }); return; }
 
-            res.status(200).json({ success: true, message: "Player performance updated" });
+            res.status(200).json({ success: true, data: updated, message: "Player performance updated" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
         }

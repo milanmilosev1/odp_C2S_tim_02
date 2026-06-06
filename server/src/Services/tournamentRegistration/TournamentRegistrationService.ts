@@ -106,9 +106,10 @@ export default class TournamentRegistrationService implements ITournamentRegistr
 
     public async deregisterTeam(
         tournamentId: number,
-        teamId: number
+        teamId: number,
+        userId: number
     ): Promise<boolean> {
-        if (!this.isValidId(tournamentId) || !this.isValidId(teamId)) {
+        if (!this.isValidId(tournamentId) || !this.isValidId(teamId) || !this.isValidId(userId)) {
             return false;
         }
 
@@ -119,6 +120,12 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         }
 
         if (!this.canDeregisterFromTournament(tournament)) {
+            return false;
+        }
+
+        const isCaptain = await this.teamQueries.isCaptain(teamId, userId);
+
+        if (!isCaptain) {
             return false;
         }
 

@@ -9,6 +9,6 @@ export default interface ITournamentRegistrationService {
         playerIds?: number[],
         substituteUserId?: number | null
     ): Promise<TournamentRegistration>;
-    deregisterTeam(tournamentId: number, teamId: number): Promise<boolean>;
+    deregisterTeam(tournamentId: number, teamId: number, userId: number): Promise<boolean>;
     updateRegistrationStatus(tournamentId: number,teamId: number,status: TournamentRegistrationStatus): Promise<boolean>;
 }

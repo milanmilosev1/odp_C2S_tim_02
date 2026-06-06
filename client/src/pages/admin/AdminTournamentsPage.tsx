@@ -13,6 +13,7 @@ export default function AdminTournamentsPage() {
   const [games, setGames] = useState<Game[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [registrationAction, setRegistrationAction] = useState<string>("");
+  const [deletingTournamentId, setDeletingTournamentId] = useState<string>("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingTournament, setEditingTournament] = useState<Tournament | null>(null);
   const [error, setError] = useState<string>("");
@@ -166,6 +167,34 @@ export default function AdminTournamentsPage() {
   }
 };
 
+  const handleDeleteTournament = async (tournament: Tournament) => {
+    const confirmed = window.confirm(
+      `Delete ${tournament.name}? This will remove its matches, bracket, registrations, and watchlist entries.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setError("");
+      setSuccess("");
+      setDeletingTournamentId(String(tournament.id));
+
+      const response = await tournametsApi.deleteTournament(Number(tournament.id));
+
+      if (response.success) {
+        setTournaments((current) => current.filter((item) => String(item.id) !== String(tournament.id)));
+        setSuccess("Tournament deleted successfully.");
+        setTimeout(() => setSuccess(""), 3000);
+      } else {
+        setError(response.message || "Failed to delete tournament");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete tournament");
+    } finally {
+      setDeletingTournamentId("");
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex justify-between items-start">
@@ -287,13 +316,20 @@ export default function AdminTournamentsPage() {
                     )}
                   </div>
 
-                  <div className="flex justify-end">
-                  <button
-                    onClick={() => setEditingTournament(tournament)}
-                    className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
-                  >
-                    Manage
-                  </button>
+                  <div className="flex justify-end gap-3">
+                    <button
+                      onClick={() => setEditingTournament(tournament)}
+                      className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
+                    >
+                      Manage
+                    </button>
+                    <button
+                      onClick={() => handleDeleteTournament(tournament)}
+                      disabled={deletingTournamentId === String(tournament.id)}
+                      className="text-sm text-red-400 hover:text-red-300 font-medium transition-colors disabled:opacity-40"
+                    >
+                      {deletingTournamentId === String(tournament.id) ? "Deleting..." : "Delete"}
+                    </button>
                   </div>
                 </div>
               </div>

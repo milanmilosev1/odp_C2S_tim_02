@@ -38,20 +38,42 @@ export const matchApi : IMatchesAPIServices = {
             .then(r => r.data).catch(e => err(e, "Failed to update match score"));
     },
 
+    async addPlayerToMatch(matchId: number, userId: number, teamId: number){
+        return await axios.post<ApiResponse<MatchPlayer>>(
+            BASE + "/" + matchId + "/player/" + userId,
+            { teamId, performanceNotes: "" },
+            { headers: authHeader() }
+        )
+        .then(r => r.data)
+        .catch(e => err(e, "Failed to add player to match"));
+    },
+
     async addPlayersToMatch(players: MatchPlayer[], matchId: number){
-        return await axios.post<ApiResponse<MatchPlayer[]>>(BASE + "/" + matchId + "/players",
-            {players: players}, {headers: authHeader()})
-            .then(r => r.data).catch(e => err(e, "Failed to add players to match"));
+        const results = await Promise.all(players.map((player) => (
+            this.addPlayerToMatch(matchId, player.userId, player.teamId)
+        )));
+
+        const failed = results.find((response) => !response.success);
+
+        if (failed) {
+            return { success: false, message: failed.message ?? "Failed to add players to match" };
+        }
+
+        return {
+            success: true,
+            message: "Players added successfully",
+            data: results.flatMap((response) => response.data ? [response.data] : [])
+        };
     },
 
     async updatePerformanceNotes(userId: number, matchId: number, notes: string){
-        return await axios.put<ApiResponse<MatchPlayer>>(BASE + "/" + matchId + "/players" + userId, 
+        return await axios.put<ApiResponse<MatchPlayer>>(BASE + "/" + matchId + "/player/" + userId, 
             {performanceNotes: notes}, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to update performance notes"));
     },
 
     async removePlayerFromMatch(player: MatchPlayer){
-        return await axios.delete<ApiResponse<MatchPlayer>>(BASE + "/" + player.matchId + "/players" + player.userId,
+        return await axios.delete<ApiResponse<MatchPlayer>>(BASE + "/" + player.matchId + "/player/" + player.userId,
             {
                 data: player,
                 headers: authHeader()
