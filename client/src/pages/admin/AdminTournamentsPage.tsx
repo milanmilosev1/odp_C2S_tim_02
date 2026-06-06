@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
 import { PageHeader } from "../../components/ui/UI";
-import type { Tournament, Game } from "../../types/landing/types";
+import type { Tournament, Game, Team, Registration } from "../../types/landing/types";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import { CreateTournamentModal } from "./CreateTournamentModal";
 import { EditTournamentModal } from "./EditTournamentModal";
 import type { CreateTournamentDto } from "../../models/tournament/CreateTournamentDto";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
+import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 
 export default function AdminTournamentsPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [games, setGames] = useState<Game[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [registrationAction, setRegistrationAction] = useState<string>("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingTournament, setEditingTournament] = useState<Tournament | null>(null);
   const [error, setError] = useState<string>("");
@@ -18,7 +21,23 @@ export default function AdminTournamentsPage() {
   const fetchTournaments = async () => {
     try {
       const response = await tournametsApi.getAll();
-      setTournaments(response.data ?? []);
+      const tournamentList = response.data ?? [];
+      const tournamentsWithRegistrations = await Promise.all(
+        tournamentList.map(async (tournament) => {
+          const details = await tournametsApi.getTournamnentDetails(Number(tournament.id));
+
+          if (!details.success || !details.data) {
+            return tournament;
+          }
+
+          return {
+            ...details.data.tournament,
+            registrations: details.data.registrations ?? []
+          };
+        })
+      );
+
+      setTournaments(tournamentsWithRegistrations);
     } catch (err) {
       setError("Failed to load tournaments");
     }
@@ -33,15 +52,66 @@ export default function AdminTournamentsPage() {
     }
   };
 
+  const fetchTeams = async () => {
+    try {
+      const response = await teamsApi.getAll();
+      setTeams(response.data ?? []);
+    } catch (err) {
+      console.error("Failed to load teams:", err);
+    }
+  };
+
   useEffect(() => {
     void fetchTournaments();
     void fetchGames();
+    void fetchTeams();
   }, []);
 
   // Helper: resolve game name from gameId
   const getGameName = (gameId: number | string): string => {
     const game = games.find((g) => String(g.id) === String(gameId));
     return game ? game.name : `Game #${gameId}`;
+  };
+
+  const getTeamLabel = (teamId: number | string): string => {
+    const team = teams.find((t) => String(t.id) === String(teamId));
+    return team ? `[${team.tag}] ${team.name}` : `Team #${teamId}`;
+  };
+
+  const getRegistrations = (tournament: Tournament): Registration[] => {
+    return tournament.registrations ?? [];
+  };
+
+  const getPendingRegistrations = (tournament: Tournament): Registration[] => {
+    return getRegistrations(tournament).filter((registration) => String(registration.status ?? "").toLowerCase() === "pending");
+  };
+
+  const handleRegistrationDecision = async (
+    tournamentId: number | string,
+    teamId: number | string,
+    accepted: boolean
+  ) => {
+    const actionKey = `${tournamentId}:${teamId}`;
+
+    try {
+      setError("");
+      setSuccess("");
+      setRegistrationAction(actionKey);
+
+      const response = await tournametsApi.confirmRegistration(Number(tournamentId), Number(teamId), accepted);
+
+      if (response.success) {
+        await fetchTournaments();
+        setSuccess(accepted ? "Registration accepted." : "Registration rejected.");
+        setTimeout(() => setSuccess(""), 3000);
+      } else {
+        setError(response.message || "Failed to update registration");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update registration");
+    } finally {
+      setRegistrationAction("");
+    }
   };
 
   const handleCreateTournament = async (tournamentData: CreateTournamentDto) => {
@@ -155,13 +225,76 @@ export default function AdminTournamentsPage() {
                     <span className="text-white/80">{tournament.format}</span>
                   </p>
                 </div>
-                <div className="pt-2 mt-2 border-t border-white/10 flex justify-end">
+                <div className="pt-3 mt-2 border-t border-white/10 space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-white/40">
+                        Registrations
+                      </p>
+                      <span className="text-xs text-white/40">
+                        {getPendingRegistrations(tournament).length} pending
+                      </span>
+                    </div>
+
+                    {getRegistrations(tournament).length === 0 ? (
+                      <p className="text-sm text-white/30">No team applications yet.</p>
+                    ) : (
+                      <div className="max-h-45 space-y-2 overflow-y-auto pr-1">
+                        {getRegistrations(tournament).map((registration) => {
+                          const status = String(registration.status ?? "pending").toLowerCase();
+                          const isPending = status === "pending";
+                          const actionKey = `${registration.tournamentId}:${registration.teamId}`;
+                          const isUpdating = registrationAction === actionKey;
+
+                          return (
+                            <div
+                              key={`${registration.tournamentId}-${registration.teamId}`}
+                              className="rounded-lg border border-white/10 bg-black/20 px-3 py-2"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-medium text-white/80">
+                                    {getTeamLabel(registration.teamId)}
+                                  </p>
+                                  <p className="text-xs uppercase tracking-wide text-white/35">
+                                    {status}
+                                  </p>
+                                </div>
+
+                                {isPending && (
+                                  <div className="flex shrink-0 gap-2">
+                                    <button
+                                      onClick={() => handleRegistrationDecision(registration.tournamentId, registration.teamId, true)}
+                                      disabled={isUpdating}
+                                      className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:opacity-40"
+                                    >
+                                      Accept
+                                    </button>
+                                    <button
+                                      onClick={() => handleRegistrationDecision(registration.tournamentId, registration.teamId, false)}
+                                      disabled={isUpdating}
+                                      className="rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-40"
+                                    >
+                                      Reject
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex justify-end">
                   <button
                     onClick={() => setEditingTournament(tournament)}
                     className="text-sm text-blue-400 hover:text-blue-300 font-medium transition-colors"
                   >
                     Manage
                   </button>
+                  </div>
                 </div>
               </div>
             ))}

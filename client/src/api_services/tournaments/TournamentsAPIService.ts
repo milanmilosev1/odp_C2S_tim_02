@@ -66,15 +66,14 @@ export const tournametsApi: ITournametsAPIService = {
         .catch(e => err(e, "Failed to deregister team from tournament"));
     },
     
-    // DODATO: Potvrda registracije koja gađa tvoj PUT endpoint sa backend kontrolera
-    async confirmRegistration(tournamentId: number, teamId: number): Promise<ApiResponse<Tournament>> {
-        return await axios.put<ApiResponse<Tournament>>(
-           `${BASE}/${tournamentId}/confirm/${teamId}`,
-            { accepted: true }, 
+    async confirmRegistration(tournamentId: number, teamId: number, accepted = true): Promise<ApiResponse<Tournament>> {
+        return await axios.patch<ApiResponse<Tournament>>(
+           `${BASE}/${tournamentId}/registrations/${teamId}`,
+            { accepted }, 
             { headers: authHeader() }
          )
         .then(r => r.data)
-        .catch(e => err<Tournament>(e, "Failed to confirm tournament registration"));
+        .catch(e => err<Tournament>(e, "Failed to update tournament registration"));
     },
     
     async generateBracket(tournamentId: number){

@@ -45,8 +45,8 @@ function RoleModal({
             onChange={(e) => setRole(e.target.value)}
             className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-blue-500/50 transition-colors cursor-pointer"
           >
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
+            <option className="bg-black" value="user">User</option>
+            <option className="bg-black" value="admin">Admin</option>
           </select>
         </div>
 

@@ -129,7 +129,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
                             className={inputClass + " cursor-pointer"}
                         >
                             {GENRES.map((g) => (
-                                <option key={g} value={g}>{g}</option>
+                                <option className="bg-black" key={g} value={g}>{g}</option>
                             ))}
                         </select>
                     </div>
