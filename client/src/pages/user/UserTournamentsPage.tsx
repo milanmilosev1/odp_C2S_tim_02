@@ -119,7 +119,8 @@ export default function UserTournamentsPage() {
 
   const isRegistrationOpen = useMemo(() => {
     if (!selectedTournament) return false;
-    return normalizeValue(selectedTournament.status) === "registration_open";
+    const status = normalizeValue(selectedTournament.status);
+    return status === "upcoming" || status === "registration_open";
   }, [selectedTournament]);
 
   

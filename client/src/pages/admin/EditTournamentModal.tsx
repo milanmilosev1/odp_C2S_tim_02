@@ -232,11 +232,11 @@ try {
               <div className="flex flex-col gap-2">
                 <label
                   htmlFor="edit-gameId"
-                  className="text-sm font-medium text-white/80"
+                  className="text-sm font-medium text-white/80 "
                 >
                   Game *
                 </label>
-                <select
+                <select 
                   id="edit-gameId"
                   name="gameId"
                   value={formData.gameId}
@@ -245,9 +245,9 @@ try {
                   className={inputClass}
                   required
                 >
-                  <option value="">Select a game</option>
+                  <option className="bg-black" value="">Select a game</option>
                   {games.map((game) => (
-                    <option key={game.id} value={game.id}>
+                    <option className="bg-black" key={game.id} value={game.id}>
                       {game.name}
                     </option>
                   ))}
@@ -271,13 +271,13 @@ try {
                   disabled={submitting}
                   className={inputClass}
                 >
-                  <option value={TournamentFormat.SINGLE_ELIMINATION}>
+                  <option className="bg-black" value={TournamentFormat.SINGLE_ELIMINATION}>
                     Single Elimination
                   </option>
-                  <option value={TournamentFormat.DOUBLE_ELIMINATION}>
+                  <option className="bg-black" value={TournamentFormat.DOUBLE_ELIMINATION}>
                     Double Elimination
                   </option>
-                  <option value={TournamentFormat.ROUND_ROBIN}>
+                  <option className="bg-black" value={TournamentFormat.ROUND_ROBIN}>
                     Round Robin
                   </option>
                 </select>
@@ -298,16 +298,16 @@ try {
                   disabled={submitting}
                   className={inputClass}
                 >
-                  <option value={TournamentStatus.UPCOMING}>Upcoming</option>
-                  <option value={TournamentStatus.REGISTRATION_OPEN}>
+                  <option className="bg-black" value={TournamentStatus.UPCOMING}>Upcoming</option>
+                  <option className="bg-black" value={TournamentStatus.REGISTRATION_OPEN}>
                     Registration Open
                   </option>
-                  <option value={TournamentStatus.REGISTRATION_CLOSED}>
+                  <option className="bg-black" value={TournamentStatus.REGISTRATION_CLOSED}>
                     Registration Closed
                   </option>
-                  <option value={TournamentStatus.ONGOING}>Ongoing</option>
-                  <option value={TournamentStatus.COMPLETED}>Completed</option>
-                  <option value={TournamentStatus.CANCELLED}>Cancelled</option>
+                  <option className="bg-black" value={TournamentStatus.ONGOING}>Ongoing</option>
+                  <option className="bg-black" value={TournamentStatus.COMPLETED}>Completed</option>
+                  <option className="bg-black" value={TournamentStatus.CANCELLED}>Cancelled</option>
                 </select>
               </div>
             </div>

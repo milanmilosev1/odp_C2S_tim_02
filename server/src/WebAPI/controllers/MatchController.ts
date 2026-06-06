@@ -6,6 +6,7 @@ import CreateMatchPlayerDto from "../../Domain/DTOs/matchPlayer/CreateMatchPlaye
 import UpdateMatchPlayerDto from "../../Domain/DTOs/matchPlayer/UpdateMatchPlayerDto";
 import { UserRole } from "../../Domain/enums/UserRole";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
+import { MatchStatus } from "../../Domain/enums/MatchStatus";
 
 export default class MatchController {
     private readonly router = Router();
@@ -15,6 +16,7 @@ export default class MatchController {
         private readonly matchPlayerService: IMatchPlayerService
     ) {
         this.router.get("/tournament/:tournamentId", this.getByTournamentId.bind(this));
+        this.router.post("/tournament/:tournamentId", authenticate, authorize(UserRole.ADMIN), this.createTournamentMatch.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.patch("/:matchId/result", authenticate, authorize(UserRole.ADMIN), this.updateResult.bind(this));
         this.router.post("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.addPlayer.bind(this));
@@ -54,6 +56,40 @@ export default class MatchController {
             if (!match) { res.status(404).json({ success: false, message: "Match not found" }); return; }
 
             res.status(200).json({ success: true, data: match });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Internal server error" });
+        }
+    }
+
+    private async createTournamentMatch(req: Request, res: Response): Promise<void> {
+        try {
+            const tournamentId = parseInt(<string>req.params.tournamentId, 10);
+            const { team1Id, team2Id, round } = req.body;
+
+            if (
+                isNaN(tournamentId) ||
+                !Number.isInteger(Number(team1Id)) ||
+                !Number.isInteger(Number(team2Id)) ||
+                !Number.isInteger(Number(round))
+            ) {
+                res.status(400).json({ success: false, message: "Invalid match data" });
+                return;
+            }
+
+            const success = await this.matchService.createFromTournament(
+                tournamentId,
+                Number(team1Id),
+                Number(team2Id),
+                Number(round),
+                MatchStatus.SCHEDULED
+            );
+
+            if (!success) {
+                res.status(400).json({ success: false, message: "Failed to create match" });
+                return;
+            }
+
+            res.status(201).json({ success: true, message: "Match created successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
         }

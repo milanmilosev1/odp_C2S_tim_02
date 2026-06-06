@@ -193,12 +193,9 @@ export default class TournamentRegistrationService implements ITournamentRegistr
     }
 
     private canRegisterForTournament(tournament: Tournament): boolean {
-        const now = new Date();
-        const registrationDeadline = new Date(tournament.registrationDeadline);
-
         return (
-            tournament.status === TournamentStatus.REGISTRATION_OPEN &&
-            registrationDeadline.getTime() > now.getTime()
+            tournament.status === TournamentStatus.UPCOMING ||
+            tournament.status === TournamentStatus.REGISTRATION_OPEN
         );
     }
 
