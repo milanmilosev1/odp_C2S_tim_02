@@ -6,6 +6,12 @@ import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIServ
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
+import { PastTournaments } from "../../components/user/tournaments/PastTournaments";
+import { RegistrationPanel } from "../../components/user/tournaments/RegistrationPanel";
+import { SectionHeader } from "../../components/user/tournaments/SectionHeader";
+import { StatusBanner } from "../../components/user/tournaments/StatusBanner";
+import { TournamentFilters } from "../../components/user/tournaments/TournamentFilters";
+import { TournamentList } from "../../components/user/tournaments/TournamentList";
 import type {
   Game,
   Registration,
@@ -269,9 +275,6 @@ export default function UserTournamentsPage() {
     filterStatus !== "all" ||
     filterFormat !== "all";
 
-  const selectStyle =
-    "bg-[#0d1117] border border-white/10 rounded-lg px-3 py-2 text-[10px] font-bold text-[#f2f0e4] focus:border-blue-500/50 outline-none cursor-pointer uppercase tracking-wider transition-all hover:border-white/20 w-full";
-
   const handleTournamentSelect = async (tournament: Tournament) => {
     setSelectedTournament(tournament);
     setSelectedTeamId("");
@@ -475,431 +478,85 @@ export default function UserTournamentsPage() {
             </h1>
           </div>
 
-          {statusMessage && (
-            <div
-              className={`p-4 rounded-xl border text-center font-bold text-sm uppercase tracking-wide ${
-                statusMessage.type === "success"
-                  ? "bg-green-500/10 border-green-500/30 text-green-400"
-                  : "bg-red-500/10 border-red-500/30 text-red-400"
-              }`}
-            >
-              {statusMessage.text}
-            </div>
-          )}
+          {statusMessage && <StatusBanner message={statusMessage} />}
 
           <div className="grid lg:grid-cols-12 gap-8 items-stretch">
             <div className="lg:col-span-7 flex flex-col space-y-6">
-              <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">
-                  Available Tournaments
-                </h2>
-                <div className="h-px flex-1 ml-8 bg-white/10" />
-              </div>
+              <SectionHeader title="Available Tournaments" />
 
               <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md flex-1">
-                <div className="space-y-4 mb-8">
-                  <input
-                    type="text"
-                    placeholder="SEARCH TOURNAMENTS..."
-                    className="w-full bg-[#0d1117]/50 border border-white/10 rounded-xl px-5 py-4 text-[11px] tracking-[0.2em] font-bold text-[#f2f0e4] outline-none transition-all placeholder:text-white/10 focus:border-blue-500/30"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-
-                  <div className="flex flex-col sm:flex-row gap-3 items-center">
-                    <div className="grid grid-cols-3 gap-3 flex-1 w-full">
-                      <select
-                        className={selectStyle}
-                        value={filterGameId}
-                        onChange={(e) => setFilterGameId(e.target.value)}
-                      >
-                        <option value="all">ALL GAMES</option>
-                        {games.map((game) => (
-                          <option key={game.id} value={game.id}>
-                            {game.name.toUpperCase()}
-                          </option>
-                        ))}
-                      </select>
-
-                      <select
-                        className={selectStyle}
-                        value={filterFormat}
-                        onChange={(e) => setFilterFormat(e.target.value)}
-                      >
-                        <option value="all">ALL FORMATS</option>
-                        <option value="single_elimination">SINGLE ELIM</option>
-                        <option value="double_elimination">DOUBLE ELIM</option>
-                        <option value="round_robin">ROUND ROBIN</option>
-                      </select>
-
-                      <select
-                        className={selectStyle}
-                        value={filterStatus}
-                        onChange={(e) => setFilterStatus(e.target.value)}
-                      >
-                        <option value="all">ALL STATUSES</option>
-                        <option value="upcoming">UPCOMING</option>
-                        <option value="registration_open">OPEN</option>
-                        <option value="registration_closed">CLOSED</option>
-                        <option value="ongoing">LIVE</option>
-                      </select>
-                    </div>
-
-                    {isFilterActive && (
-                      <button
-                        onClick={handleResetFilters}
-                        className="w-full sm:w-auto px-4 py-2.5 rounded-lg border border-red-500/20 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase tracking-wider hover:bg-red-500/20 hover:border-red-500/40 transition-all shrink-0 whitespace-nowrap"
-                      >
-                        Reset Filters
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <TournamentFilters
+                  games={games}
+                  searchTerm={searchTerm}
+                  filterGameId={filterGameId}
+                  filterStatus={filterStatus}
+                  filterFormat={filterFormat}
+                  isFilterActive={isFilterActive}
+                  onSearchTermChange={setSearchTerm}
+                  onFilterGameIdChange={setFilterGameId}
+                  onFilterStatusChange={setFilterStatus}
+                  onFilterFormatChange={setFilterFormat}
+                  onResetFilters={handleResetFilters}
+                />
 
                 <div className="grid gap-6">
-                  {isLoading ? (
-                    <p className="text-center py-10 opacity-20 uppercase tracking-[0.3em] text-[10px]">
-                      Synchronizing...
-                    </p>
-                  ) : filteredTournaments.length === 0 ? (
-                    <p className="text-center py-10 opacity-20 uppercase tracking-[0.3em] text-[10px]">
-                      No tournaments found
-                    </p>
-                  ) : (
-                    filteredTournaments.map((tournament) => {
-                      const tournamentId = Number(tournament.id);
-                      const isWatched = watchedTournamentIds.includes(tournamentId);
-                      const isActionRunning = watchlistActionId === tournamentId;
-
-                      return (
-                        <div
-                          key={tournament.id}
-                          onClick={() => handleTournamentSelect(tournament)}
-                          className={`p-6 rounded-2xl border transition-all cursor-pointer ${
-                            selectedTournament?.id === tournament.id
-                              ? "bg-blue-500/10 border-blue-500/50 shadow-[0_0_20px_rgba(59,130,246,0.1)]"
-                              : "bg-white/3 border-white/5 hover:border-white/20"
-                          }`}
-                        >
-                          <div className="flex justify-between items-start gap-4">
-                            <div className="min-w-0">
-                              <p className="text-blue-400 text-[10px] font-bold tracking-widest uppercase mb-1">
-                                {getGameName(tournament.gameId)}
-                              </p>
-                              <h4 className="text-xl font-black uppercase tracking-tight">
-                                {tournament.name}
-                              </h4>
-                              <p className="text-[9px] text-white/30 font-bold uppercase tracking-widest mt-2">
-                                {tournament.format
-                                  ? String(tournament.format).replace("_", " ").toUpperCase()
-                                  : ""}
-                              </p>
-                            </div>
-
-                            <div className="text-right flex flex-col items-end gap-3 shrink-0">
-                              <span
-                                className={`px-3 py-1 rounded text-[9px] font-bold uppercase tracking-widest ${
-                                  String(tournament.status).toLowerCase().includes("ongoing")
-                                    ? "bg-amber-500/10 text-amber-400"
-                                    : String(tournament.status).toLowerCase().includes("open")
-                                    ? "bg-emerald-500/10 text-emerald-400"
-                                    : "bg-white/5 text-white/40"
-                                }`}
-                              >
-                                {String(tournament.status).toLowerCase().includes("ongoing")
-                                  ? "LIVE"
-                                  : String(tournament.status).replace("_", " ").toUpperCase()}
-                              </span>
-
-                              <p className="text-green-400 text-[11px] font-black tracking-wider">
-                                {typeof tournament.prizePool === "number"
-                                  ? `$${tournament.prizePool.toLocaleString()}`
-                                  : tournament.prizePool}
-                              </p>
-
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  handleToggleWatchlist(tournamentId);
-                                }}
-                                disabled={isActionRunning}
-                                className={`px-4 py-2 rounded-lg border text-[9px] font-black uppercase tracking-[0.2em] transition-all disabled:opacity-50 disabled:cursor-wait ${
-                                  isWatched
-                                    ? "bg-blue-500/20 border-blue-400/40 text-blue-300 hover:bg-blue-500/30"
-                                    : "bg-white/5 border-white/10 text-white/50 hover:text-white hover:border-white/30"
-                                }`}
-                              >
-                                {isActionRunning ? "..." : isWatched ? "Watching" : "Watch"}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
+                  <TournamentList
+                    tournaments={filteredTournaments}
+                    selectedTournamentId={selectedTournament?.id}
+                    watchedTournamentIds={watchedTournamentIds}
+                    watchlistActionId={watchlistActionId}
+                    isLoading={isLoading}
+                    getGameName={getGameName}
+                    onTournamentSelect={handleTournamentSelect}
+                    onToggleWatchlist={handleToggleWatchlist}
+                  />
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-5 flex flex-col space-y-6">
-              <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">
-                  Registration Panel
-                </h2>
-                <div className="h-px flex-1 ml-8 bg-white/10" />
-              </div>
+              <SectionHeader title="Registration Panel" />
 
-              <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-10 backdrop-blur-md flex-1 flex flex-col min-h-112.5">
-                {selectedTournament ? (
-                  <div className="space-y-10 flex flex-col h-full">
-                    <div className="flex-1">
-                      <p className="text-blue-400 text-[10px] font-bold tracking-[0.2em] uppercase mb-2 italic">
-                        Selected Mission
-                      </p>
-
-                      <h3 className="text-4xl font-black uppercase tracking-tighter leading-tight">
-                        {selectedTournament.name}
-                      </h3>
-
-                      <div className="grid grid-cols-2 gap-3 mt-8">
-                        <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-3">
-                          <p className="text-[9px] uppercase tracking-widest text-white/25 font-bold">
-                            Game
-                          </p>
-                          <p className="text-white/70 text-sm font-bold mt-1">
-                            {getGameName(selectedTournament.gameId)}
-                          </p>
-                        </div>
-
-                        <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-3">
-                          <p className="text-[9px] uppercase tracking-widest text-white/25 font-bold">
-                            Start
-                          </p>
-                          <p className="text-white/70 text-sm font-bold mt-1">
-                            {formatDate(selectedTournament.startDate)}
-                          </p>
-                        </div>
-
-                        <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-3">
-                          <p className="text-[9px] uppercase tracking-widest text-white/25 font-bold">
-                            Deadline
-                          </p>
-                          <p className="text-white/70 text-sm font-bold mt-1">
-                            {formatDate(selectedTournament.registrationDeadline)}
-                          </p>
-                        </div>
-
-                        <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-3">
-                          <p className="text-[9px] uppercase tracking-widest text-white/25 font-bold">
-                            Registered
-                          </p>
-                          <p className="text-white/70 text-sm font-bold mt-1">
-                            {getRegistrations(selectedTournament).length}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-8">
-                        <label className="text-[10px] font-black text-[#f2f0e4]/20 uppercase tracking-[0.3em] block mb-3 ml-1">
-                          Select Your Team
-                        </label>
-
-                        <select
-                          className="w-full bg-[#080b0f] border border-white/10 rounded-xl px-6 py-5 text-[11px] tracking-[0.2em] font-bold text-[#f2f0e4] focus:border-blue-400 outline-none appearance-none cursor-pointer disabled:opacity-50"
-                          value={selectedTeamId}
-                          onChange={(e) => {
-                            setSelectedTeamId(e.target.value);
-                            setStatusMessage(undefined);
-                          }}
-                          disabled={isRegistering}
-                        >
-                          <option value="">SELECT TEAM</option>
-                          {myTeams.map((team) => (
-                            <option key={team.id} value={team.id}>
-                              [{team.tag}] {team.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {selectedTeamId && (
-                        <div className="mt-8 space-y-6">
-                          <div>
-                            <div className="flex items-center justify-between mb-3">
-                              <label className="text-[10px] font-black text-[#f2f0e4]/25 uppercase tracking-[0.3em]">
-                                Main Roster
-                              </label>
-                              <span className="text-[9px] font-bold text-white/25 uppercase tracking-widest">
-                                {rosterCount}/{maxRosterSize}
-                              </span>
-                            </div>
-
-                            {isTeamDetailsLoading ? (
-                              <p className="text-[10px] uppercase tracking-[0.3em] text-white/25">
-                                Loading team roster...
-                              </p>
-                            ) : teamMembers.length === 0 ? (
-                              <p className="text-[10px] uppercase tracking-[0.3em] text-red-400/70">
-                                No selectable members
-                              </p>
-                            ) : (
-                              <div className="grid gap-2 max-h-60 overflow-y-auto pr-1">
-                                {teamMembers.map((member) => {
-                                  const isChecked = selectedRosterIds.includes(member.id);
-                                  const isDisabled =
-                                    !isChecked && selectedRosterIds.length >= maxRosterSize;
-
-                                  return (
-                                    <label
-                                      key={member.id}
-                                      className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 transition-all ${
-                                        isChecked
-                                          ? "border-blue-500/40 bg-blue-500/10 text-white"
-                                          : "border-white/5 bg-white/3 text-white/60"
-                                      } ${
-                                        isDisabled
-                                          ? "opacity-35 cursor-not-allowed"
-                                          : "cursor-pointer hover:border-white/20"
-                                      }`}
-                                    >
-                                      <span className="min-w-0">
-                                        <span className="block text-sm font-bold truncate">
-                                          {member.gamerTag}
-                                        </span>
-                                        <span className="block text-[9px] uppercase tracking-widest text-white/25 font-bold mt-0.5">
-                                          {member.role || "Member"}
-                                        </span>
-                                      </span>
-
-                                      <input
-                                        type="checkbox"
-                                        checked={isChecked}
-                                        disabled={isDisabled || isRegistering}
-                                        onChange={() => toggleRosterPlayer(member.id)}
-                                        className="h-4 w-4 accent-blue-500"
-                                      />
-                                    </label>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </div>
-
-                          <div>
-                            <label className="text-[10px] font-black text-[#f2f0e4]/25 uppercase tracking-[0.3em] block mb-3">
-                              Substitute
-                            </label>
-
-                            <select
-                              className="w-full bg-[#080b0f] border border-white/10 rounded-xl px-4 py-3 text-[11px] tracking-[0.16em] font-bold text-[#f2f0e4] focus:border-blue-400 outline-none disabled:opacity-50"
-                              value={substituteUserId}
-                              disabled={
-                                isRegistering ||
-                                isTeamDetailsLoading ||
-                                teamMembers.length === 0
-                              }
-                              onChange={(e) => {
-                                setSubstituteUserId(e.target.value);
-                                setStatusMessage(undefined);
-                              }}
-                            >
-                              <option value="">NO SUBSTITUTE</option>
-                              {teamMembers
-                                .filter((member) => !selectedRosterIds.includes(member.id))
-                                .map((member) => (
-                                  <option key={member.id} value={member.id}>
-                                    {member.gamerTag}
-                                  </option>
-                                ))}
-                            </select>
-                          </div>
-
-                          <p
-                            className={`text-[10px] font-bold uppercase tracking-wider ${
-                              isRosterReady ? "text-emerald-400" : "text-white/35"
-                            }`}
-                          >
-                            {rosterValidationMessage}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    <button
-                      className="w-full bg-[#f2f0e4] text-[#080b0f] py-5 rounded-xl text-[11px] font-black tracking-[0.3em] uppercase hover:bg-white transition-all duration-300 disabled:opacity-10 disabled:cursor-not-allowed"
-                      disabled={
-                        isRegistering ||
-                        !selectedTeamId ||
-                        isTeamAlreadyRegistered ||
-                        !isCorrectGameForTournament ||
-                        !isRegistrationOpen ||
-                        !isRosterReady ||
-                        isTeamDetailsLoading
-                      }
-                      onClick={handleRegister}
-                    >
-                      {isRegistering
-                        ? "Processing..."
-                        : isTeamAlreadyRegistered
-                        ? "Already Registered"
-                        : !isCorrectGameForTournament
-                        ? "Invalid Game Roster"
-                        : isRegistrationOpen
-                        ? "Confirm Registration"
-                        : "Registration Closed"}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex-1 flex flex-col items-center justify-center text-center opacity-20 italic">
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em]">
-                      Select a tournament from the list
-                    </p>
-                  </div>
-                )}
-              </div>
+              <RegistrationPanel
+                selectedTournament={selectedTournament}
+                selectedTeamId={selectedTeamId}
+                myTeams={myTeams}
+                selectedRosterIds={selectedRosterIds}
+                substituteUserId={substituteUserId}
+                rosterCount={rosterCount}
+                maxRosterSize={maxRosterSize}
+                teamMembers={teamMembers}
+                isRegistering={isRegistering}
+                isTeamDetailsLoading={isTeamDetailsLoading}
+                isTeamAlreadyRegistered={isTeamAlreadyRegistered}
+                isCorrectGameForTournament={isCorrectGameForTournament}
+                isRegistrationOpen={isRegistrationOpen}
+                isRosterReady={isRosterReady}
+                rosterValidationMessage={rosterValidationMessage}
+                getGameName={getGameName}
+                formatDate={formatDate}
+                getRegistrations={getRegistrations}
+                onSelectedTeamIdChange={(value) => {
+                  setSelectedTeamId(value);
+                  setStatusMessage(undefined);
+                }}
+                onSubstituteUserIdChange={(value) => {
+                  setSubstituteUserId(value);
+                  setStatusMessage(undefined);
+                }}
+                onToggleRosterPlayer={toggleRosterPlayer}
+                onRegister={handleRegister}
+              />
             </div>
           </div>
 
           <div className="space-y-6">
-            <div className="flex items-center justify-between px-2">
-              <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">
-                Past Tournaments
-              </h2>
-              <div className="h-px flex-1 ml-8 bg-white/10" />
-            </div>
-
-            <div className="bg-white/2 border border-white/5 rounded-[2rem] p-6 backdrop-blur-md">
-              {completedTournaments.length === 0 ? (
-                <p className="text-center py-10 opacity-20 uppercase tracking-[0.3em] text-[10px]">
-                  No completed tournaments yet
-                </p>
-              ) : (
-                <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {completedTournaments.map((tournament) => (
-                    <div
-                      key={tournament.id}
-                      className="p-5 rounded-2xl border bg-white/3 border-white/5"
-                    >
-                      <p className="text-blue-400 text-[10px] font-bold tracking-widest uppercase mb-1">
-                        {getGameName(tournament.gameId)}
-                      </p>
-                      <h4 className="text-lg font-black uppercase tracking-tight">
-                        {tournament.name}
-                      </h4>
-                      <p className="text-[10px] text-white/30 font-bold uppercase tracking-widest mt-2">
-                        {formatDate(tournament.startDate)}
-                      </p>
-                      <p className="text-green-400 text-[11px] font-black mt-3 tracking-wider">
-                        {typeof tournament.prizePool === "number"
-                          ? `$${tournament.prizePool.toLocaleString()}`
-                          : tournament.prizePool}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <SectionHeader title="Past Tournaments" />
+            <PastTournaments
+              tournaments={completedTournaments}
+              getGameName={getGameName}
+              formatDate={formatDate}
+            />
           </div>
         </div>
       </div>
