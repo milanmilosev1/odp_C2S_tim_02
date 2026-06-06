@@ -14,11 +14,14 @@ import ITournamentsCommands from "../../Domain/repositories/tournaments/ITournam
 import ITournamentRegistrationsQueries from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsQueries";
 import IMatchQueries from "../../Domain/repositories/match/IMatchQueries";
 import IMatchCommands from "../../Domain/repositories/match/IMatchCommands";
+import IMatchPlayerCommands from "../../Domain/repositories/matchPlayer/IMatchPlayerCommands";
+import IAuditLogQueries from "../../Domain/repositories/auditLog/IAuditLogQueries";
 import IUserWatchlistCommands from "../../Domain/repositories/userWatchlist/IUserWatchlistCommands";
 import IUserWatchlistQueries from "../../Domain/repositories/userWatchlist/IUserWatchlistQueries";
 import { MatchStatus } from "../../Domain/enums/MatchStatus";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 import UserWatchlist from "../../Domain/models/UserWatchlist";
+import MatchPlayer from "../../Domain/models/MatchPlayer";
 
 export default class TournamentService implements ITournamentService {
     public constructor(
@@ -27,6 +30,8 @@ export default class TournamentService implements ITournamentService {
         private readonly registrationQueries: ITournamentRegistrationsQueries,
         private readonly matchQueries: IMatchQueries,
         private readonly matchCommands: IMatchCommands,
+        private readonly matchPlayerCommands: IMatchPlayerCommands,
+        private readonly auditLogQueries: IAuditLogQueries,
         private readonly watchlistQueries: IUserWatchlistQueries,
         private readonly watchlistCommands: IUserWatchlistCommands,
         private readonly logger: ILoggerService
@@ -260,7 +265,7 @@ export default class TournamentService implements ITournamentService {
                 MatchStatus.SCHEDULED
             );
 
-            if (!created) {
+            if (!created || created.id === 0) {
                 this.logger.error(
                     "TournamentService",
                     "generateBracket failed",
@@ -269,6 +274,8 @@ export default class TournamentService implements ITournamentService {
 
                 return false;
             }
+
+            await this.populateMatchPlayersFromRegistrationRoster(created);
         }
 
         return true;
@@ -544,5 +551,27 @@ export default class TournamentService implements ITournamentService {
         }
 
         return pairings;
+    }
+
+    private async populateMatchPlayersFromRegistrationRoster(match: Match): Promise<void> {
+        await this.populateTeamMatchPlayers(match, match.team1Id);
+        await this.populateTeamMatchPlayers(match, match.team2Id);
+    }
+
+    private async populateTeamMatchPlayers(match: Match, teamId: number): Promise<void> {
+        const roster = await this.auditLogQueries.findLatestTournamentRegistrationRoster(
+            match.tournamentId,
+            teamId
+        );
+
+        if (!roster) {
+            return;
+        }
+
+        for (const playerId of roster.playerIds) {
+            await this.matchPlayerCommands.create(
+                new MatchPlayer(match.id, playerId, teamId, "")
+            );
+        }
     }
 }

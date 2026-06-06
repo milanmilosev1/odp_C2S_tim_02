@@ -71,6 +71,7 @@ const gameCommands = new GameCommands(db, logger);
 const gameQueries = new GameQueries(db, logger);
 
 const auditLogCommands = new AuditLogCommands(db, logger);
+const auditLogQueries = new AuditLogQueries(db, logger);
 
 const matchQueries = new MatchQueries(db, logger);
 const matchCommands = new MatchCommands(db, logger);
@@ -95,7 +96,13 @@ const teamInvitationQueries = new TeamInvitationQueries(db, logger);
 const authService = new AuthService(userQueries, userCommands);
 const userService = new UserService(userQueries, userCommands, logger);
 const gameService = new GameServices(gameCommands, gameQueries, auditLogCommands);
-const matchService = new MatchService(matchQueries, matchCommands, logger);
+const matchService = new MatchService(
+  matchQueries,
+  matchCommands,
+  auditLogQueries,
+  matchPlayerCommands,
+  logger,
+);
 
 const matchPlayerService = new MatchPlayerService(
   matchPlayerCommands,
@@ -110,6 +117,8 @@ const tournamentService = new TournamentService(
   tournamentRegistrationsQueries,
   matchQueries,
   matchCommands,
+  matchPlayerCommands,
+  auditLogQueries,
   userWatchlistQueries,
   userWatchListCommands,
   logger,
@@ -120,6 +129,8 @@ const tournamentRegistrationService = new TournamentRegistrationService(
   tournamentRegistrationsQueries,
   tournamentRegistrationCommands,
   teamsQueries,
+  teamMemberQueries,
+  gameQueries,
   logger,
 );
 
@@ -145,7 +156,6 @@ const teamInvitationService = new TeamInvitationService(
 );
 
 const healthService = new HealthService(db, logger);
-const auditLogQueries = new AuditLogQueries(db, logger);
 const auditService = new AuditLogService(auditLogQueries);
 
 const app = express();

@@ -8,6 +8,8 @@ import ITournamentRegistrationsCommands from "../../Domain/repositories/tourname
 import ITournamentRegistrationsQueries from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsQueries";
 import ITournamentsQueries from "../../Domain/repositories/tournaments/ITournamentsQueries";
 import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
+import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
+import IGameQueries from "../../Domain/repositories/game/IGameQueries";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 
 export default class TournamentRegistrationService implements ITournamentRegistrationService {
@@ -16,10 +18,18 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         private readonly registrationQueries: ITournamentRegistrationsQueries,
         private readonly registrationCommands: ITournamentRegistrationsCommands,
         private readonly teamQueries: ITeamQueries,
+        private readonly teamMemberQueries: ITeamMemberQueries,
+        private readonly gameQueries: IGameQueries,
         private readonly logger: ILoggerService
     ) {}
 
-    public async registerTeam(tournamentId: number, teamId: number, userId: number): Promise<TournamentRegistration> {
+    public async registerTeam(
+        tournamentId: number,
+        teamId: number,
+        userId: number,
+        playerIds: number[] = [],
+        substituteUserId: number | null = null
+    ): Promise<TournamentRegistration> {
         if (!this.isValidId(tournamentId) || !this.isValidId(teamId) || !this.isValidId(userId)) {
             return new TournamentRegistration();
         }
@@ -59,6 +69,10 @@ export default class TournamentRegistrationService implements ITournamentRegistr
             (await this.registrationQueries.findByTournamentId(tournamentId)).length;
 
         if (registeredTeamsCount >= tournament.maxTeams) {
+            return new TournamentRegistration();
+        }
+
+        if (!(await this.isValidRoster(teamId, tournament, playerIds, substituteUserId))) {
             return new TournamentRegistration();
         }
 
@@ -204,5 +218,61 @@ export default class TournamentRegistrationService implements ITournamentRegistr
             tournament.status === TournamentStatus.UPCOMING ||
             tournament.status === TournamentStatus.REGISTRATION_OPEN
         );
+    }
+
+    private async isValidRoster(
+        teamId: number,
+        tournament: Tournament,
+        playerIds: number[],
+        substituteUserId: number | null
+    ): Promise<boolean> {
+        if (!Array.isArray(playerIds)) {
+            return false;
+        }
+
+        const normalizedPlayerIds = playerIds.map(Number);
+        const uniquePlayerIds = new Set(normalizedPlayerIds);
+
+        if (
+            normalizedPlayerIds.length === 0 ||
+            uniquePlayerIds.size !== normalizedPlayerIds.length ||
+            normalizedPlayerIds.some((id) => !this.isValidId(id))
+        ) {
+            return false;
+        }
+
+        const game = await this.gameQueries.findById(tournament.gameId);
+
+        if (game.id === 0) {
+            return false;
+        }
+
+        if (
+            normalizedPlayerIds.length < tournament.minTeamSize ||
+            normalizedPlayerIds.length > game.maxTeamSize
+        ) {
+            return false;
+        }
+
+        const teamMembers = await this.teamMemberQueries.findByTeamId(teamId);
+        const teamMemberIds = new Set(teamMembers.map((member) => member.userId));
+
+        if (!normalizedPlayerIds.every((id) => teamMemberIds.has(id))) {
+            return false;
+        }
+
+        if (substituteUserId !== null && substituteUserId !== undefined) {
+            const normalizedSubstituteId = Number(substituteUserId);
+
+            if (
+                !this.isValidId(normalizedSubstituteId) ||
+                !teamMemberIds.has(normalizedSubstituteId) ||
+                uniquePlayerIds.has(normalizedSubstituteId)
+            ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

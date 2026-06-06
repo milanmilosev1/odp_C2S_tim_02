@@ -10,5 +10,5 @@ export default interface IMatchService {
 
     getLiveMatchesForUser(userId: number): Promise<Match[]>;
 
-    createFromTournament(tournamentId: number,team1Id: number,team2Id: number,round: number,status: MatchStatus): Promise<boolean>;
+    createFromTournament(tournamentId: number,team1Id: number,team2Id: number,round: number,status: MatchStatus): Promise<Match>;
 }

@@ -53,10 +53,10 @@ export default class MatchCommands implements IMatchCommands {
         }
     }
 
-    async createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<boolean> {
+    async createFromTournament(tournamentId: number, team1Id: number, team2Id: number, round: number, status: MatchStatus): Promise<Match> {
         const res = await this.db.getWriteConnection();
 
-        if (!res) return false;
+        if (!res) return new Match();
 
         try {
             const [result] = await res.conn.execute<ResultSetHeader>(
@@ -65,11 +65,34 @@ export default class MatchCommands implements IMatchCommands {
                 [tournamentId, team1Id, team2Id, round, status]
             );
 
-            return result.affectedRows > 0;
+            if (result.insertId === 0) return new Match();
+
+            const [rows] = await res.conn.execute<RowDataPacket[]>(
+                `SELECT id, tournamentId, team1Id, team2Id, winnerId, score, round, status, scheduledAt, playedAt, createdAt
+                 FROM matches
+                 WHERE id = ?`,
+                [result.insertId]
+            );
+
+            return rows.length > 0
+                ? new Match(
+                    rows[0].id,
+                    rows[0].tournamentId,
+                    rows[0].team1Id,
+                    rows[0].team2Id,
+                    rows[0].winnerId ?? 0,
+                    rows[0].score ?? "",
+                    rows[0].round,
+                    rows[0].status as MatchStatus,
+                    rows[0].scheduledAt,
+                    rows[0].playedAt,
+                    new Date(rows[0].createdAt)
+                )
+                : new Match();
         }
         catch (err) {
             this.logger.error("MatchCommands", "createFromTournament failed", err);
-            return false;
+            return new Match();
         }
         finally {
             res.conn.release();

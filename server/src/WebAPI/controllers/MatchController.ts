@@ -76,7 +76,7 @@ export default class MatchController {
                 return;
             }
 
-            const success = await this.matchService.createFromTournament(
+            const match = await this.matchService.createFromTournament(
                 tournamentId,
                 Number(team1Id),
                 Number(team2Id),
@@ -84,12 +84,12 @@ export default class MatchController {
                 MatchStatus.SCHEDULED
             );
 
-            if (!success) {
+            if (!match || match.id === 0) {
                 res.status(400).json({ success: false, message: "Failed to create match" });
                 return;
             }
 
-            res.status(201).json({ success: true, message: "Match created successfully" });
+            res.status(201).json({ success: true, data: match, message: "Match created successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
         }

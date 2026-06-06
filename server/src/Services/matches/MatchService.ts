@@ -1,14 +1,19 @@
 import IMatchService from "../../Domain/services/matches/IMatchService";
 import IMatchQueries from "../../Domain/repositories/match/IMatchQueries";
 import IMatchCommands from "../../Domain/repositories/match/IMatchCommands";
+import IMatchPlayerCommands from "../../Domain/repositories/matchPlayer/IMatchPlayerCommands";
+import IAuditLogQueries from "../../Domain/repositories/auditLog/IAuditLogQueries";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 import { MatchStatus } from "../../Domain/enums/MatchStatus";
 import Match from "../../Domain/models/Match";
+import MatchPlayer from "../../Domain/models/MatchPlayer";
 
 export default class MatchService implements IMatchService {
     public constructor(
         private readonly matchQueries: IMatchQueries,
         private readonly matchCommands: IMatchCommands,
+        private readonly auditLogQueries: IAuditLogQueries,
+        private readonly matchPlayerCommands: IMatchPlayerCommands,
         private readonly logger: ILoggerService
     ) {}
 
@@ -18,27 +23,33 @@ export default class MatchService implements IMatchService {
         team2Id: number,
         round: number,
         status: MatchStatus
-    ): Promise<boolean> {
+    ): Promise<Match> {
         if (
             tournamentId <= 0 ||
             team1Id <= 0 ||
             team2Id <= 0 ||
             round <= 0
         ) {
-            return false;
+            return new Match();
         }
 
         if (team1Id === team2Id) {
-            return false;
+            return new Match();
         }
 
-        return await this.matchCommands.createFromTournament(
+        const match = await this.matchCommands.createFromTournament(
             tournamentId,
             team1Id,
             team2Id,
             round,
             status
         );
+
+        if (match.id > 0) {
+            await this.populateMatchPlayersFromRegistrationRoster(match);
+        }
+
+        return match;
     }
 
     async updateResult(
@@ -162,4 +173,26 @@ export default class MatchService implements IMatchService {
     if (userId <= 0) return [];
     return await this.matchQueries.findLiveMatchesByUserId(userId);
 }
+
+    private async populateMatchPlayersFromRegistrationRoster(match: Match): Promise<void> {
+        await this.populateTeamMatchPlayers(match, match.team1Id);
+        await this.populateTeamMatchPlayers(match, match.team2Id);
+    }
+
+    private async populateTeamMatchPlayers(match: Match, teamId: number): Promise<void> {
+        const roster = await this.auditLogQueries.findLatestTournamentRegistrationRoster(
+            match.tournamentId,
+            teamId
+        );
+
+        if (!roster) {
+            return;
+        }
+
+        for (const playerId of roster.playerIds) {
+            await this.matchPlayerCommands.create(
+                new MatchPlayer(match.id, playerId, teamId, "")
+            );
+        }
+    }
 }
