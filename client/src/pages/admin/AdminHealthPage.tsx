@@ -13,13 +13,13 @@ interface DbNode {
   failedWrites: number;
 }
 
-interface ApiNode {
-  id: string;
-  url: string;
-  healthy: boolean;
-  activeConnections: number;
-  weight?: number;
-}
+// interface ApiNode {
+//   id: string;
+//   url: string;
+//   healthy: boolean;
+//   activeConnections: number;
+//   weight?: number;
+// }
 
 interface ApiHealthStatus {
   status: "OK" | "ERROR";
@@ -56,7 +56,7 @@ function fmt(iso: string) {
 export default function AdminHealthPage() {
   const [dbNodes, setDbNodes]     = useState<DbNode[]>([]);
   const [apiHealth, setApiHealth] = useState<ApiHealthStatus | null>(null);
-  const [apiNodes, setApiNodes]   = useState<ApiNode[]>([]);
+  // const [apiNodes, setApiNodes]   = useState<ApiNode[]>([]);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState("");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());

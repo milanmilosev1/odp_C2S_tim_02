@@ -1,13 +1,11 @@
-import { useContext, useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Empty, Spinner, ErrorBox } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import { matchApi } from "../../api_services/matches/MatchesAPIServices";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import { teamsApi } from "../../api_services/teams/TeamsAPIService";
-import AuthContext from "../../contexts/auth/AuthContext";
-import type { Game, Tournament, Team } from "../../types/landing/types";
-import type { Match } from "../../types/admin/types";
+import type { Tournament } from "../../types/landing/types";
 
 interface ParticipatedGame {
   id: number;
@@ -29,12 +27,11 @@ interface PlayerMatch {
 
 export default function UserGames() {
   // --- AUTH CONTEXT ---
-  const authContext = useContext(AuthContext);
+  // const authContext = useContext(AuthContext);
 
   // --- STATE ZA PODATKE ---
   const [myGames, setMyGames] = useState<ParticipatedGame[]>([]);
   const [recentMatches, setRecentMatches] = useState<PlayerMatch[]>([]);
-  const [userTeams, setUserTeams] = useState<Team[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,8 +59,6 @@ export default function UserGames() {
         const games = gamesRes.data ?? [];
         const matches = matchesRes.data ?? [];
         const teams = teamsRes.data ?? [];
-
-        setUserTeams(teams);
 
         // Get unique tournament IDs from matches
         const uniqueTournamentIds = Array.from(new Set(matches.map(m => m.tournamentId)));
