@@ -9,20 +9,20 @@ export function TeamDetailsModal({
   isOpen,
   onClose,
 }: {
-  teamId: string | null;
+  teamId?: string;
   isOpen: boolean;
   onClose: () => void;
 }) {
   const authContext = useContext(AuthContext);
-  const [team, setTeam] = useState<TeamDetails | null>(null);
+  const [team, setTeam] = useState<TeamDetails>();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [error, setError] = useState<string>();
+  const [inviteError, setInviteError] = useState<string>();
   const [searchGamerTag, setSearchGamerTag] = useState<string>("");
   const [isInviting, setIsInviting] = useState(false);
   const [canInvite, setCanInvite] = useState(false);
-  const [confirmActionType, setConfirmActionType] = useState<string | null>(null);
-  const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
+  const [confirmActionType, setConfirmActionType] = useState<string>();
+  const [selectedMemberId, setSelectedMemberId] = useState<number>();
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Get current user from auth context
@@ -36,12 +36,12 @@ export function TeamDetailsModal({
   useEffect(() => {
     if (isOpen && teamId) {
       setLoading(true);
-      setError(null);
-      setInviteError(null);
+      setError(undefined);
+      setInviteError(undefined);
       setSearchGamerTag("");
       setCanInvite(false);
-      setConfirmActionType(null);
-      setSelectedMemberId(null);
+      setConfirmActionType(undefined);
+      setSelectedMemberId(undefined);
       
       Promise.all([
         teamsApi.getById(teamId),
@@ -59,14 +59,14 @@ export function TeamDetailsModal({
         setLoading(false);
       });
     } else {
-      setTeam(null);
+      setTeam(undefined);
     }
   }, [isOpen, teamId]);
 
   const handleInvite = async () => {
      if (!searchGamerTag || !teamId) return;
      setIsInviting(true);
-     setInviteError(null);
+     setInviteError(undefined);
      
      try {
         const trimmedGamerTag = searchGamerTag.trim();
@@ -100,7 +100,7 @@ export function TeamDetailsModal({
         setTeam(prev => prev ? {
           ...prev,
           membersList: prev.membersList?.filter(m => m.id !== memberId)
-        } : null);
+        } : undefined);
         alert("Member removed successfully!");
       } else {
         alert(res.message || "Failed to remove member");
@@ -109,8 +109,8 @@ export function TeamDetailsModal({
       alert("Error removing member");
     } finally {
       setIsProcessing(false);
-      setConfirmActionType(null);
-      setSelectedMemberId(null);
+      setConfirmActionType(undefined);
+      setSelectedMemberId(undefined);
     }
   };
 
@@ -127,7 +127,7 @@ export function TeamDetailsModal({
             ...m,
             role: m.id === newCaptainId ? "captain" : m.role
           }))
-        } : null);
+        } : undefined);
         alert("Captaincy transferred successfully!");
       } else {
         alert(res.message || "Failed to transfer captaincy");
@@ -136,8 +136,8 @@ export function TeamDetailsModal({
       alert("Error transferring captaincy");
     } finally {
       setIsProcessing(false);
-      setConfirmActionType(null);
-      setSelectedMemberId(null);
+      setConfirmActionType(undefined);
+      setSelectedMemberId(undefined);
     }
   };
 
@@ -156,7 +156,7 @@ export function TeamDetailsModal({
       alert("Error deleting team");
     } finally {
       setIsProcessing(false);
-      setConfirmActionType(null);
+      setConfirmActionType(undefined);
     }
   };
 
@@ -175,11 +175,11 @@ export function TeamDetailsModal({
       alert("Error leaving team");
     } finally {
       setIsProcessing(false);
-      setConfirmActionType(null);
+      setConfirmActionType(undefined);
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) return <></>;
 
   return (
     <div className="fixed inset-0 z-200 flex items-center justify-center p-4">
@@ -346,8 +346,8 @@ export function TeamDetailsModal({
                 <div 
                   className="absolute inset-0 bg-black/60 backdrop-blur-md" 
                   onClick={() => {
-                    setConfirmActionType(null);
-                    setSelectedMemberId(null);
+                    setConfirmActionType(undefined);
+                    setSelectedMemberId(undefined);
                   }}
                 />
                 
@@ -361,8 +361,8 @@ export function TeamDetailsModal({
                       <div className="flex gap-3 justify-end">
                         <button
                           onClick={() => {
-                            setConfirmActionType(null);
-                            setSelectedMemberId(null);
+                            setConfirmActionType(undefined);
+                            setSelectedMemberId(undefined);
                           }}
                           disabled={isProcessing}
                           className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
@@ -389,8 +389,8 @@ export function TeamDetailsModal({
                       <div className="flex gap-3 justify-end">
                         <button
                           onClick={() => {
-                            setConfirmActionType(null);
-                            setSelectedMemberId(null);
+                            setConfirmActionType(undefined);
+                            setSelectedMemberId(undefined);
                           }}
                           disabled={isProcessing}
                           className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
@@ -419,7 +419,7 @@ export function TeamDetailsModal({
                       </p>
                       <div className="flex gap-3 justify-end">
                         <button
-                          onClick={() => setConfirmActionType(null)}
+                          onClick={() => setConfirmActionType(undefined)}
                           disabled={isProcessing}
                           className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
                         >
@@ -444,7 +444,7 @@ export function TeamDetailsModal({
                       </p>
                       <div className="flex gap-3 justify-end">
                         <button
-                          onClick={() => setConfirmActionType(null)}
+                          onClick={() => setConfirmActionType(undefined)}
                           disabled={isProcessing}
                           className="px-4 py-2 rounded-lg bg-white/10 text-[#f2f0e4] text-xs font-bold uppercase hover:bg-white/20 focus:outline-none disabled:opacity-50 transition-colors"
                         >
@@ -464,7 +464,7 @@ export function TeamDetailsModal({
               </div>
             )}
           </>
-        ) : null}
+        ) : <></>}
       </div>
     </div>
   );

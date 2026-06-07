@@ -33,7 +33,7 @@ export default class TournamentsQueries implements ITournamentsQueries {
 
             return this.mapTournament(rows[0]);
         } catch (err) {
-            this.logger.error("TournamentsQueries", "findById failed", err);
+            this.logger.error("TournamentsQueries", "findById failed", err instanceof Error ? err : String(err));
             return new Tournament();
         } finally {
             res.conn.release();
@@ -61,7 +61,7 @@ export default class TournamentsQueries implements ITournamentsQueries {
 
             return this.mapTournament(rows[0]);
         } catch (err) {
-            this.logger.error("TournamentsQueries", "findByName failed", err);
+            this.logger.error("TournamentsQueries", "findByName failed", err instanceof Error ? err : String(err));
             return new Tournament();
         } finally {
             res.conn.release();
@@ -84,7 +84,7 @@ export default class TournamentsQueries implements ITournamentsQueries {
 
             return rows.map((row: RowDataPacket) => this.mapTournament(row));
         } catch (err) {
-            this.logger.error("TournamentsQueries", "findAll failed", err);
+            this.logger.error("TournamentsQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -109,7 +109,7 @@ export default class TournamentsQueries implements ITournamentsQueries {
 
             return rows.map((row: RowDataPacket) => this.mapTournament(row));
         } catch (err) {
-            this.logger.error("TournamentsQueries", "findByStatus failed", err);
+            this.logger.error("TournamentsQueries", "findByStatus failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -134,7 +134,7 @@ export default class TournamentsQueries implements ITournamentsQueries {
 
             return rows.map((row: RowDataPacket) => this.mapTournament(row));
         } catch (err) {
-            this.logger.error("TournamentsQueries", "findByGameId failed", err);
+            this.logger.error("TournamentsQueries", "findByGameId failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -159,7 +159,7 @@ export default class TournamentsQueries implements ITournamentsQueries {
 
             return rows.map((row: RowDataPacket) => this.mapTournament(row));
         } catch (err) {
-            this.logger.error("TournamentsQueries", "findByFormat failed", err);
+            this.logger.error("TournamentsQueries", "findByFormat failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();

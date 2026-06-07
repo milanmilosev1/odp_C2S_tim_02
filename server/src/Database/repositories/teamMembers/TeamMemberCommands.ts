@@ -33,7 +33,7 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
             );
         }
         catch (err) {
-            this.logger.error("TeamMemberRepository", "create failed", err);
+            this.logger.error("TeamMemberRepository", "create failed", err instanceof Error ? err : String(err));
             return new TeamMember();
         }
         finally {
@@ -54,7 +54,7 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("TeamMemberRepository", "update failed", err);
+            this.logger.error("TeamMemberRepository", "update failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {
@@ -75,7 +75,7 @@ export default class TeamMemberCommands implements ITeamMemberCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("TeamMemberRepository", "delete failed", err);
+            this.logger.error("TeamMemberRepository", "delete failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {

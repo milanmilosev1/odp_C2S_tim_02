@@ -48,7 +48,7 @@ export class UserCommands implements IUserCommands {
                 1
             );
         } catch (err) {
-            this.logger.error("UserCommands", "create failed", err);
+            this.logger.error("UserCommands", "create failed", err instanceof Error ? err : String(err));
             return new User();
         } finally {
             res.conn.release();
@@ -85,7 +85,7 @@ export class UserCommands implements IUserCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("UserCommands", "update failed", err);
+            this.logger.error("UserCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();
@@ -109,7 +109,7 @@ export class UserCommands implements IUserCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("UserCommands", "deactivate failed", err);
+            this.logger.error("UserCommands", "deactivate failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

@@ -98,7 +98,7 @@ export default class MatchService implements IMatchService {
         const nextRoundMatches = await this.matchQueries.findByTournamentAndRound(match.tournamentId, match.round + 1);
         
         if (nextRoundMatches.length > 0) {
-            const nextMatch = nextRoundMatches.find(m => m.team1Id === 0 || m.team2Id === 0 || m.team1Id === null || m.team2Id === null);
+            const nextMatch = nextRoundMatches.find(m => !m.team1Id || !m.team2Id);
             
             if (nextMatch) {
                 if (!nextMatch.team1Id || nextMatch.team1Id === 0) {

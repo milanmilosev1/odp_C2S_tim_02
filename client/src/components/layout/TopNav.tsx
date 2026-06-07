@@ -11,7 +11,7 @@ export function TopNav() {
   const location = useLocation();
   
   // Lokalni state koji direktno čuva podatke iz baze
-  const [userData, setUserData] = useState<UserProfile | null>(null);
+  const [userData, setUserData] = useState<UserProfile>();
   const [profileVersion, setProfileVersion] = useState(0);
 
   const navFontStyle = { fontFamily: '"Space Grotesk", "Segoe UI", sans-serif' };

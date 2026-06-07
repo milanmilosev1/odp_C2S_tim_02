@@ -39,7 +39,7 @@ export default class MatchPlayerCommands implements IMatchPlayerCommands {
             return rows.length > 0 ? matchPlayer : new MatchPlayer();
         }
         catch (err) {
-            this.logger.error("MatchPlayerCommands", "create failed", err);
+            this.logger.error("MatchPlayerCommands", "create failed", err instanceof Error ? err : String(err));
             return new MatchPlayer();
         }
         finally {
@@ -68,7 +68,7 @@ export default class MatchPlayerCommands implements IMatchPlayerCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("MatchPlayerCommands", "update failed", err);
+            this.logger.error("MatchPlayerCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {
@@ -91,7 +91,7 @@ export default class MatchPlayerCommands implements IMatchPlayerCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("MatchPlayerCommands", "delete failed", err);
+            this.logger.error("MatchPlayerCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {

@@ -39,7 +39,7 @@ export default class TeamsQueries implements ITeamQueries {
 
             return rows.length > 0 ? this.map(rows[0]) : new Team();
         } catch (err) {
-            this.logger.error("TeamsQueries", "findById failed", err);
+            this.logger.error("TeamsQueries", "findById failed", err instanceof Error ? err : String(err));
             return new Team();
         } finally {
             res.conn.release();
@@ -63,7 +63,7 @@ export default class TeamsQueries implements ITeamQueries {
 
             return rows.length > 0 ? this.map(rows[0]) : new Team();
         } catch (err) {
-            this.logger.error("TeamsQueries", "findByName failed", err);
+            this.logger.error("TeamsQueries", "findByName failed", err instanceof Error ? err : String(err));
             return new Team();
         } finally {
             res.conn.release();
@@ -86,7 +86,7 @@ export default class TeamsQueries implements ITeamQueries {
 
             return rows.map((r) => this.map(r));
         } catch (err) {
-            this.logger.error("TeamsQueries", "findAll failed", err);
+            this.logger.error("TeamsQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -113,7 +113,7 @@ export default class TeamsQueries implements ITeamQueries {
 
             return rows.length > 0;
         } catch (err) {
-            this.logger.error("TeamsQueries", "isCaptain failed", err);
+            this.logger.error("TeamsQueries", "isCaptain failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

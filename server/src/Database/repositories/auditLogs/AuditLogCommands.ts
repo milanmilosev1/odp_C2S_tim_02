@@ -49,7 +49,7 @@ export default class AuditLogCommands implements IAuditLogCommands {
                 new Date()
             );
         } catch (err) {
-            this.logger.error("AuditLogCommands", "create failed", err);
+            this.logger.error("AuditLogCommands", "create failed", err instanceof Error ? err : String(err));
             return new AuditLog();
         } finally {
             res.conn.release();
@@ -72,7 +72,7 @@ export default class AuditLogCommands implements IAuditLogCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("AuditLogCommands", "delete failed", err);
+            this.logger.error("AuditLogCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

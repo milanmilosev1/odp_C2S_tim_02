@@ -42,7 +42,7 @@ export default class TournamentRegistrationsCommands implements ITournamentRegis
                 registration.seed
             );
         } catch (err) {
-            this.logger.error("TournamentRegistrationsCommands", "create failed", err);
+            this.logger.error("TournamentRegistrationsCommands", "create failed", err instanceof Error ? err : String(err));
             return new TournamentRegistration();
         } finally {
             res.conn.release();
@@ -75,7 +75,7 @@ export default class TournamentRegistrationsCommands implements ITournamentRegis
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("TournamentRegistrationsCommands", "update failed", err);
+            this.logger.error("TournamentRegistrationsCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();
@@ -99,7 +99,7 @@ export default class TournamentRegistrationsCommands implements ITournamentRegis
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("TournamentRegistrationsCommands", "delete failed", err);
+            this.logger.error("TournamentRegistrationsCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

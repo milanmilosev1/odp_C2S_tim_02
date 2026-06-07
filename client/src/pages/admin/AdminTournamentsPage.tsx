@@ -15,7 +15,7 @@ export default function AdminTournamentsPage() {
   const [registrationAction, setRegistrationAction] = useState<string>("");
   const [deletingTournamentId, setDeletingTournamentId] = useState<string>("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [editingTournament, setEditingTournament] = useState<Tournament | null>(null);
+  const [editingTournament, setEditingTournament] = useState<Tournament>();
   const [error, setError] = useState<string>("");
   const [success, setSuccess] = useState<string>("");
 
@@ -68,10 +68,8 @@ export default function AdminTournamentsPage() {
     void fetchTeams();
   }, []);
 
-  // Helper: resolve game name from gameId
-  const getGameName = (gameId: number | string): string => {
-    const game = games.find((g) => String(g.id) === String(gameId));
-    return game ? game.name : `Game #${gameId}`;
+  const getGame = (gameId: number | string): Game | undefined => {
+    return games.find((g) => String(g.id) === String(gameId));
   };
 
   const getTeamLabel = (teamId: number | string): string => {
@@ -151,7 +149,7 @@ export default function AdminTournamentsPage() {
       await fetchTournaments();
 
       setSuccess("Tournament updated successfully!");
-      setEditingTournament(null);
+      setEditingTournament(undefined);
       setTimeout(() => setSuccess(""), 3000);
     } else {
       const message = response.message || "Failed to update tournament";
@@ -230,7 +228,11 @@ export default function AdminTournamentsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {tournaments.map((tournament) => (
+            {tournaments.map((tournament) => {
+              const game = getGame(tournament.gameId);
+              const gameName = game ? game.name : `Game #${tournament.gameId}`;
+
+              return (
               <div
                 key={tournament.id}
                 className="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col space-y-2"
@@ -241,14 +243,26 @@ export default function AdminTournamentsPage() {
                     {tournament.status}
                   </span>
                 </div>
-                <div className="text-sm text-white/50 space-y-1">
-                  {/* Show game name instead of raw ID */}
-                  <p>
-                    Game:{" "}
-                    <span className="text-white/80">
-                      {getGameName(tournament.gameId)}
-                    </span>
-                  </p>
+                <div className="text-sm text-white/50 space-y-2">
+                  <div className="flex items-center gap-3">
+                    {game?.logo ? (
+                      <img
+                        src={game.logo}
+                        alt={gameName}
+                        className="h-9 w-9 rounded-lg border border-white/10 object-cover bg-black/30"
+                      />
+                    ) : (
+                      <div className="h-9 w-9 rounded-lg border border-white/10 bg-black/30 flex items-center justify-center text-xs font-bold text-white/35">
+                        {gameName[0]?.toUpperCase()}
+                      </div>
+                    )}
+                    <p className="min-w-0">
+                      Game:{" "}
+                      <span className="text-white/80 font-medium">
+                        {gameName}
+                      </span>
+                    </p>
+                  </div>
                   <p>
                     Format:{" "}
                     <span className="text-white/80">{tournament.format}</span>
@@ -333,7 +347,8 @@ export default function AdminTournamentsPage() {
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -348,8 +363,8 @@ export default function AdminTournamentsPage() {
 
       {/* Edit / Manage modal */}
       <EditTournamentModal
-        isOpen={editingTournament !== null}
-        onClose={() => setEditingTournament(null)}
+        isOpen={Boolean(editingTournament)}
+        onClose={() => setEditingTournament(undefined)}
         onSubmit={handleUpdateTournament}
         tournament={editingTournament}
         games={games}
@@ -357,3 +372,6 @@ export default function AdminTournamentsPage() {
     </div>
   );
 }
+
+
+

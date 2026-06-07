@@ -7,7 +7,7 @@ export default interface ITournamentRegistrationService {
         teamId: number,
         userId: number,
         playerIds?: number[],
-        substituteUserId?: number | null
+        substituteUserId?: number
     ): Promise<TournamentRegistration>;
     deregisterTeam(tournamentId: number, teamId: number, userId: number): Promise<boolean>;
     updateRegistrationStatus(tournamentId: number,teamId: number,status: TournamentRegistrationStatus): Promise<boolean>;

@@ -6,6 +6,7 @@ import { NodeStatus } from "../../Domain/enums/NodeStatus";
 import { LbStrategy } from "../../Domain/enums/LbStrategy";
 import ILoadBalancer, { ProxyResult } from "../../Domain/services/loadBalancer/ILoadBalancer";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
+import { JsonValue } from "../../Domain/types/JsonValue";
 import {
   HEALTH_CHECK_INTERVAL_MS,
   HEALTH_CHECK_TIMEOUT,
@@ -25,7 +26,7 @@ function hashIp(ip: string): number {
 
 export class LoadBalancer implements ILoadBalancer {
   private rrIndex = 0;
-  private healthTimer: NodeJS.Timeout | null = null;
+  private healthTimer: NodeJS.Timeout | undefined = undefined;
 
   public constructor(
     private readonly nodes: ApiNode[],
@@ -68,7 +69,7 @@ export class LoadBalancer implements ILoadBalancer {
   public stop(): void {
     if (this.healthTimer) {
       clearInterval(this.healthTimer);
-      this.healthTimer = null;
+      this.healthTimer = undefined;
     }
 
     this.logger.info("LB", "Stopped health probing");
@@ -105,7 +106,7 @@ export class LoadBalancer implements ILoadBalancer {
     method: string,
     path: string,
     headers: Record<string, string | string[] | undefined>,
-    body: unknown,
+    body: JsonValue | undefined,
     clientIp = "0.0.0.0",
   ): Promise<ProxyResult> {
     const node = this.selectNode(clientIp);
@@ -271,12 +272,12 @@ export class LoadBalancer implements ILoadBalancer {
     method: string,
     path: string,
     inHeaders: Record<string, string | string[] | undefined>,
-    body: unknown,
+    body: JsonValue | undefined,
     clientIp: string,
-  ): Promise<{ success: boolean; statusCode: number; body: unknown }> {
+  ): Promise<{ success: boolean; statusCode: number; body: JsonValue | undefined }> {
     return new Promise((resolve, reject) => {
       const rawBody =
-        body != null && !["GET", "HEAD"].includes(method.toUpperCase())
+        body !== undefined && !["GET", "HEAD"].includes(method.toUpperCase())
           ? JSON.stringify(body)
           : undefined;
 
@@ -341,7 +342,7 @@ export class LoadBalancer implements ILoadBalancer {
               resolve({
                 success: statusCode < 400,
                 statusCode,
-                body: JSON.parse(responseText),
+                body: JSON.parse(responseText) as JsonValue,
               });
             } catch {
               resolve({

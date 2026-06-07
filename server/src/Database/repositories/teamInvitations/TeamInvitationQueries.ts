@@ -19,7 +19,6 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             r.inviteeId,
             r.status as TeamInvitationStatus,
             new Date(r.createdAt),
-            //TODO
             r.respondedAt ? new Date(r.respondedAt) : new Date()
         );
     }
@@ -40,7 +39,7 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             return rows.length > 0 ? this.map(rows[0]) : new TeamInvitation();
         }
         catch (err) {
-            this.logger.error("TeamInvitationQueries", "findById failed", err);
+            this.logger.error("TeamInvitationQueries", "findById failed", err instanceof Error ? err : String(err));
             return new TeamInvitation();
         }
         finally {
@@ -63,7 +62,7 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("TeamInvitationQueries", "findAll failed", err);
+            this.logger.error("TeamInvitationQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -88,7 +87,7 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("TeamInvitationQueries", "findByStatus failed", err);
+            this.logger.error("TeamInvitationQueries", "findByStatus failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -113,7 +112,7 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("TeamInvitationQueries", "findByTeamId failed", err);
+            this.logger.error("TeamInvitationQueries", "findByTeamId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -138,7 +137,7 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("TeamInvitationQueries", "findByInviteeId failed", err);
+            this.logger.error("TeamInvitationQueries", "findByInviteeId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -165,7 +164,7 @@ export default class TeamInvitationQueries implements ITeamInvitationQueries {
             return rows.length > 0 ? this.map(rows[0]) : new TeamInvitation();
         }
         catch (err) {
-            this.logger.error("TeamInvitationQueries", "findPendingByTeamIdAndInviteeId failed", err);
+            this.logger.error("TeamInvitationQueries", "findPendingByTeamIdAndInviteeId failed", err instanceof Error ? err : String(err));
             return new TeamInvitation();
         }
         finally {

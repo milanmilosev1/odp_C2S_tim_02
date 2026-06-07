@@ -46,7 +46,7 @@ function StatusDot({ status }: { status: "healthy" | "degraded" | "offline" | bo
     return <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-yellow-500 inline-block" /> Degraded</span>;
   if (isOffline)
     return <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" /> Offline</span>;
-  return null;
+  return <></>;
 }
 
 function fmt(iso: string) {
@@ -55,7 +55,7 @@ function fmt(iso: string) {
 
 export default function AdminHealthPage() {
   const [dbNodes, setDbNodes]     = useState<DbNode[]>([]);
-  const [apiHealth, setApiHealth] = useState<ApiHealthStatus | null>(null);
+  const [apiHealth, setApiHealth] = useState<ApiHealthStatus>();
   // const [apiNodes, setApiNodes]   = useState<ApiNode[]>([]);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState("");

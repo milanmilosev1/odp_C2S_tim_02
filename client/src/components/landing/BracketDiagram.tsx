@@ -123,7 +123,7 @@ export function BracketDiagram({ className, teamNames, teamCount, matches, getTe
 
               return roundMatches.map((match, matchIndex) => {
                 const top = positions[roundIndex]?.[matchIndex];
-                if (top === undefined) return null;
+                if (top === undefined) return <></>;
 
                 const isFinal = round === maxRound;
                 const cardLabel = `${nameForTeam(match.team1Id)} vs ${nameForTeam(match.team2Id)}`;

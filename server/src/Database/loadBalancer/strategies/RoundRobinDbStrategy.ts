@@ -10,7 +10,7 @@ export class RoundRobinDbStrategy {
 
   public async getConnection(
     slaves: DbNodeInfo[],
-  ): Promise<DbConnectionResult | null> {
+  ): Promise<DbConnectionResult | undefined> {
     const n = slaves.length;
 
     for (let i = 0; i < n; i++) {
@@ -26,6 +26,6 @@ export class RoundRobinDbStrategy {
       }
     }
 
-    return null;
+    return undefined;
   }
 }

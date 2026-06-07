@@ -35,7 +35,7 @@ export default class MatchPlayerQueries implements IMatchPlayerQueries {
             return rows.length > 0 ? this.map(rows[0]) : new MatchPlayer();
         }
         catch (err) {
-            this.logger.error("MatchPlayerQueries", "findById failed", err);
+            this.logger.error("MatchPlayerQueries", "findById failed", err instanceof Error ? err : String(err));
             return new MatchPlayer();
         }
         finally {
@@ -58,7 +58,7 @@ export default class MatchPlayerQueries implements IMatchPlayerQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchPlayerQueries", "findAll failed", err);
+            this.logger.error("MatchPlayerQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -83,7 +83,7 @@ export default class MatchPlayerQueries implements IMatchPlayerQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchPlayerQueries", "findByMatchId failed", err);
+            this.logger.error("MatchPlayerQueries", "findByMatchId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -108,7 +108,7 @@ export default class MatchPlayerQueries implements IMatchPlayerQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchPlayerQueries", "findByTeamId failed", err);
+            this.logger.error("MatchPlayerQueries", "findByTeamId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {

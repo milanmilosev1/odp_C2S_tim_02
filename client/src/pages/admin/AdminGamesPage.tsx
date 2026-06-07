@@ -64,31 +64,52 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
     };
 
     const handleSubmit = async () => {
-        const err = validate();
-        if (err) { setError(err); return; }
+    const err = validate();
+    if (err) {
+        setError(err);
+        return;
+    }
 
-        setSaving(true);
-        setError("");
+    setSaving(true);
+    setError("");
 
-        const payload: any = { name: name.trim(), genre, maxTeamSize };
-        if (logo) {
-            payload.logo = logo;
-        }
+    const payload: {
+        name: string;
+        genre: string;
+        maxTeamSize: number;
+        logo?: string;
+    } = { name: name.trim(), genre, maxTeamSize };
 
-        const res = isEdit
-            ? await gamesApi.update(Number(initial!.id), payload)
-            : await gamesApi.create(payload);
+    if (logo) {
+        payload.logo = logo;
+    }
+
+    if (initial) {
+        const res = await gamesApi.update(Number(initial.id), payload);
 
         setSaving(false);
-        console.log("Game create/update response:", res);
+        console.log("Game update response:", res);
 
         if (res.success) {
-            // Always ask parent to refetch so we display the authoritative, fully-populated entity
-            onSaved(undefined, isEdit ? "Game successfully updated." : "Game successfully added.");
+            onSaved(undefined, "Game successfully updated.");
         } else {
             setError(res.message || "Error saving.");
         }
-    };
+
+        return;
+    }
+
+    const res = await gamesApi.create(payload);
+
+    setSaving(false);
+    console.log("Game create response:", res);
+
+    if (res.success) {
+        onSaved(res.data, "Game successfully added.");
+    } else {
+        setError(res.message || "Error saving.");
+    }
+};
 
     const inputClass =
         "w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-blue-500/50 placeholder:text-white/15 transition-colors";
@@ -197,7 +218,7 @@ function GameFormModal({ initial, onClose, onSaved }: GameFormProps) {
                         disabled={saving}
                         className="px-6 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors disabled:opacity-40 flex items-center gap-2"
                     >
-                        {saving ? <Spinner size={14} /> : null}
+                        {saving ? <Spinner size={14} /> : <></>}
                         {isEdit ? "Save Changes" : "Add Game"}
                     </button>
                 </div>
@@ -256,7 +277,7 @@ function DeleteConfirmModal({
                         disabled={deleting}
                         className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-medium transition-colors disabled:opacity-40 flex items-center gap-2"
                     >
-                        {deleting ? <Spinner size={14} /> : null}
+                        {deleting ? <Spinner size={14} /> : <></>}
                         Delete
                     </button>
                 </div>
@@ -273,8 +294,8 @@ export default function AdminGamesPage() {
     const [success, setSuccess]         = useState("");
 
     const [showAdd, setShowAdd]         = useState(false);
-    const [editTarget, setEditTarget]   = useState<Game | null>(null);
-    const [deleteTarget, setDeleteTarget] = useState<Game | null>(null);
+    const [editTarget, setEditTarget]   = useState<Game>();
+    const [deleteTarget, setDeleteTarget] = useState<Game>();
 
     const fetchGames = async (showSpinner = false) => {
         if (showSpinner) setLoading(true);
@@ -300,13 +321,13 @@ export default function AdminGamesPage() {
                 return [...prev, savedGame];
             });
             setShowAdd(false);
-            setEditTarget(null);
+            setEditTarget(undefined);
             setSuccess(msg ?? "Game successfully saved.");
             setTimeout(() => setSuccess(""), 3000);
         } else {
             await fetchGames(false);
             setShowAdd(false);
-            setEditTarget(null);
+            setEditTarget(undefined);
             setSuccess(msg ?? "");
             setTimeout(() => setSuccess(""), 3000);
         }
@@ -314,7 +335,7 @@ export default function AdminGamesPage() {
 
     const handleDeleted = (deletedGameId: number) => {
         setGames((prevGames) => prevGames.filter((game) => String(game.id) !== String(deletedGameId)));
-        setDeleteTarget(null);
+        setDeleteTarget(undefined);
         setSuccess("Game successfully deleted.");
         setTimeout(() => setSuccess(""), 3000);
     };
@@ -414,7 +435,7 @@ export default function AdminGamesPage() {
             {editTarget && (
                 <GameFormModal
                     initial={editTarget}
-                    onClose={() => setEditTarget(null)}
+                    onClose={() => setEditTarget(undefined)}
                     onSaved={(g, m) => handleSaved(g, m ?? "Igra je uspešno izmenjena.")}
                 />
             )}
@@ -422,7 +443,7 @@ export default function AdminGamesPage() {
             {deleteTarget && (
                 <DeleteConfirmModal
                     game={deleteTarget}
-                    onClose={() => setDeleteTarget(null)}
+                    onClose={() => setDeleteTarget(undefined)}
                     onDeleted={handleDeleted}
                 />
             )}

@@ -45,7 +45,7 @@ export default class MatchCommands implements IMatchCommands {
             return rows.length > 0 ? match : new Match();
         }
         catch (err) {
-            this.logger.error("MatchCommands", "create failed", err);
+            this.logger.error("MatchCommands", "create failed", err instanceof Error ? err : String(err));
             return new Match();
         }
         finally {
@@ -91,7 +91,7 @@ export default class MatchCommands implements IMatchCommands {
                 : new Match();
         }
         catch (err) {
-            this.logger.error("MatchCommands", "createFromTournament failed", err);
+            this.logger.error("MatchCommands", "createFromTournament failed", err instanceof Error ? err : String(err));
             return new Match();
         }
         finally {
@@ -134,7 +134,7 @@ export default class MatchCommands implements IMatchCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("MatchCommands", "update failed", err);
+            this.logger.error("MatchCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {
@@ -156,7 +156,7 @@ export default class MatchCommands implements IMatchCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("MatchCommands", "delete failed", err);
+            this.logger.error("MatchCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {

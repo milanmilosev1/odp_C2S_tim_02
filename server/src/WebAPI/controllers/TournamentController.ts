@@ -1,4 +1,4 @@
-﻿import { Request, Response, Router } from "express";
+import { Request, Response, Router } from "express";
 import { authenticate } from "../../Middlewares/authentification/AuthMiddleware";
 import { authorize } from "../../Middlewares/authorization/AuthorizeMiddleware";
 import { UserRole } from "../../Domain/enums/UserRole";
@@ -8,6 +8,11 @@ import { TournamentRegistrationStatus } from "../../Domain/enums/TournamentRegis
 import IAuditLogCommands from "../../Domain/repositories/auditLog/IAuditLogCommands";
 import CreateAuditLogDto from "../../Domain/DTOs/auditLog/CreateAuditLogDto";
 import { JsonValue } from "../../Domain/types/JsonValue";
+
+type RegisterTournamentBody = {
+    playerIds?: Array<number | string>;
+    substituteUserId?: number | string;
+};
 export default class TournamentController {
     private readonly router = Router();
 
@@ -142,11 +147,12 @@ export default class TournamentController {
                 return;
             }
 
-            const playerIds = Array.isArray(req.body?.playerIds) ? req.body.playerIds.map(Number) : [];
+            const body = req.body as RegisterTournamentBody;
+            const playerIds = Array.isArray(body.playerIds) ? body.playerIds.map(Number) : [];
             const substituteUserId =
-                req.body?.substituteUserId === null || req.body?.substituteUserId === undefined || req.body?.substituteUserId === ""
-                    ? null
-                    : Number(req.body.substituteUserId);
+                body.substituteUserId === undefined || body.substituteUserId === ""
+                    ? undefined
+                    : Number(body.substituteUserId);
 
             const registration = await this.tournamentRegistrationService.registerTeam(
                 tournamentId,
@@ -161,11 +167,11 @@ export default class TournamentController {
                 return; 
             }
 
-            await this.writeAudit(req, "REGISTER_TEAM_FOR_TOURNAMENT", "TournamentRegistration", tournamentId, {
-                teamId,
-                playerIds,
-                substituteUserId
-            });
+            const auditDetails: JsonValue = substituteUserId === undefined
+                ? { teamId, playerIds }
+                : { teamId, playerIds, substituteUserId };
+
+            await this.writeAudit(req, "REGISTER_TEAM_FOR_TOURNAMENT", "TournamentRegistration", tournamentId, auditDetails);
             res.status(200).json({ success: true, data: registration, message: "Team registered successfully" });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });

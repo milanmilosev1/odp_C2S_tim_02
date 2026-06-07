@@ -47,7 +47,7 @@ export default class GameCommands implements IGameCommands {
             ) : new Game();
         }
         catch (err) {
-            this.logger.error("GameCommands", "create failed", err);
+            this.logger.error("GameCommands", "create failed", err instanceof Error ? err : String(err));
             return new Game();
         }
         finally {
@@ -77,7 +77,7 @@ export default class GameCommands implements IGameCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("GameCommands", "update failed", err);
+            this.logger.error("GameCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {
@@ -99,7 +99,7 @@ export default class GameCommands implements IGameCommands {
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("GameCommands", "delete failed", err);
+            this.logger.error("GameCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {

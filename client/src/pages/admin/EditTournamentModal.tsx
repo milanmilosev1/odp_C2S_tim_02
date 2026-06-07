@@ -6,7 +6,7 @@ type EditTournamentModalProps = {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (id: number, updated: Tournament) => Promise<void>;
-  tournament: Tournament | null;
+  tournament?: Tournament;
   games: Game[];
 };
 
@@ -27,7 +27,7 @@ export function EditTournamentModal({
   tournament,
   games,
 }: EditTournamentModalProps) {
-  const [formData, setFormData] = useState<TournamentFormData | null>(null);
+  const [formData, setFormData] = useState<TournamentFormData>();
   const [error, setError] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,7 +39,7 @@ export function EditTournamentModal({
         maxTeams: Number(tournament.maxTeams),
         minTeamSize: Number(tournament.minTeamSize),
         prizePool:
-          tournament.prizePool === null || tournament.prizePool === undefined
+          tournament.prizePool === undefined
             ? ""
             : Number(tournament.prizePool),
       });
@@ -79,7 +79,7 @@ export function EditTournamentModal({
     }
 
     setFormData((prev) =>
-      prev ? { ...prev, [name]: parsedValue } : prev
+      prev ? { ...prev, [name]: parsedValue } : undefined
     );
   };
 
@@ -158,7 +158,7 @@ try {
   setSubmitting(false);
 }};
 
-  if (!isOpen || !formData) return null;
+  if (!isOpen || !formData) return <></>;
 
   const inputClass =
     "px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50 transition disabled:opacity-50";

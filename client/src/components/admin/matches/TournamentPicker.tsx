@@ -12,14 +12,14 @@ export function TournamentPicker({
 }: {
   tournaments: Tournament[];
   games: { id: number | string; name: string }[];
-  selectedTournamentId: number | null;
-  selectedGameId: number | null;
+  selectedTournamentId?: number;
+  selectedGameId?: number;
   loading: boolean;
   onSelectTournament: (id: number) => void;
-  onSelectGame: (id: number | null) => void;
+  onSelectGame: (id?: number) => void;
 }) {
   const visibleTournaments =
-    selectedGameId === null
+    selectedGameId === undefined
       ? tournaments
       : tournaments.filter((tournament) => Number(tournament.gameId) === Number(selectedGameId));
 
@@ -32,7 +32,7 @@ export function TournamentPicker({
         <div className="text-xs text-white/40">Filter by game:</div>
         <select
           value={selectedGameId ?? ""}
-          onChange={(e) => onSelectGame(e.target.value ? Number(e.target.value) : null)}
+          onChange={(e) => onSelectGame(e.target.value ? Number(e.target.value) : undefined)}
           className="bg-white/5 border border-white/10 text-white/80 rounded-lg px-3 py-1 text-sm"
         >
           <option className="bg-black" value="">All games</option>
@@ -40,9 +40,9 @@ export function TournamentPicker({
             <option className="bg-black" key={game.id} value={game.id}>{game.name}</option>
           ))}
         </select>
-        {selectedGameId !== null && (
+        {selectedGameId !== undefined && (
           <button
-            onClick={() => onSelectGame(null)}
+            onClick={() => onSelectGame(undefined)}
             className="px-2 py-1 text-sm bg-white/5 border border-white/10 rounded-lg text-white/60 hover:text-white"
           >
             Clear

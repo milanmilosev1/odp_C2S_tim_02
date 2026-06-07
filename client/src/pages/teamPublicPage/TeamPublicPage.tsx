@@ -11,7 +11,7 @@ export default function TeamPublicPage() {
     const navigate = useNavigate();
     const { isAuthenticated, user } = useAuth();
     
-    const [team, setTeam] = useState<TeamDetails | null>(null);
+    const [team, setTeam] = useState<TeamDetails>();
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string>("");
 

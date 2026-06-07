@@ -11,7 +11,7 @@ export default class AuditController {
         this.router.get("/", authenticate, authorize(UserRole.ADMIN), this.getLogs.bind(this));
     }
 
-    private parsePositiveInt(value: unknown, fallback: number): number {
+    private parsePositiveInt(value: Request["query"][string], fallback: number): number {
         if (typeof value !== "string") return fallback;
         const parsed = parseInt(value, 10);
         return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;

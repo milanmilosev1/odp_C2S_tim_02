@@ -55,7 +55,7 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
             return rows.length > 0 ? this.map(rows[0]) : new TeamInvitation();
         }
         catch (err) {
-            this.logger.error("TeamInvitationsCommands", "create failed", err);
+            this.logger.error("TeamInvitationsCommands", "create failed", err instanceof Error ? err : String(err));
             return new TeamInvitation();
         }
         finally {
@@ -90,7 +90,7 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("TeamInvitationsCommands", "update failed", err);
+            this.logger.error("TeamInvitationsCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {
@@ -112,7 +112,7 @@ export default class TeamInvitationsCommands implements ITeamInvitationCommands 
             return result.affectedRows > 0;
         }
         catch (err) {
-            this.logger.error("TeamInvitationsCommands", "delete failed", err);
+            this.logger.error("TeamInvitationsCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         }
         finally {

@@ -35,7 +35,7 @@ export default function UserTeamsPage() {
     const [selectedGameFilter, setSelectedGameFilter] = useState<string>("all");
     
     // Team Details Modal State
-    const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
+    const [selectedTeamId, setSelectedTeamId] = useState<string>();
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
     const fetchTeams = async () => {
@@ -292,7 +292,7 @@ export default function UserTeamsPage() {
                 isOpen={isDetailsOpen}
                 onClose={() => {
                     setIsDetailsOpen(false);
-                    setTimeout(() => setSelectedTeamId(null), 300); // clear after animation
+                    setTimeout(() => setSelectedTeamId(undefined), 300); // clear after animation
                 }}
             />
             </div>

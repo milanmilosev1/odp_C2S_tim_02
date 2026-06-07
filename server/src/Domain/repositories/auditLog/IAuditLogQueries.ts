@@ -2,7 +2,7 @@ import AuditLog from "../../models/AuditLog";
 
 export type TournamentRegistrationRoster = {
     playerIds: number[];
-    substituteUserId: number | null;
+    substituteUserId?: number;
 };
 
 export default interface IAuditLogQueries {
@@ -13,5 +13,5 @@ export default interface IAuditLogQueries {
     findLatestTournamentRegistrationRoster(
         tournamentId: number,
         teamId: number
-    ): Promise<TournamentRegistrationRoster | null>;
+    ): Promise<TournamentRegistrationRoster | undefined>;
 }

@@ -127,7 +127,7 @@ app.all(/.*/, async (req: Request, res: Response) => {
 		clientIp,
 	);
 
-	if (result.body == null) {
+	if (result.body === undefined) {
 		res.status(result.statusCode).end();
 		return;
 	}
