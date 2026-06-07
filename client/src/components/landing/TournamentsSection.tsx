@@ -8,9 +8,9 @@ type TournamentsSectionProps = {
   tournamentStatusOptions: string[];
   tournamentFormatOptions: string[];
   tournamentGameOptions: { id: string; name: string }[];
-  tournamentStatusFilter: string | null;
-  tournamentFormatFilter: string | null;
-  tournamentGameFilter: string | null;
+  tournamentStatusFilter?: string;
+  tournamentFormatFilter?: string;
+  tournamentGameFilter?: string;
   hasTournamentFilters: boolean;
   games: Game[];
   onTournamentSelect?: (tournament: Tournament) => void;

@@ -13,7 +13,7 @@ export interface DbConnectionResult {
 
 export default interface IDbLoadBalancer {
 
-  getReadConnection(): Promise<DbConnectionResult | null>;
+  getReadConnection(): Promise<DbConnectionResult | undefined>;
 
  
   getStrategy(): LbStrategy;

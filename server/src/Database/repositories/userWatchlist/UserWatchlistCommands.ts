@@ -38,7 +38,7 @@ export default class UserWatchlistCommands implements IUserWatchlistCommands {
                 userWatchlist.addedAt
             );
         } catch (err) {
-            this.logger.error("UserWatchlistCommands", "create failed", err);
+            this.logger.error("UserWatchlistCommands", "create failed", err instanceof Error ? err : String(err));
             return new UserWatchlist();
         } finally {
             res.conn.release();
@@ -62,7 +62,7 @@ export default class UserWatchlistCommands implements IUserWatchlistCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("UserWatchlistCommands", "delete failed", err);
+            this.logger.error("UserWatchlistCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();
@@ -91,7 +91,7 @@ export default class UserWatchlistCommands implements IUserWatchlistCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("UserWatchlistCommands", "update failed", err);
+            this.logger.error("UserWatchlistCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

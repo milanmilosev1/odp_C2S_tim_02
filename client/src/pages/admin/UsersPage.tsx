@@ -68,7 +68,7 @@ function RoleModal({
             disabled={saving || role === user.role}
             className="px-6 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition-colors disabled:opacity-40 flex items-center gap-2"
           >
-            {saving ? <Spinner size={14} /> : null}
+            {saving ? <Spinner size={14} /> : <></>}
             Save
           </button>
         </div>
@@ -82,7 +82,7 @@ export default function UsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [roleTarget, setRoleTarget] = useState<UserDto | null>(null);
+  const [roleTarget, setRoleTarget] = useState<UserDto>();
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -96,7 +96,7 @@ export default function UsersPage() {
   useEffect(() => { fetchUsers(); }, []);
 
   const handleRoleSaved = async () => {
-    setRoleTarget(null);
+    setRoleTarget(undefined);
     setSuccess("User role updated successfully.");
     await fetchUsers();
     setTimeout(() => setSuccess(""), 3000);
@@ -158,7 +158,7 @@ export default function UsersPage() {
       {roleTarget && (
         <RoleModal
           user={roleTarget}
-          onClose={() => setRoleTarget(null)}
+          onClose={() => setRoleTarget(undefined)}
           onSaved={handleRoleSaved}
         />
       )}

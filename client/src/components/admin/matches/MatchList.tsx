@@ -30,7 +30,7 @@ export function MatchList({
   canEditMatch: (match: Match) => boolean;
   onSelectMatch: (match: Match) => void;
 }) {
-  if (matches.length === 0) return null;
+  if (matches.length === 0) return <></>;
 
   return (
     <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-6">

@@ -69,10 +69,6 @@ export default function UserTournamentsPage() {
     return game ? game.name : "Unknown Game";
   };
 
-  // const getTeamName = (teamId: number) => {
-  //   const team = allTeams.find((t) => Number(t.id) === Number(teamId));
-  //   return team ? `[${team.tag}] ${team.name}` : `Team #${teamId}`;
-  // };
 
   const loadData = async () => {
     try {

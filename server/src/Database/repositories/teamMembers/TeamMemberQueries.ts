@@ -39,7 +39,6 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             r.tag,
             r.logo,
             r.description,
-            //TODO
             r.gameId || undefined,
             new Date(r.createdAt)
         );
@@ -61,7 +60,7 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             return rows.length > 0 ? this.map(rows[0]) : new TeamMember();
         }
         catch (err) {
-            this.logger.error("TeamMemberQueries", "findById failed", err);
+            this.logger.error("TeamMemberQueries", "findById failed", err instanceof Error ? err : String(err));
             return new TeamMember();
         }
         finally {
@@ -84,7 +83,7 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("TeamMemberQueries", "findAll failed", err);
+            this.logger.error("TeamMemberQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -109,7 +108,7 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("TeamMemberQueries", "findByUserId failed", err);
+            this.logger.error("TeamMemberQueries", "findByUserId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -134,7 +133,7 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("TeamMemberQueries", "findByTeamId failed", err);
+            this.logger.error("TeamMemberQueries", "findByTeamId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -167,7 +166,7 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             return rows.map((r) => this.mapTeam(r));
         }
         catch (err) {
-            this.logger.error("TeamMemberQueries", "findAllTeamsByUserId failed", err);
+            this.logger.error("TeamMemberQueries", "findAllTeamsByUserId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {

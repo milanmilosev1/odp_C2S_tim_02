@@ -3,5 +3,4 @@ export enum GameGenres{
     FPS = 'FPS',
     RPG = 'RPG',
     SPORTS = 'SPORTS'
-    //TODO: Add more genres
 }

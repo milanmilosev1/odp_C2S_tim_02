@@ -17,3 +17,21 @@ body {
 	background-color: var(--pg-night);
 	color: var(--pg-ink);
 }
+select {
+	color-scheme: dark;
+	background-color: #0d1117 !important;
+	color: #f2f0e4 !important;
+}
+
+select option {
+	color-scheme: dark;
+	background-color: #080b0f !important;
+	color: #f2f0e4 !important;
+}
+
+select option:checked,
+select option:hover,
+select option:focus {
+	background-color: #1d4ed8 !important;
+	color: #ffffff !important;
+}

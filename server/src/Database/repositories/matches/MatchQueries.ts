@@ -43,7 +43,7 @@ export default class MatchQueries implements IMatchQueries {
             return rows.length > 0 ? this.map(rows[0]) : new Match();
         }
         catch (err) {
-            this.logger.error("MatchQueries", "findById failed", err);
+            this.logger.error("MatchQueries", "findById failed", err instanceof Error ? err : String(err));
             return new Match();
         }
         finally {
@@ -66,7 +66,7 @@ export default class MatchQueries implements IMatchQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchQueries", "findAll failed", err);
+            this.logger.error("MatchQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -91,7 +91,7 @@ export default class MatchQueries implements IMatchQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchQueries", "findByTournamentId failed", err);
+            this.logger.error("MatchQueries", "findByTournamentId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -116,7 +116,7 @@ export default class MatchQueries implements IMatchQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchQueries", "findByTournamentAndRound failed", err);
+            this.logger.error("MatchQueries", "findByTournamentAndRound failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -141,7 +141,7 @@ export default class MatchQueries implements IMatchQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchQueries", "findByTeamId failed", err);
+            this.logger.error("MatchQueries", "findByTeamId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -166,7 +166,7 @@ export default class MatchQueries implements IMatchQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("MatchQueries", "findByStatus failed", err);
+            this.logger.error("MatchQueries", "findByStatus failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {
@@ -189,7 +189,7 @@ export default class MatchQueries implements IMatchQueries {
         );
         return rows.map((r) => this.map(r));
     } catch (err) {
-        this.logger.error("MatchQueries", "findLiveMatchesByUserId failed", err);
+        this.logger.error("MatchQueries", "findLiveMatchesByUserId failed", err instanceof Error ? err : String(err));
         return [];
     } finally {
         res.conn.release();

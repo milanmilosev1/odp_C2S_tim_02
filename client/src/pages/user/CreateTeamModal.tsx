@@ -25,8 +25,8 @@ export function CreateTeamModal({
   const [inviteGamerTag, setInviteGamerTag] = useState("");
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [inviteMessage, setInviteMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+  const [error, setError] = useState<string>();
+  const [inviteMessage, setInviteMessage] = useState<{ text: string; type: "success" | "error" }>();
 
   useEffect(() => {
     if (isOpen) {
@@ -40,7 +40,7 @@ export function CreateTeamModal({
     }
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  if (!isOpen) return <></>;
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -73,7 +73,7 @@ export function CreateTeamModal({
 
   const handleRemoveInvite = (gamerTag: string) => {
     setSelectedUsersToInvite((prev) => prev.filter((tag) => tag !== gamerTag));
-    setInviteMessage(null);
+    setInviteMessage(undefined);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -84,8 +84,8 @@ export function CreateTeamModal({
     }
     
     setLoading(true);
-    setError(null);
-    setInviteMessage(null);
+    setError(undefined);
+    setInviteMessage(undefined);
 
     try {
       const res = await teamsApi.create({ 

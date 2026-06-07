@@ -42,7 +42,7 @@ export function CreateTournamentModal({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     
-    let parsedValue: any = value;
+    let parsedValue: string | number = value;
     if (name === "gameId" || name === "maxTeams" || name === "minTeamSize" || name === "prizePool") {
       parsedValue = value ? parseInt(value) : 0;
     }
@@ -123,7 +123,7 @@ export function CreateTournamentModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen) return <></>;
 
   return (
     <div className="fixed inset-0 z-50">
@@ -196,9 +196,9 @@ export function CreateTournamentModal({
                   className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-blue-500/50 transition disabled:opacity-50"
                   required
                 >
-                  <option value={0}>Select a game</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={0}>Select a game</option>
                   {games.map((game) => (
-                    <option key={game.id} value={game.id}>
+                    <option className="bg-[#080b0f] text-[#f2f0e4]" key={game.id} value={game.id}>
                       {game.name}
                     </option>
                   ))}
@@ -220,9 +220,9 @@ export function CreateTournamentModal({
                   disabled={submitting}
                   className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-blue-500/50 transition disabled:opacity-50"
                 >
-                  <option value={TournamentFormat.SINGLE_ELIMINATION}>Single Elimination</option>
-                  <option value={TournamentFormat.DOUBLE_ELIMINATION}>Double Elimination</option>
-                  <option value={TournamentFormat.ROUND_ROBIN}>Round Robin</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentFormat.SINGLE_ELIMINATION}>Single Elimination</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentFormat.DOUBLE_ELIMINATION}>Double Elimination</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentFormat.ROUND_ROBIN}>Round Robin</option>
                 </select>
               </div>
 
@@ -238,12 +238,12 @@ export function CreateTournamentModal({
                   disabled={submitting}
                   className="px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-blue-500/50 transition disabled:opacity-50"
                 >
-                  <option value={TournamentStatus.UPCOMING}>Upcoming</option>
-                  <option value={TournamentStatus.REGISTRATION_OPEN}>Registration Open</option>
-                  <option value={TournamentStatus.REGISTRATION_CLOSED}>Registration Closed</option>
-                  <option value={TournamentStatus.ONGOING}>Ongoing</option>
-                  <option value={TournamentStatus.COMPLETED}>Completed</option>
-                  <option value={TournamentStatus.CANCELLED}>Cancelled</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentStatus.UPCOMING}>Upcoming</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentStatus.REGISTRATION_OPEN}>Registration Open</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentStatus.REGISTRATION_CLOSED}>Registration Closed</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentStatus.ONGOING}>Ongoing</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentStatus.COMPLETED}>Completed</option>
+                  <option className="bg-[#080b0f] text-[#f2f0e4]" value={TournamentStatus.CANCELLED}>Cancelled</option>
                 </select>
               </div>
             </div>
@@ -371,3 +371,4 @@ export function CreateTournamentModal({
     </div>
   );
 }
+

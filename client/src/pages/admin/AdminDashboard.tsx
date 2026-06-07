@@ -19,7 +19,7 @@ export default function AdminDashboard() {
   const [games, setGames] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingTournamentId, setDeletingTournamentId] = useState<string>("");
-  const [dashboardMessage, setDashboardMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [dashboardMessage, setDashboardMessage] = useState<{ type: "success" | "error"; text: string }>();
 
   useEffect(() => {
     Promise.allSettled([
@@ -42,7 +42,7 @@ export default function AdminDashboard() {
     if (!confirmed) return;
 
     try {
-      setDashboardMessage(null);
+      setDashboardMessage(undefined);
       setDeletingTournamentId(String(tournament.id));
 
       const response = await tournametsApi.deleteTournament(Number(tournament.id));
@@ -57,7 +57,7 @@ export default function AdminDashboard() {
       setDashboardMessage({ type: "error", text: "Failed to delete tournament." });
     } finally {
       setDeletingTournamentId("");
-      setTimeout(() => setDashboardMessage(null), 3000);
+      setTimeout(() => setDashboardMessage(undefined), 3000);
     }
   };
 

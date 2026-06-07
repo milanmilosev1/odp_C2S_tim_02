@@ -38,7 +38,7 @@ export default class GameQueries implements IGameQueries {
             return rows.length > 0 ? this.map(rows[0]) : new Game();
         }
         catch (err) {
-            this.logger.error("GameQueries", "findById failed", err);
+            this.logger.error("GameQueries", "findById failed", err instanceof Error ? err : String(err));
             return new Game();
         }
         finally {
@@ -62,7 +62,7 @@ export default class GameQueries implements IGameQueries {
             return rows.length > 0 ? this.map(rows[0]) : new Game();
         }
         catch (err) {
-            this.logger.error("GameQueries", "findByName failed", err);
+            this.logger.error("GameQueries", "findByName failed", err instanceof Error ? err : String(err));
             return new Game();
         }
         finally {
@@ -85,7 +85,7 @@ export default class GameQueries implements IGameQueries {
             return rows.map((r) => this.map(r));
         }
         catch (err) {
-            this.logger.error("GameQueries", "findAll failed", err);
+            this.logger.error("GameQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {

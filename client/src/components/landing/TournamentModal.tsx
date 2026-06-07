@@ -6,7 +6,7 @@ import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIServ
 import AuthContext from "../../contexts/auth/AuthContext";
 
 type TournamentModalProps = {
-  tournament: Tournament | null;
+  tournament?: Tournament;
   isOpen: boolean;
   onClose: () => void;
   games?: Game[];
@@ -111,7 +111,7 @@ export function TournamentModal({ tournament, isOpen, onClose, games = [], teams
     return team?.tag ?? `Team #${teamId}`;
   };
 
-  if (!isOpen || !tournament) return null;
+  if (!isOpen || !tournament) return <></>;
 
 
   return (

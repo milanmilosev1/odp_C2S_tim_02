@@ -33,7 +33,7 @@ export default function UserGames() {
   const [myGames, setMyGames] = useState<ParticipatedGame[]>([]);
   const [recentMatches, setRecentMatches] = useState<PlayerMatch[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string>();
 
   // --- STATE ZA FILTERE ---
   const [filterGame, setFilterGame] = useState<string | number>("all");
@@ -43,7 +43,7 @@ export default function UserGames() {
     const fetchData = async () => {
       try {
         setIsLoading(true);
-        setError(null);
+        setError(undefined);
 
         // Fetch all games, user's matches, and user's teams in parallel
         const [gamesRes, matchesRes, teamsRes] = await Promise.all([
@@ -106,8 +106,8 @@ export default function UserGames() {
         // Transform matches to PlayerMatch format
         const playerMatches = matches.map(match => {
           // Determine which team the user was on and who the opponent is
-          let userTeamId: number | null = null;
-          let opposingTeamId: number | null = null;
+          let userTeamId: number | undefined = undefined;
+          let opposingTeamId: number | undefined = undefined;
 
           if (userTeamIds.includes(match.team1Id)) {
             userTeamId = match.team1Id;

@@ -13,7 +13,7 @@ import type { Invitation } from "../../types/user/types";
 type CaptainTournamentEntry = {
   tournament: Tournament;
   team: TeamDetails;
-  nextMatch: Match | null;
+  nextMatch?: Match;
   matchPlayers: MatchPlayer[];
 };
 
@@ -37,12 +37,12 @@ export default function UserDashboard() {
   const [captainTournaments, setCaptainTournaments] = useState<CaptainTournamentEntry[]>([]);
   const [isCaptainTournamentsLoading, setIsCaptainTournamentsLoading] = useState(false);
   const [captainTournamentError, setCaptainTournamentError] = useState("");
-  const [selectedCaptainTournament, setSelectedCaptainTournament] = useState<CaptainTournamentEntry | null>(null);
+  const [selectedCaptainTournament, setSelectedCaptainTournament] = useState<CaptainTournamentEntry>();
   const [selectedMatchPlayerIds, setSelectedMatchPlayerIds] = useState<number[]>([]);
   const [savingMatchRoster, setSavingMatchRoster] = useState(false);
   const [deregisteringKey, setDeregisteringKey] = useState("");
 
-  const [selectedInvite, setSelectedInvite] = useState<Invitation | null>(null);
+  const [selectedInvite, setSelectedInvite] = useState<Invitation>();
 
   const activeTournamentCount = tournaments.filter(t =>
     t.status === "ongoing" || t.status === "registration_open"
@@ -69,7 +69,7 @@ export default function UserDashboard() {
         (Number(match.team1Id) === Number(teamId) || Number(match.team2Id) === Number(teamId)) &&
         normalizeStatus(match.status) !== "completed"
       ))
-      .sort((a, b) => a.round - b.round || a.id - b.id)[0] ?? null;
+      .sort((a, b) => a.round - b.round || a.id - b.id)[0];
   };
 
   const tournamentHasTeamRegistration = (details: TournamentDetails, teamId: number) => {
@@ -160,7 +160,7 @@ export default function UserDashboard() {
         const nextMatch = getNextTeamMatch(details.matches ?? [], Number(registeredCaptainTeam.id));
         const playersResponse = nextMatch
           ? await matchApi.getPlayersByMatchId(nextMatch.id)
-          : null;
+          : undefined;
 
         entries.push({
           tournament: details.tournament,
@@ -187,7 +187,7 @@ export default function UserDashboard() {
     try {
       const res = await teamsApi.respondToInvite(teamId, accept);
       if (res.success) {
-        setSelectedInvite(null);
+        setSelectedInvite(undefined);
         fetchInvitations();
         if (accept) {
           fetchTeams();
@@ -252,7 +252,7 @@ export default function UserDashboard() {
       }
 
       await refreshCaptainTournamentControl();
-      setSelectedCaptainTournament(null);
+      setSelectedCaptainTournament(undefined);
     } catch (error) {
       setCaptainTournamentError(error instanceof Error ? error.message : "Failed to save match roster.");
     } finally {
@@ -276,7 +276,7 @@ export default function UserDashboard() {
         return;
       }
 
-      setSelectedCaptainTournament(null);
+      setSelectedCaptainTournament(undefined);
       setTournaments(current => [...current]);
       await refreshCaptainTournamentControl();
     } finally {
@@ -569,7 +569,7 @@ export default function UserDashboard() {
                 </p>
               </div>
               <button
-                onClick={() => setSelectedCaptainTournament(null)}
+                onClick={() => setSelectedCaptainTournament(undefined)}
                 className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-white hover:border-white/25 transition-all"
               >
                 Close
@@ -707,7 +707,7 @@ export default function UserDashboard() {
               </button>
             </div>
             <button
-              onClick={() => setSelectedInvite(null)}
+              onClick={() => setSelectedInvite(undefined)}
               className="w-full mt-2 text-[10px] text-[#f2f0e4]/40 hover:text-white uppercase tracking-widest underline decoration-dashed decoration-white/20 underline-offset-4"
             >
               Cancel

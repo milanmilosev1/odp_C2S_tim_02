@@ -28,7 +28,7 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         teamId: number,
         userId: number,
         playerIds: number[] = [],
-        substituteUserId: number | null = null
+        substituteUserId?: number
     ): Promise<TournamentRegistration> {
         if (!this.isValidId(tournamentId) || !this.isValidId(teamId) || !this.isValidId(userId)) {
             return new TournamentRegistration();
@@ -231,7 +231,7 @@ export default class TournamentRegistrationService implements ITournamentRegistr
         teamId: number,
         tournament: Tournament,
         playerIds: number[],
-        substituteUserId: number | null
+        substituteUserId?: number
     ): Promise<boolean> {
         if (!Array.isArray(playerIds)) {
             return false;
@@ -268,7 +268,7 @@ export default class TournamentRegistrationService implements ITournamentRegistr
             return false;
         }
 
-        if (substituteUserId !== null && substituteUserId !== undefined) {
+        if (substituteUserId !== undefined) {
             const normalizedSubstituteId = Number(substituteUserId);
 
             if (

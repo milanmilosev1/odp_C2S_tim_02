@@ -77,8 +77,8 @@ export function BracketPanel({
   canEditMatch,
   onSelectMatch
 }: {
-  selectedTournamentId: number | null;
-  selectedTournament: Tournament | null;
+  selectedTournamentId?: number;
+  selectedTournament?: Tournament;
   loading: boolean;
   matches: Match[];
   rounds: Record<number, Match[]>;

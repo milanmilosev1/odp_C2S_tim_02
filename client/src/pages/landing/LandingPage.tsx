@@ -43,11 +43,11 @@ export default function LandingPage() {
 
     const dashboardPath = user?.role === "admin" ? "/admin" : "/dashboard";
 
-    const [tournamentStatusFilter, setTournamentStatusFilter] = useState<string | null>(null);
-    const [tournamentFormatFilter, setTournamentFormatFilter] = useState<string | null>(null);
-    const [tournamentGameFilter, setTournamentGameFilter] = useState<string | null>(null);
-    const [activeTournament, setActiveTournament] = useState<Tournament | null>(null);
-    const [gameGenreFilter, setGameGenreFilter] = useState<string | null>(null);
+    const [tournamentStatusFilter, setTournamentStatusFilter] = useState<string>();
+    const [tournamentFormatFilter, setTournamentFormatFilter] = useState<string>();
+    const [tournamentGameFilter, setTournamentGameFilter] = useState<string>();
+    const [activeTournament, setActiveTournament] = useState<Tournament>();
+    const [gameGenreFilter, setGameGenreFilter] = useState<string>();
     const [teamTagFilter, setTeamTagFilter] = useState("");
 
     const tournamentsReady = tournaments.length > 0;
@@ -87,7 +87,7 @@ export default function LandingPage() {
     const hasTournamentFilters = Boolean(tournamentStatusFilter || tournamentFormatFilter || tournamentGameFilter);
     const hasTeamFilters = Boolean(teamTagFilter.trim());
 
-    if (isAuthenticated) return null;
+    if (isAuthenticated) return <></>;
 
     return (
         <main className="min-h-screen bg-[#080b0f] text-[#e6e2d8] relative overflow-hidden">
@@ -117,13 +117,13 @@ export default function LandingPage() {
                     hasTournamentFilters={hasTournamentFilters}
                     games={games}
                     onTournamentSelect={setActiveTournament}
-                    onStatusFilterToggle={(status) => setTournamentStatusFilter(status === tournamentStatusFilter ? null : status)}
-                    onFormatFilterToggle={(format) => setTournamentFormatFilter(format === tournamentFormatFilter ? null : format)}
-                    onGameFilterToggle={(gameId) => setTournamentGameFilter(gameId === tournamentGameFilter ? null : gameId)}
+                    onStatusFilterToggle={(status) => setTournamentStatusFilter(status === tournamentStatusFilter ? undefined : status)}
+                    onFormatFilterToggle={(format) => setTournamentFormatFilter(format === tournamentFormatFilter ? undefined : format)}
+                    onGameFilterToggle={(gameId) => setTournamentGameFilter(gameId === tournamentGameFilter ? undefined : gameId)}
                     onClearFilters={() => {
-                        setTournamentStatusFilter(null);
-                        setTournamentFormatFilter(null);
-                        setTournamentGameFilter(null);
+                        setTournamentStatusFilter(undefined);
+                        setTournamentFormatFilter(undefined);
+                        setTournamentGameFilter(undefined);
                     }}
                 />
                 <GamesSection
@@ -132,8 +132,8 @@ export default function LandingPage() {
                     filteredGames={filteredGames}
                     gameGenreOptions={gameGenreOptions}
                     gameGenreFilter={gameGenreFilter}
-                    onGenreFilterToggle={(genre) => setGameGenreFilter(genre === gameGenreFilter ? null : genre)}
-                    onClearFilters={() => setGameGenreFilter(null)}
+                    onGenreFilterToggle={(genre) => setGameGenreFilter(genre === gameGenreFilter ? undefined : genre)}
+                    onClearFilters={() => setGameGenreFilter(undefined)}
                 />
                 <TeamsSection
                     teamsReady={teamsReady}
@@ -148,7 +148,7 @@ export default function LandingPage() {
                 <TournamentModal
                     tournament={activeTournament}
                     isOpen={!!activeTournament}
-                    onClose={() => setActiveTournament(null)}
+                    onClose={() => setActiveTournament(undefined)}
                     games={games}
                     teams={teams}
                 />

@@ -85,7 +85,7 @@ export default function AdminTeamsPage() {
   const [teams,        setTeams]        = useState<TeamDetails[]>([]);
   const [loading,      setLoading]      = useState(true);
   const [error,        setError]        = useState("");
-  const [selected,     setSelected]     = useState<TeamDetails | null>(null);
+  const [selected,     setSelected]     = useState<TeamDetails>();
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   useEffect(() => {
@@ -179,7 +179,7 @@ export default function AdminTeamsPage() {
       </div>
 
       {selected && (
-        <MembersModal team={selected} onClose={() => setSelected(null)} />
+        <MembersModal team={selected} onClose={() => setSelected(undefined)} />
       )}
     </div>
   );

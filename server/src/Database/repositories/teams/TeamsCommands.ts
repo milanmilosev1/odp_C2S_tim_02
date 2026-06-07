@@ -37,7 +37,7 @@ export default class TeamsCommands implements ITeamCommands {
                 team.gameId
             );
         } catch (err) {
-            this.logger.error("TeamsCommands", "create failed", err);
+            this.logger.error("TeamsCommands", "create failed", err instanceof Error ? err : String(err));
             return new Team();
         } finally {
             res.conn.release();
@@ -68,7 +68,7 @@ export default class TeamsCommands implements ITeamCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("TeamsCommands", "update failed", err);
+            this.logger.error("TeamsCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();
@@ -91,7 +91,7 @@ export default class TeamsCommands implements ITeamCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("TeamsCommands", "delete failed", err);
+            this.logger.error("TeamsCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

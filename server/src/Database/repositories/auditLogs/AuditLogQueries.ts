@@ -40,7 +40,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
 
             return rows.length > 0 ? this.map(rows[0]) : new AuditLog();
         } catch (err) {
-            this.logger.error("AuditLogQueries", "findById failed", err);
+            this.logger.error("AuditLogQueries", "findById failed", err instanceof Error ? err : String(err));
             return new AuditLog();
         } finally {
             res.conn.release();
@@ -63,7 +63,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
 
             return rows.map((r: RowDataPacket) => this.map(r));
         } catch (err) {
-            this.logger.error("AuditLogQueries", "findAll failed", err);
+            this.logger.error("AuditLogQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -95,7 +95,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
 
             return rows.map((r: RowDataPacket) => this.map(r));
         } catch (err) {
-            this.logger.error("AuditLogQueries", "findPage failed", err);
+            this.logger.error("AuditLogQueries", "findPage failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -117,7 +117,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
 
             return Number(rows[0]?.count ?? 0);
         } catch (err) {
-            this.logger.error("AuditLogQueries", "countAll failed", err);
+            this.logger.error("AuditLogQueries", "countAll failed", err instanceof Error ? err : String(err));
             return 0;
         } finally {
             res.conn.release();
@@ -127,10 +127,10 @@ export default class AuditLogQueries implements IAuditLogQueries {
     async findLatestTournamentRegistrationRoster(
         tournamentId: number,
         teamId: number
-    ): Promise<TournamentRegistrationRoster | null> {
+    ): Promise<TournamentRegistrationRoster | undefined> {
         const res = await this.db.getReadConnection();
 
-        if (!res) return null;
+        if (!res) return undefined;
 
         try {
             const [rows] = await res.conn.execute<RowDataPacket[]>(
@@ -148,7 +148,7 @@ export default class AuditLogQueries implements IAuditLogQueries {
             );
 
             if (rows.length === 0) {
-                return null;
+                return undefined;
             }
 
             const details =
@@ -157,19 +157,19 @@ export default class AuditLogQueries implements IAuditLogQueries {
                     : rows[0].details;
 
             if (!Array.isArray(details?.playerIds)) {
-                return null;
+                return undefined;
             }
 
             return {
                 playerIds: details.playerIds.map(Number).filter((id: number) => Number.isInteger(id) && id > 0),
                 substituteUserId:
-                    details.substituteUserId === null || details.substituteUserId === undefined
-                        ? null
+                    details.substituteUserId === undefined
+                        ? undefined
                         : Number(details.substituteUserId)
             };
         } catch (err) {
-            this.logger.error("AuditLogQueries", "findLatestTournamentRegistrationRoster failed", err);
-            return null;
+            this.logger.error("AuditLogQueries", "findLatestTournamentRegistrationRoster failed", err instanceof Error ? err : String(err));
+            return undefined;
         } finally {
             res.conn.release();
         }

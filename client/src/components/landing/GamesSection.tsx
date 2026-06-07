@@ -6,7 +6,7 @@ type GamesSectionProps = {
   gamesFilteredReady: boolean;
   filteredGames: Game[];
   gameGenreOptions: string[];
-  gameGenreFilter: string | null;
+  gameGenreFilter?: string;
   onGenreFilterToggle: (genre: string) => void;
   onClearFilters: () => void;
 };

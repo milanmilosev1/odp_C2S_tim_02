@@ -3,14 +3,16 @@ import { PageHeader, Spinner, ErrorBox } from "../../components/ui/UI";
 import { readItem } from "../../helpers/local_storage";
 import axios from "axios";
 
+type AuditDetails = string | number | boolean | Record<string, string | number | boolean | undefined> | Array<string | number | boolean>;
+
 interface AuditLog {
   id: number;
-  userId: number | null;
+  userId?: number;
   action: string;
-  entity: string | null;
-  entityId: number | null;
-  details: unknown | null;
-  ipAddress: string | null;
+  entity?: string;
+  entityId?: number;
+  details?: AuditDetails;
+  ipAddress?: string;
   createdAt: string;
 }
 
@@ -47,7 +49,7 @@ function actionColor(action: string) {
 }
 
 export default function AdminAuditPage() {
-  const [data, setData]       = useState<AuditPage | null>(null);
+  const [data, setData]       = useState<AuditPage>();
   const [page, setPage]       = useState(1);
   const [pageSize]            = useState(20);
   const [loading, setLoading] = useState(true);
@@ -67,7 +69,7 @@ export default function AdminAuditPage() {
 
     if (!res.data?.success) {
       setError(res.data?.message ?? "Failed to load audit logs.");
-      setData(null);
+      setData(undefined);
       return;
     }
 

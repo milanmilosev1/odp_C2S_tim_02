@@ -21,8 +21,8 @@ export class IpHashDbStrategy {
   public async getConnection(
     slaves: DbNodeInfo[],
     clientIp: string,
-  ): Promise<DbConnectionResult | null> {
-    if (slaves.length === 0) return null;
+  ): Promise<DbConnectionResult | undefined> {
+    if (slaves.length === 0) return undefined;
 
     const startIdx = this.hash(clientIp) % slaves.length;
 
@@ -38,6 +38,6 @@ export class IpHashDbStrategy {
       }
     }
 
-    return null;
+    return undefined;
   }
 }

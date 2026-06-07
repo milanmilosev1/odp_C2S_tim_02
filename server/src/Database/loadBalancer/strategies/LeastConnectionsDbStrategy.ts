@@ -12,7 +12,7 @@ export interface TrackedDbNodeInfo extends DbNodeInfo {
 export class LeastConnectionsDbStrategy {
   public async getConnection(
     slaves: TrackedDbNodeInfo[],
-  ): Promise<DbConnectionResult | null> {
+  ): Promise<DbConnectionResult | undefined> {
     // Sort by active connections ascending; try each in order until one succeeds.
     const sorted = [...slaves].sort(
       (a, b) => a.activeConnections - b.activeConnections,
@@ -37,6 +37,6 @@ export class LeastConnectionsDbStrategy {
       }
     }
 
-    return null;
+    return undefined;
   }
 }

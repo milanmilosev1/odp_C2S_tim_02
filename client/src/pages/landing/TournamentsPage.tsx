@@ -16,7 +16,7 @@ export default function TournamentsPage() {
     const [games, setGames] = useState<Game[]>([]);
     const [teams, setTeams] = useState<Team[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
-    const [activeTournament, setActiveTournament] = useState<Tournament | null>(null);
+    const [activeTournament, setActiveTournament] = useState<Tournament>();
 
     const itemsPerPage = 9;
 
@@ -218,8 +218,8 @@ export default function TournamentsPage() {
 
             <TournamentModal
                 tournament={activeTournament}
-                isOpen={activeTournament !== null}
-                onClose={() => setActiveTournament(null)}
+                isOpen={Boolean(activeTournament)}
+                onClose={() => setActiveTournament(undefined)}
                 games={games}
                 teams={teams}
             />

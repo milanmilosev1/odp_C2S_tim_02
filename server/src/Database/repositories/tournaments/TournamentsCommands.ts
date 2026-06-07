@@ -58,7 +58,7 @@ export default class TournamentsCommands implements ITournamentsCommands {
                 
             );
         } catch (err) {
-            this.logger.error("TournamentsCommands", "create failed", err);
+            this.logger.error("TournamentsCommands", "create failed", err instanceof Error ? err : String(err));
             return new Tournament();
         } finally {
             res.conn.release();
@@ -103,7 +103,7 @@ export default class TournamentsCommands implements ITournamentsCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("TournamentsCommands", "update failed", err);
+            this.logger.error("TournamentsCommands", "update failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();
@@ -128,7 +128,7 @@ export default class TournamentsCommands implements ITournamentsCommands {
 
             return result.affectedRows > 0;
         } catch (err) {
-            this.logger.error("TournamentsCommands", "delete failed", err);
+            this.logger.error("TournamentsCommands", "delete failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

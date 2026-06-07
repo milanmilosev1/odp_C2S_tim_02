@@ -58,7 +58,7 @@ export class DbManager {
   private readonly master: NodeInfo;
   private readonly slaves: NodeInfo[];
   private readonly loadBalancer: DbLoadBalancer;
-  private healthTimer: NodeJS.Timeout | null = null;
+  private healthTimer: NodeJS.Timeout | undefined = undefined;
 
   public constructor(private readonly logger: ILoggerService) {
     this.master = {
@@ -102,7 +102,7 @@ export class DbManager {
 
   private async checkNode(info: NodeInfo): Promise<void> {
     const start = Date.now();
-    let conn: PoolConnection | null = null;
+    let conn: PoolConnection | undefined = undefined;
 
     try {
       conn = await info.pool.getConnection();
@@ -148,10 +148,10 @@ export class DbManager {
   public async getWriteConnection(): Promise<{
     conn: PoolConnection;
     nodeName: string;
-  } | null> {
+  } | undefined> {
     if (this.master.node.status === NodeStatus.OFFLINE) {
       this.logger.error("DB", "Master is OFFLINE — write not possible");
-      return null;
+      return undefined;
     }
 
     try {
@@ -167,9 +167,9 @@ export class DbManager {
       this.master.node.status = NodeStatus.OFFLINE;
       this.master.node.failedWrites++;
 
-      this.logger.error("DB", "Failed to connect to master", err);
+      this.logger.error("DB", "Failed to connect to master", err instanceof Error ? err : String(err));
 
-      return null;
+      return undefined;
     }
   }
 
@@ -177,12 +177,12 @@ export class DbManager {
   public async getReadConnection(): Promise<{
     conn: PoolConnection;
     nodeName: string;
-  } | null> {
+  } | undefined> {
     const result = await this.loadBalancer.getReadConnection();
 
     if (!result) {
       this.logger.error("DB", "No read connection available");
-      return null;
+      return undefined;
     }
 
     this.logger.info("DB", `Read connection selected: ${result.nodeName}`);

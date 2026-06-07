@@ -36,7 +36,7 @@ export default class UserWatchlistQueries implements IUserWatchlistQueries {
 
             return rows.map((row) => this.map(row));
         } catch (err) {
-            this.logger.error("UserWatchlistQueries", "findByUserId failed", err);
+            this.logger.error("UserWatchlistQueries", "findByUserId failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -64,7 +64,7 @@ export default class UserWatchlistQueries implements IUserWatchlistQueries {
 
             return rows.length > 0 ? this.map(rows[0]) : new UserWatchlist();
         } catch (err) {
-            this.logger.error("UserWatchlistQueries", "findByUserIdAndTournamentId failed", err);
+            this.logger.error("UserWatchlistQueries", "findByUserIdAndTournamentId failed", err instanceof Error ? err : String(err));
             return new UserWatchlist();
         } finally {
             res.conn.release();
@@ -87,7 +87,7 @@ export default class UserWatchlistQueries implements IUserWatchlistQueries {
 
             return rows.map((row) => this.map(row));
         } catch (err) {
-            this.logger.error("UserWatchlistQueries", "findAll failed", err);
+            this.logger.error("UserWatchlistQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();

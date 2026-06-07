@@ -31,7 +31,7 @@ export class WeightedDbStrategy {
 
   public async getConnection(
     slaves: WeightedDbNodeInfo[],
-  ): Promise<DbConnectionResult | null> {
+  ): Promise<DbConnectionResult | undefined> {
     const expanded = this.expand(slaves);
     const n = expanded.length;
 
@@ -48,6 +48,6 @@ export class WeightedDbStrategy {
       }
     }
 
-    return null;
+    return undefined;
   }
 }

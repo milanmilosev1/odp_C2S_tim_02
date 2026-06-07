@@ -23,12 +23,12 @@ const authHeader = () => {
 
 const emptyTeamMaps = (): TeamMaps => ({ names: {}, tags: {}, logos: {} });
 
-function apiErrorMessage(error: unknown, fallback = "Connection error"): string {
+function apiErrorMessage(error: Error, fallback = "Connection error"): string {
   if (!axios.isAxiosError(error)) return fallback;
   return (error.response?.data as { message?: string })?.message ?? "Server error";
 }
 
-function requestErrorMessage(error: unknown): string {
+function requestErrorMessage(error: Error): string {
   if (!axios.isAxiosError(error)) return String(error);
 
   const status = error.response?.status;
@@ -46,19 +46,19 @@ function groupMatchesByRound(matches: Match[]): Record<number, Match[]> {
 export default function AdminMatchesPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [games, setGames] = useState<{ id: number | string; name: string }[]>([]);
-  const [selectedTournamentId, setSelectedTournamentId] = useState<number | null>(null);
-  const [selectedGameId, setSelectedGameId] = useState<number | null>(null);
+  const [selectedTournamentId, setSelectedTournamentId] = useState<number>();
+  const [selectedGameId, setSelectedGameId] = useState<number>();
   const [matches, setMatches] = useState<Match[]>([]);
   const [teamMaps, setTeamMaps] = useState<TeamMaps>(emptyTeamMaps());
   const [loadingTournaments, setLoadingTournaments] = useState(true);
   const [loadingMatches, setLoadingMatches] = useState(false);
-  const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
+  const [selectedMatch, setSelectedMatch] = useState<Match>();
   const [saving, setSaving] = useState(false);
   const [advancing, setAdvancing] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [showGenerateConfirm, setShowGenerateConfirm] = useState(false);
-  const [pendingTournamentId, setPendingTournamentId] = useState<number | null>(null);
+  const [pendingTournamentId, setPendingTournamentId] = useState<number>();
   const [generateContext, setGenerateContext] = useState<"manual" | "select">("manual");
 
   useEffect(() => {
@@ -126,7 +126,7 @@ export default function AdminMatchesPage() {
       void resolveTeamMaps(list);
       return list;
     } catch (e) {
-      setError(apiErrorMessage(e));
+      setError(apiErrorMessage(e instanceof Error ? e : new Error(String(e))));
       return [];
     } finally {
       setLoadingMatches(false);
@@ -135,7 +135,7 @@ export default function AdminMatchesPage() {
 
   const handleSelectTournament = async (id: number) => {
     if (selectedTournamentId === id) {
-      setSelectedTournamentId(null);
+      setSelectedTournamentId(undefined);
       setMatches([]);
       setTeamMaps(emptyTeamMaps());
       return;
@@ -158,14 +158,14 @@ export default function AdminMatchesPage() {
 
   const handleGenerateBracket = () => {
     if (!selectedTournamentId) return;
-    setPendingTournamentId(null);
+    setPendingTournamentId(undefined);
     setGenerateContext("manual");
     setShowGenerateConfirm(true);
   };
 
   const closeGenerateModal = () => {
     setShowGenerateConfirm(false);
-    setPendingTournamentId(null);
+    setPendingTournamentId(undefined);
   };
 
   const handleSelectWithoutGenerating = () => {
@@ -180,7 +180,7 @@ export default function AdminMatchesPage() {
     if (!id) return;
 
     setShowGenerateConfirm(false);
-    setPendingTournamentId(null);
+    setPendingTournamentId(undefined);
     setError("");
     setSuccess("");
     setLoadingMatches(true);
@@ -224,7 +224,7 @@ export default function AdminMatchesPage() {
         return;
       }
 
-      const confirmed = registrations.filter((registration: any) => String(registration.status ?? "").toLowerCase() === "confirmed");
+      const confirmed = registrations.filter((registration: { status?: string }) => String(registration.status ?? "").toLowerCase() === "confirmed");
       if (confirmed.length < 2) {
         setError("Not enough confirmed registrations to generate a bracket");
         return;
@@ -245,7 +245,7 @@ export default function AdminMatchesPage() {
         setError(res.message || "Failed to generate bracket");
       }
     } catch (e) {
-      setError(requestErrorMessage(e));
+      setError(requestErrorMessage(e instanceof Error ? e : new Error(String(e))));
     } finally {
       setLoadingMatches(false);
     }
@@ -265,14 +265,14 @@ export default function AdminMatchesPage() {
 
       if (res.data.success) {
         setSuccess("Score saved successfully!");
-        setSelectedMatch(null);
+        setSelectedMatch(undefined);
         if (selectedTournamentId) void loadMatches(selectedTournamentId);
         setTimeout(() => setSuccess(""), 3000);
       } else {
         setError(res.data.message || "Failed to save score");
       }
     } catch (e) {
-      setError(apiErrorMessage(e));
+      setError(apiErrorMessage(e instanceof Error ? e : new Error(String(e))));
     } finally {
       setSaving(false);
     }
@@ -333,23 +333,23 @@ export default function AdminMatchesPage() {
       }
 
       setSuccess("Winners advanced to the next round.");
-      setSelectedMatch(null);
+      setSelectedMatch(undefined);
       await loadMatches(selectedTournamentId);
       setTimeout(() => setSuccess(""), 3000);
     } catch (e) {
-      setError(apiErrorMessage(e, "Failed to advance winners"));
+      setError(apiErrorMessage(e instanceof Error ? e : new Error(String(e)), "Failed to advance winners"));
     } finally {
       setAdvancing(false);
     }
   };
 
   const selectedTournament = selectedTournamentId
-    ? tournaments.find((tournament) => Number(tournament.id) === Number(selectedTournamentId)) ?? null
-    : null;
+    ? tournaments.find((tournament) => Number(tournament.id) === Number(selectedTournamentId)) ?? undefined
+    : undefined;
   const generateTournamentId = pendingTournamentId ?? selectedTournamentId;
   const generateTournament = generateTournamentId
-    ? tournaments.find((tournament) => Number(tournament.id) === Number(generateTournamentId)) ?? null
-    : null;
+    ? tournaments.find((tournament) => Number(tournament.id) === Number(generateTournamentId)) ?? undefined
+    : undefined;
   const rounds = groupMatchesByRound(matches);
   const roundNumbers = Object.keys(rounds).map(Number).sort((a, b) => a - b);
   const latestRound = roundNumbers.length > 0 ? Math.max(...roundNumbers) : 0;
@@ -412,7 +412,7 @@ export default function AdminMatchesPage() {
       {selectedMatch && (
         <ScoreModal
           match={selectedMatch}
-          onClose={() => setSelectedMatch(null)}
+          onClose={() => setSelectedMatch(undefined)}
           onSave={handleSaveScore}
           saving={saving}
           teamMaps={teamMaps}

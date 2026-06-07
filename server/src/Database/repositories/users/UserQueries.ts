@@ -42,7 +42,7 @@ export class UserQueries implements IUserQueries {
 
             return rows.length > 0 ? this.map(rows[0]) : new User();
         } catch (err) {
-            this.logger.error("UserQueries", "findById failed", err);
+            this.logger.error("UserQueries", "findById failed", err instanceof Error ? err : String(err));
             return new User();
         } finally {
             res.conn.release();
@@ -66,7 +66,7 @@ export class UserQueries implements IUserQueries {
 
             return rows.length > 0 ? this.map(rows[0]) : new User();
         } catch (err) {
-            this.logger.error("UserQueries", "findByGamerTag failed", err);
+            this.logger.error("UserQueries", "findByGamerTag failed", err instanceof Error ? err : String(err));
             return new User();
         } finally {
             res.conn.release();
@@ -90,7 +90,7 @@ export class UserQueries implements IUserQueries {
 
             return rows.length > 0 ? this.map(rows[0]) : new User();
         } catch (err) {
-            this.logger.error("UserQueries", "findByEmail failed", err);
+            this.logger.error("UserQueries", "findByEmail failed", err instanceof Error ? err : String(err));
             return new User();
         } finally {
             res.conn.release();
@@ -113,7 +113,7 @@ export class UserQueries implements IUserQueries {
 
             return rows.map((r) => this.map(r));
         } catch (err) {
-            this.logger.error("UserQueries", "findAll failed", err);
+            this.logger.error("UserQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -137,7 +137,7 @@ export class UserQueries implements IUserQueries {
 
             return Number(rows[0]?.cnt ?? 0) > 0;
         } catch (err) {
-            this.logger.error("UserQueries", "exists failed", err);
+            this.logger.error("UserQueries", "exists failed", err instanceof Error ? err : String(err));
             return false;
         } finally {
             res.conn.release();

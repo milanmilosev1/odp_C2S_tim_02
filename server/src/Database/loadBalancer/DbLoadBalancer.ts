@@ -82,9 +82,9 @@ export class DbLoadBalancer implements IDbLoadBalancer {
   }
 
 
-  public async getReadConnection(): Promise<DbConnectionResult | null> {
+  public async getReadConnection(): Promise<DbConnectionResult | undefined> {
     const clientIp = this.clientIpResolver();
-    let result: DbConnectionResult | null = null;
+    let result: DbConnectionResult | undefined = undefined;
 
     // ----- Switch on strategy (chosen from env) ----------------------------
     switch (this.strategy) {
@@ -124,8 +124,8 @@ export class DbLoadBalancer implements IDbLoadBalancer {
       const conn: PoolConnection = await this.masterPool.getConnection();
       return { conn, nodeName: "master-fallback" };
     } catch (err) {
-      console.error("[DbLoadBalancer] Master fallback also failed:", err);
-      return null;
+      console.error("[DbLoadBalancer] Master fallback also failed:", err instanceof Error ? err : String(err));
+      return undefined;
     }
   }
   private parseStrategy(): LbStrategy {

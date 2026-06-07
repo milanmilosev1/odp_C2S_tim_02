@@ -39,7 +39,7 @@ export default class TournamentRegistrationsQueries implements ITournamentRegist
 
             return rows.length > 0 ? this.map(rows[0]) : new TournamentRegistration();
         } catch (err) {
-            this.logger.error("TournamentRegistrationsQueries", "findById failed", err);
+            this.logger.error("TournamentRegistrationsQueries", "findById failed", err instanceof Error ? err : String(err));
             return new TournamentRegistration();
         } finally {
             res.conn.release();
@@ -62,7 +62,7 @@ export default class TournamentRegistrationsQueries implements ITournamentRegist
 
             return rows.map((r) => this.map(r));
         } catch (err) {
-            this.logger.error("TournamentRegistrationsQueries", "findAll failed", err);
+            this.logger.error("TournamentRegistrationsQueries", "findAll failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -87,7 +87,7 @@ export default class TournamentRegistrationsQueries implements ITournamentRegist
 
             return rows.map((r) => this.map(r));
         } catch (err) {
-            this.logger.error("TournamentRegistrationsQueries", "findByTournamentId failed", err);
+            this.logger.error("TournamentRegistrationsQueries", "findByTournamentId failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -112,7 +112,7 @@ export default class TournamentRegistrationsQueries implements ITournamentRegist
 
             return rows.map((r) => this.map(r));
         } catch (err) {
-            this.logger.error("TournamentRegistrationsQueries", "findByTeamId failed", err);
+            this.logger.error("TournamentRegistrationsQueries", "findByTeamId failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();
@@ -137,7 +137,7 @@ export default class TournamentRegistrationsQueries implements ITournamentRegist
 
             return rows.map((r) => this.map(r));
         } catch (err) {
-            this.logger.error("TournamentRegistrationsQueries", "findByStatus failed", err);
+            this.logger.error("TournamentRegistrationsQueries", "findByStatus failed", err instanceof Error ? err : String(err));
             return [];
         } finally {
             res.conn.release();

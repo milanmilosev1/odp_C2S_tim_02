@@ -3,9 +3,9 @@ import { BracketDiagram } from "./BracketDiagram";
 type BracketSectionProps = {
     matchRoundOptions: string[];
     matchStatusOptions: string[];
-    matchRoundFilter: string | null;
-    matchStatusFilter: string | null;
-    matchTeamFilter: string | null;
+    matchRoundFilter?: string;
+    matchStatusFilter?: string;
+    matchTeamFilter?: string;
     hasMatchFilters: boolean;
     onRoundFilterToggle: (round: string) => void;
     onStatusFilterToggle: (status: string) => void;

@@ -1,4 +1,3 @@
-// // TODO: Replace EntityDto and CreateEntityDto with your domain types
 // import type { EntityDto } from "../../models/entity/EntityDto";
 // import type { ApiResponse } from "../../types/response/ApiResponse";
 
