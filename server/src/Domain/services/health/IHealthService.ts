@@ -1,5 +1,4 @@
 import { DbNode }  from "../../models/DbNode";
-import { ApiNode } from "../../models/ApiNode";
 
 export interface HealthStatus {
     status: "OK" | "ERROR";
@@ -17,5 +16,5 @@ export interface ApiHealthStatus {
 export default interface IHealthService {
     checkHealth(): Promise<HealthStatus>;
     checkDatabase(): Promise<DbNode[]>;
-    checkApis(): Promise<ApiNode[]>;
+    checkApis(): Promise<unknown[]>;
 }

@@ -4,7 +4,6 @@ import IHealthService, {
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../Database/connection/DbConnectionPool";
 import { DbNode } from "../../Domain/models/DbNode";
-import { ApiNode } from "../../Domain/models/ApiNode";
 
 export default class HealthService implements IHealthService {
   public constructor(
@@ -28,7 +27,7 @@ export default class HealthService implements IHealthService {
    * API node health pripada load balancer procesu.
    * Ovo ostaje samo ako postojeći interface traži checkApis().
    */
-  public async checkApis(): Promise<ApiNode[]> {
+  public async checkApis(): Promise<unknown[]> {
     this.logger.debug(
       "Health",
       "API node health is exposed by the load balancer process",

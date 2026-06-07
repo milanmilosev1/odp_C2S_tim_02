@@ -1,17 +1,19 @@
 import http from "http";
 import https from "https";
 import { URL } from "url";
-import { ApiNode } from "../../Domain/models/ApiNode";
-import { NodeStatus } from "../../Domain/enums/NodeStatus";
-import { LbStrategy } from "../../Domain/enums/LbStrategy";
-import ILoadBalancer, { ProxyResult } from "../../Domain/services/loadBalancer/ILoadBalancer";
-import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
-import { JsonValue } from "../../Domain/types/JsonValue";
+import { ApiNode } from "../Domain/models/ApiNode";
+import { NodeStatus } from "../Domain/enums/NodeStatus";
+import { LbStrategy } from "../Domain/enums/LbStrategy";
+import ILoadBalancer, {
+  ProxyResult,
+} from "../Domain/services/loadBalancer/ILoadBalancer";
+import { ILoggerService } from "../Domain/services/logger/ILoggerService";
+import { JsonValue } from "../Domain/types/JsonValue";
 import {
   HEALTH_CHECK_INTERVAL_MS,
   HEALTH_CHECK_TIMEOUT,
   LB_DEGRADED_LATENCY_MS,
-} from "../../Domain/constants/Constants";
+} from "../Domain/constants/Constants";
 
 function hashIp(ip: string): number {
   let h = 5381;
@@ -47,7 +49,10 @@ export class LoadBalancer implements ILoadBalancer {
    * zato se ne menja preko kontrolera/rute u runtime-u.
    */
   public setStrategy(_strategy: LbStrategy): void {
-    this.logger.warn("LB", "Runtime strategy change is disabled. Use LB_STRATEGY env variable.");
+    this.logger.warn(
+      "LB",
+      "Runtime strategy change is disabled. Use LB_STRATEGY env variable.",
+    );
   }
 
   public init(): void {
@@ -60,7 +65,7 @@ export class LoadBalancer implements ILoadBalancer {
 
     this.logger.info(
       "LB",
-      `Started — strategy=${this.strategy}, nodes=${this.nodes
+      `Started - strategy=${this.strategy}, nodes=${this.nodes
         .map((n) => `${n.name}(${n.url})`)
         .join(", ")}`,
     );
@@ -79,7 +84,7 @@ export class LoadBalancer implements ILoadBalancer {
     const healthy = this.nodes.filter((n) => n.status === NodeStatus.HEALTHY);
     const degraded = this.nodes.filter((n) => n.status === NodeStatus.DEGRADED);
 
-    // Po specifikaciji: DEGRADED čvorovi se koriste samo ako nema HEALTHY čvorova.
+    // Po specifikaciji: DEGRADED cvorovi se koriste samo ako nema HEALTHY cvorova.
     const pool = healthy.length > 0 ? healthy : degraded;
 
     if (pool.length === 0) {
@@ -274,7 +279,11 @@ export class LoadBalancer implements ILoadBalancer {
     inHeaders: Record<string, string | string[] | undefined>,
     body: JsonValue | undefined,
     clientIp: string,
-  ): Promise<{ success: boolean; statusCode: number; body: JsonValue | undefined }> {
+  ): Promise<{
+    success: boolean;
+    statusCode: number;
+    body: JsonValue | undefined;
+  }> {
     return new Promise((resolve, reject) => {
       const rawBody =
         body !== undefined && !["GET", "HEAD"].includes(method.toUpperCase())
