@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import type { Tournament } from "../../../types/landing/types";
 
 type PastTournamentsProps = {
@@ -7,7 +8,7 @@ type PastTournamentsProps = {
   formatDate: (value?: string) => string;
 };
 
-function PastTournamentDetailModal({
+export function TournamentDetailModal({
   tournament,
   getGameName,
   formatDate,
@@ -20,9 +21,12 @@ function PastTournamentDetailModal({
 }) {
   const registrations = tournament.registrations ?? [];
 
-  return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[9999] backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-[#0b0f18] border border-white/10 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden my-auto">
+  return createPortal(
+    <div
+      style={{ position: "fixed", inset: 0, zIndex: 99999, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem", backgroundColor: "rgba(0,0,0,0.75)" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div style={{ backdropFilter: "blur(8px)" }} className="bg-[#0b0f18] border border-white/10 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
         <div className="p-6 border-b border-white/8">
           <p className="text-blue-400 text-[10px] font-bold tracking-widest uppercase mb-1">
             {getGameName(tournament.gameId)}
@@ -55,8 +59,10 @@ function PastTournamentDetailModal({
             <p className="text-white text-sm font-bold">{formatDate(tournament.startDate)}</p>
           </div>
           <div className="bg-white/3 border border-white/5 rounded-2xl p-4">
-            <p className="text-white/30 text-[10px] uppercase tracking-widest font-bold mb-1">Created At</p>
-            <p className="text-white text-sm font-bold">{formatDate(tournament.createdAt)}</p>
+            <p className="text-white/30 text-[10px] uppercase tracking-widest font-bold mb-1">Status</p>
+            <p className="text-white text-sm font-bold uppercase">
+              {String(tournament.status).replace("_", " ")}
+            </p>
           </div>
         </div>
 
@@ -68,7 +74,7 @@ function PastTournamentDetailModal({
             <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
               {registrations.map((reg, i) => (
                 <div
-                  key={reg.teamId ?? i}
+                  key={String(reg.teamId) + i}
                   className="flex items-center justify-between bg-white/3 border border-white/5 rounded-xl px-4 py-2"
                 >
                   <span className="text-white/70 text-xs font-semibold">
@@ -96,7 +102,8 @@ function PastTournamentDetailModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -144,7 +151,7 @@ export function PastTournaments({
       )}
 
       {selectedTournament && (
-        <PastTournamentDetailModal
+        <TournamentDetailModal
           tournament={selectedTournament}
           getGameName={getGameName}
           formatDate={formatDate}
