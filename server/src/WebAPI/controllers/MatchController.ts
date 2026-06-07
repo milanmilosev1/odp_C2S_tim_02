@@ -21,6 +21,7 @@ export default class MatchController {
         this.router.get("/:matchId/players", this.getPlayersByMatchId.bind(this));
         this.router.get("/:id", this.getById.bind(this));
         this.router.patch("/:matchId/result", authenticate, authorize(UserRole.ADMIN), this.updateResult.bind(this));
+        this.router.patch("/:matchId/schedule", authenticate, authorize(UserRole.ADMIN), this.updateSchedule.bind(this));
         this.router.post("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.addPlayer.bind(this));
         this.router.put("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.updatePlayerPerformance.bind(this));
         this.router.delete("/:matchId/player/:userId", authenticate, authorize(UserRole.USER), this.removePlayer.bind(this));
@@ -30,18 +31,11 @@ export default class MatchController {
         try{
             const id = parseInt(<string>req.params.tournamentId, 10);
             if(isNaN(id)){
-                res.status(400).json({
-                    success: false,
-                    message: "Invalid id"
-                });
+                res.status(400).json({ success: false, message: "Invalid id" });
                 return;
             }
-
-            let matches = await this.matchService.getMatchesByTournamentId(id);
-            res.status(200).json({
-                success: true,
-                data: matches
-            })
+            const matches = await this.matchService.getMatchesByTournamentId(id);
+            res.status(200).json({ success: true, data: matches });
         }
         catch(error){
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -65,14 +59,11 @@ export default class MatchController {
     private async getPlayersByMatchId(req: Request, res: Response): Promise<void> {
         try {
             const matchId = parseInt(<string>req.params.matchId, 10);
-
             if (isNaN(matchId)) {
                 res.status(400).json({ success: false, message: "Invalid match id" });
                 return;
             }
-
             const players = await this.matchPlayerService.getPlayersByMatchId(matchId);
-
             res.status(200).json({ success: true, data: players });
         } catch (error) {
             res.status(500).json({ success: false, message: "Internal server error" });
@@ -129,6 +120,39 @@ export default class MatchController {
         }
     }
 
+    private async updateSchedule(req: Request, res: Response): Promise<void> {
+        try {
+            const matchId = parseInt(<string>req.params.matchId, 10);
+            const { scheduledAt } = req.body;
+
+            if (isNaN(matchId)) {
+                res.status(400).json({ success: false, message: "Invalid matchId" });
+                return;
+            }
+
+            if (!scheduledAt) {
+                res.status(400).json({ success: false, message: "scheduledAt is required" });
+                return;
+            }
+
+            const date = new Date(scheduledAt);
+            if (isNaN(date.getTime())) {
+                res.status(400).json({ success: false, message: "Invalid date format for scheduledAt" });
+                return;
+            }
+
+            const success = await this.matchService.updateSchedule(matchId, date);
+            if (!success) {
+                res.status(400).json({ success: false, message: "Failed to update schedule" });
+                return;
+            }
+
+            res.status(200).json({ success: true, message: "Match schedule updated successfully" });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Internal server error" });
+        }
+    }
+
     private async addPlayer(req: Request, res: Response): Promise<void> {
         try {
             const matchId = parseInt(<string>req.params.matchId, 10);
@@ -142,8 +166,7 @@ export default class MatchController {
                 return;
             }
 
-            const player = new CreateMatchPlayerDto(matchId, userId, teamId, performanceNotes as string)
-
+            const player = new CreateMatchPlayerDto(matchId, userId, teamId, performanceNotes as string);
             const created = await this.matchPlayerService.addMatchPlayer(player, captainId);
             if (!created || created.matchId === 0) { res.status(400).json({ success: false, message: "Failed to add player" }); return; }
 
@@ -165,8 +188,7 @@ export default class MatchController {
                 return;
             }
 
-            let player = new UpdateMatchPlayerDto(matchId, userId, notes)
-
+            const player = new UpdateMatchPlayerDto(matchId, userId, notes);
             const updated = await this.matchPlayerService.updatePerformanceNotes(player, captainId);
             if (!updated || updated.matchId === 0) { res.status(400).json({ success: false, message: "Failed to update player performance" }); return; }
 
@@ -197,14 +219,14 @@ export default class MatchController {
     }
 
     private async getLiveMatchesForUser(req: Request, res: Response): Promise<void> {
-    try {
-        const userId = req.user?.id as number;
-        const matches = await this.matchService.getLiveMatchesForUser(userId);
-        res.status(200).json({ success: true, data: matches });
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Internal server error" });
+        try {
+            const userId = req.user?.id as number;
+            const matches = await this.matchService.getLiveMatchesForUser(userId);
+            res.status(200).json({ success: true, data: matches });
+        } catch (error) {
+            res.status(500).json({ success: false, message: "Internal server error" });
+        }
     }
-}
 
     public getRouter(): Router {
         return this.router;

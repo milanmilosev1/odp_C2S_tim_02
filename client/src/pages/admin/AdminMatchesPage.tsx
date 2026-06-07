@@ -9,9 +9,10 @@ import type { Tournament } from "../../types/landing/types";
 import { TournamentFormat, TournamentStatus } from "../../types/landing/types";
 import { BracketPanel } from "../../components/admin/matches/BracketPanel";
 import { MatchList } from "../../components/admin/matches/MatchList";
-import { GenerateBracketModal, ScoreModal } from "../../components/admin/matches/MatchModals";
+import { GenerateBracketModal, ScoreModal, ScheduleModal } from "../../components/admin/matches/MatchModals";
 import { TournamentPicker } from "../../components/admin/matches/TournamentPicker";
 import type { TeamMaps } from "../../components/admin/matches/MatchTeamIdentity";
+import { matchApi } from "../../api_services/matches/MatchesAPIServices";
 
 const MATCHES_BASE = import.meta.env.VITE_API_URL + "/matches";
 const TEAMS_BASE = import.meta.env.VITE_API_URL + "/teams";
@@ -53,6 +54,8 @@ export default function AdminMatchesPage() {
   const [loadingTournaments, setLoadingTournaments] = useState(true);
   const [loadingMatches, setLoadingMatches] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<Match>();
+  const [scheduledMatch, setScheduledMatch] = useState<Match>();
+  const [savingSchedule, setSavingSchedule] = useState(false);
   const [saving, setSaving] = useState(false);
   const [advancing, setAdvancing] = useState(false);
   const [error, setError] = useState("");
@@ -343,6 +346,27 @@ export default function AdminMatchesPage() {
     }
   };
 
+  const handleSaveSchedule = async (matchId: number, scheduledAt: string) => {
+    setSavingSchedule(true);
+    setError("");
+    setSuccess("");
+    try {
+      const res = await matchApi.updateMatchSchedule(matchId, scheduledAt);
+      if (res.success) {
+        setSuccess("Match schedule updated!");
+        setScheduledMatch(undefined);
+        if (selectedTournamentId) void loadMatches(selectedTournamentId);
+        setTimeout(() => setSuccess(""), 3000);
+      } else {
+        setError(res.message || "Failed to update schedule");
+      }
+    } catch {
+      setError("Failed to update schedule");
+    } finally {
+      setSavingSchedule(false);
+    }
+  };
+
   const selectedTournament = selectedTournamentId
     ? tournaments.find((tournament) => Number(tournament.id) === Number(selectedTournamentId)) ?? undefined
     : undefined;
@@ -400,6 +424,7 @@ export default function AdminMatchesPage() {
         teamMaps={teamMaps}
         canEditMatch={canEditMatch}
         onSelectMatch={setSelectedMatch}
+        onScheduleMatch={setScheduledMatch}
       />
 
       <MatchList
@@ -407,6 +432,7 @@ export default function AdminMatchesPage() {
         teamMaps={teamMaps}
         canEditMatch={canEditMatch}
         onSelectMatch={setSelectedMatch}
+        onScheduleMatch={setScheduledMatch}
       />
 
       {selectedMatch && (
@@ -415,6 +441,16 @@ export default function AdminMatchesPage() {
           onClose={() => setSelectedMatch(undefined)}
           onSave={handleSaveScore}
           saving={saving}
+          teamMaps={teamMaps}
+        />
+      )}
+
+      {scheduledMatch && (
+        <ScheduleModal
+          match={scheduledMatch}
+          onClose={() => setScheduledMatch(undefined)}
+          onSave={handleSaveSchedule}
+          saving={savingSchedule}
           teamMaps={teamMaps}
         />
       )}
