@@ -16,5 +16,5 @@ export interface ApiHealthStatus {
 export default interface IHealthService {
     checkHealth(): Promise<HealthStatus>;
     checkDatabase(): Promise<DbNode[]>;
-    checkApis(): Promise<unknown[]>;
+    checkApis(): Promise<ApiHealthStatus>;
 }

@@ -10,10 +10,8 @@ export default class HealthController {
   public constructor(private readonly healthService: IHealthService) {
     this.router.get("/", this.healthCheck.bind(this));
 
-    // Endpoint koji load balancer periodično poziva.
     this.router.get("/check", this.healthCheck.bind(this));
 
-    // Endpoint za stanje DB čvorova.
     this.router.get(
       "/db",
       authenticate,
@@ -22,7 +20,7 @@ export default class HealthController {
     );
 
     this.router.get(
-      "/api",
+      "/apis",
       authenticate,
       authorize(UserRole.ADMIN),
       this.checkApis.bind(this),

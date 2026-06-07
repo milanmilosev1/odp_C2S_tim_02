@@ -1,4 +1,5 @@
 import IHealthService, {
+  ApiHealthStatus,
   HealthStatus,
 } from "../../Domain/services/health/IHealthService";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
@@ -23,16 +24,27 @@ export default class HealthService implements IHealthService {
     return this.db.getNodes();
   }
 
-  /**
-   * API node health pripada load balancer procesu.
-   * Ovo ostaje samo ako postojeći interface traži checkApis().
-   */
-  public async checkApis(): Promise<unknown[]> {
-    this.logger.debug(
-      "Health",
-      "API node health is exposed by the load balancer process",
-    );
 
-    return [];
+ public async checkApis(): Promise<ApiHealthStatus> {
+    const start = Date.now();
+    try {
+      const healthStatus = await this.checkHealth();
+      const latencyMs = Date.now() - start;
+      return {
+        status: healthStatus.status,
+        timestamp: new Date(),
+        latencyMs,
+        message: healthStatus.message,
+      };
+    } catch {
+      const latencyMs = Date.now() - start;
+      this.logger.error("HealthService", "API health check failed");
+      return {
+        status: "ERROR",
+        timestamp: new Date(),
+        latencyMs,
+        message: "API health check failed",
+      };
+    }
   }
 }
