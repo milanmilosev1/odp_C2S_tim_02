@@ -21,8 +21,8 @@ function PastTournamentDetailModal({
   const registrations = tournament.registrations ?? [];
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 backdrop-blur-sm p-4">
-      <div className="bg-[#0b0f18] border border-white/10 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[9999] backdrop-blur-sm p-4 overflow-y-auto">
+      <div className="bg-[#0b0f18] border border-white/10 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden my-auto">
         <div className="p-6 border-b border-white/8">
           <p className="text-blue-400 text-[10px] font-bold tracking-widest uppercase mb-1">
             {getGameName(tournament.gameId)}
