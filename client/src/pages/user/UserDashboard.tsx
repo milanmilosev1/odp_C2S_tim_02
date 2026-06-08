@@ -8,6 +8,7 @@ import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIServ
 import { matchApi } from "../../api_services/matches/MatchesAPIServices";
 import type { Team, TeamDetails, Tournament, TournamentDetails } from "../../types/landing/types";
 import type { Match, MatchPlayer } from "../../types/admin/types";
+import { TournamentDetailModal } from "../../components/user/tournaments/PastTournaments";
 import type { Invitation } from "../../types/user/types";
 
 type CaptainTournamentEntry = {
@@ -38,6 +39,7 @@ export default function UserDashboard() {
   const [isCaptainTournamentsLoading, setIsCaptainTournamentsLoading] = useState(false);
   const [captainTournamentError, setCaptainTournamentError] = useState("");
   const [selectedCaptainTournament, setSelectedCaptainTournament] = useState<CaptainTournamentEntry>();
+  const [selectedWatchedTournament, setSelectedWatchedTournament] = useState<Tournament | null>(null);
   const [selectedMatchPlayerIds, setSelectedMatchPlayerIds] = useState<number[]>([]);
   const [savingMatchRoster, setSavingMatchRoster] = useState(false);
   const [deregisteringKey, setDeregisteringKey] = useState("");
@@ -517,7 +519,7 @@ export default function UserDashboard() {
                     {watchedTournaments.map((tournament) => (
                       <div
                         key={tournament.id}
-                        onClick={() => navigate(`/tournaments/${tournament.id}`)}
+                        onClick={() => setSelectedWatchedTournament(tournament)}
                         className="group flex flex-col justify-between p-6 rounded-2xl bg-[#0d1117]/50 border border-white/5 hover:border-[#f2f0e4]/20 transition-all cursor-pointer"
                       >
                         <div>
@@ -552,6 +554,15 @@ export default function UserDashboard() {
           </div>
         </div>
       </div>
+
+      {selectedWatchedTournament && (
+        <TournamentDetailModal
+          tournament={selectedWatchedTournament}
+          getGameName={(gameId) => gameId.toString()}
+          formatDate={(v) => v ? new Date(v).toLocaleDateString() : "-"}
+          onClose={() => setSelectedWatchedTournament(null)}
+        />
+      )}
 
       {selectedCaptainTournament && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">

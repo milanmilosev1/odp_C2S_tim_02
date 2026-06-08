@@ -38,6 +38,12 @@ export const matchApi : IMatchesAPIServices = {
             .then(r => r.data).catch(e => err(e, "Failed to update match score"));
     },
 
+    async updateMatchSchedule(matchId: number, scheduledAt: string){
+        return await axios.patch<ApiResponse<void>>(BASE + "/" + matchId + "/schedule",
+            { scheduledAt }, { headers: authHeader() })
+            .then(r => r.data).catch(e => err(e, "Failed to update match schedule"));
+    },
+
     async addPlayerToMatch(matchId: number, userId: number, teamId: number){
         return await axios.post<ApiResponse<MatchPlayer>>(
             BASE + "/" + matchId + "/player/" + userId,

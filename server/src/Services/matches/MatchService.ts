@@ -132,6 +132,17 @@ export default class MatchService implements IMatchService {
 
         return matches;
     }
+    
+    async updateSchedule(matchId: number, scheduledAt: Date): Promise<boolean> {
+        if (matchId <= 0) return false;
+ 
+        const match = await this.matchQueries.findById(matchId);
+        if (match.id === 0) return false;
+ 
+        match.scheduledAt = scheduledAt;
+        return await this.matchCommands.update(match);
+    }
+ 
 
     async getById(id: number): Promise<Match> {
         if (id <= 0) {
