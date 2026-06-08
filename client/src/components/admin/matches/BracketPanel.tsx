@@ -12,16 +12,16 @@ function statusVariant(status?: string): string {
 }
 
 function fmt(iso?: string) {
-  if (!iso) return null;
+  if (!iso) return "";
   try {
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return null;
+    if (isNaN(d.getTime())) return "";
     return d.toLocaleString(undefined, {
       month: "short", day: "numeric",
       hour: "2-digit", minute: "2-digit",
     });
   } catch {
-    return null;
+    return "";
   }
 }
 
@@ -68,7 +68,7 @@ function BracketRound({
             <div className="pt-1 flex items-center justify-between gap-2">
               <StatusBadge status={statusVariant(match.status)} />
             </div>
-            {scheduledLabel && (
+            {scheduledLabel !== "" && (
               <p className="text-[9px] text-indigo-300/70 font-mono pt-0.5">
                 🕐 {scheduledLabel}
               </p>
