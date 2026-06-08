@@ -3,6 +3,7 @@ import IMatchQueries from "../../Domain/repositories/match/IMatchQueries";
 import IMatchCommands from "../../Domain/repositories/match/IMatchCommands";
 import IMatchPlayerCommands from "../../Domain/repositories/matchPlayer/IMatchPlayerCommands";
 import IAuditLogQueries from "../../Domain/repositories/auditLog/IAuditLogQueries";
+import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
 import { ILoggerService } from "../../Domain/services/logger/ILoggerService";
 import { MatchStatus } from "../../Domain/enums/MatchStatus";
 import Match from "../../Domain/models/Match";
@@ -14,6 +15,7 @@ export default class MatchService implements IMatchService {
         private readonly matchCommands: IMatchCommands,
         private readonly auditLogQueries: IAuditLogQueries,
         private readonly matchPlayerCommands: IMatchPlayerCommands,
+        private readonly teamMemberQueries: ITeamMemberQueries,
         private readonly logger: ILoggerService
     ) {}
 
@@ -170,9 +172,26 @@ export default class MatchService implements IMatchService {
     }
 
     async getLiveMatchesForUser(userId: number): Promise<Match[]> {
-    if (userId <= 0) return [];
-    return await this.matchQueries.findLiveMatchesByUserId(userId);
-}
+        if (userId <= 0) {
+            return [];
+        }
+
+        const memberships = await this.teamMemberQueries.findByUserId(userId);
+        const teamIds = [...new Set(memberships.map((member) => member.teamId))];
+        const matchesById = new Map<number, Match>();
+
+        for (const teamId of teamIds) {
+            const matches = await this.matchQueries.findByTeamId(teamId);
+
+            for (const match of matches) {
+                if (match.status === MatchStatus.ONGOING) {
+                    matchesById.set(match.id, match);
+                }
+            }
+        }
+
+        return [...matchesById.values()].sort((left, right) => left.id - right.id);
+    }
 
     private async populateMatchPlayersFromRegistrationRoster(match: Match): Promise<void> {
         await this.populateTeamMatchPlayers(match, match.team1Id);

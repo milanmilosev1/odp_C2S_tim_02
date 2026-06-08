@@ -101,6 +101,7 @@ const matchService = new MatchService(
   matchCommands,
   auditLogQueries,
   matchPlayerCommands,
+  teamMemberQueries,
   logger,
 );
 
@@ -146,6 +147,7 @@ const teamsService = new TeamService(
 const teamMemberService = new TeamMemberService(
   teamMemberQueries,
   teamMemberCommands,
+  teamsQueries,
 );
 
 const teamInvitationService = new TeamInvitationService(

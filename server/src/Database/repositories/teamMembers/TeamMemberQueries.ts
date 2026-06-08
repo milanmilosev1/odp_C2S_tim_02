@@ -4,17 +4,6 @@ import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
 import { TeamMemberRole } from "../../../Domain/enums/TeamMemberRole";
 import ITeamMemberQueries from "../../../Domain/repositories/teamMember/ITeamMemberQueries";
-import Team from "../../../Domain/models/Team";
-
-interface TeamRow extends RowDataPacket {
-    id: number;
-    name: string;
-    tag: string;
-    logo: string | undefined;
-    description: string | undefined;
-    gameId: number; 
-    createdAt: Date;
-}
 
 export default class TeamMemberQueries implements ITeamMemberQueries {
     public constructor(
@@ -29,18 +18,6 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
             r.userId,
             r.role as TeamMemberRole,
             new Date(r.joinedAt)
-        );
-    }
-
-    private mapTeam(r: TeamRow): Team {
-        return new Team(
-            r.id,
-            r.name,
-            r.tag,
-            r.logo,
-            r.description,
-            r.gameId || undefined,
-            new Date(r.createdAt)
         );
     }
 
@@ -134,39 +111,6 @@ export default class TeamMemberQueries implements ITeamMemberQueries {
         }
         catch (err) {
             this.logger.error("TeamMemberQueries", "findByTeamId failed", err instanceof Error ? err : String(err));
-            return [];
-        }
-        finally {
-            res.conn.release();
-        }
-    }
-
-    async findAllTeamsByUserId(userId: number): Promise<Team[]> {
-        const res = await this.db.getReadConnection();
-
-        if (!res) return [];
-
-        try {
-            const [rows] = await res.conn.execute<TeamRow[]>(
-                `SELECT 
-                     t.id,
-                     t.name,
-                     t.tag,
-                     t.logo,
-                     t.description,
-                     t.gameId,
-                     t.createdAt
-                 FROM teams t
-                 INNER JOIN teamMembers tm ON tm.teamId = t.id
-                 WHERE tm.userId = ?
-                 ORDER BY tm.joinedAt ASC`,
-                [userId]
-            );
-
-            return rows.map((r) => this.mapTeam(r));
-        }
-        catch (err) {
-            this.logger.error("TeamMemberQueries", "findAllTeamsByUserId failed", err instanceof Error ? err : String(err));
             return [];
         }
         finally {

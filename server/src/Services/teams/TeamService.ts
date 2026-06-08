@@ -27,7 +27,13 @@ export default class TeamService implements ITeamService {
             return [];
         }
 
-        return await this.teamMemberQueries.findAllTeamsByUserId(userId);
+        const memberships = await this.teamMemberQueries.findByUserId(userId);
+        const teamIds = [...new Set(memberships.map((member) => member.teamId))];
+        const teams = await Promise.all(
+            teamIds.map((teamId) => this.teamQueries.findById(teamId))
+        );
+
+        return teams.filter((team) => team.id > 0);
     }
 
     async getById(id: number): Promise<Team> {

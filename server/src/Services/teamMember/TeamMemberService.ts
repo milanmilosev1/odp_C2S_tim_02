@@ -1,13 +1,15 @@
 import Team from "../../Domain/models/Team";
 import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMemberCommands";
 import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
+import ITeamQueries from "../../Domain/repositories/teams/ITeamQueries";
 import ITeamMemberService from "../../Domain/services/teamMember/ITeamMemberService";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 
 export default class TeamMemberService implements ITeamMemberService {
     public constructor(
         private readonly teamMemberQueries: ITeamMemberQueries,
-        private readonly teamMemberCommands: ITeamMemberCommands
+        private readonly teamMemberCommands: ITeamMemberCommands,
+        private readonly teamQueries: ITeamQueries
     ) {}
 
     async getTeamsForUser(userId: number): Promise<Team[]> {
@@ -15,7 +17,13 @@ export default class TeamMemberService implements ITeamMemberService {
             return [];
         }
 
-        return await this.teamMemberQueries.findAllTeamsByUserId(userId);
+        const memberships = await this.teamMemberQueries.findByUserId(userId);
+        const teamIds = [...new Set(memberships.map((member) => member.teamId))];
+        const teams = await Promise.all(
+            teamIds.map((teamId) => this.teamQueries.findById(teamId))
+        );
+
+        return teams.filter((team) => team.id > 0);
     }
 
     async promoteToCaptain(teamId: number, captainId: number, promotedCaptainId: number): Promise<boolean> {
