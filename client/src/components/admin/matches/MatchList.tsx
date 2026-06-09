@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import type { Match } from "../../../types/admin/types";
 import { StatusBadge } from "../../ui/UI";
 import { TeamIdentity, type TeamMaps } from "./MatchTeamIdentity";
@@ -31,6 +32,8 @@ export function MatchList({
   onSelectMatch: (match: Match) => void;
   onScheduleMatch: (match: Match) => void;
 }) {
+  const navigate = useNavigate();
+
   if (matches.length === 0) return <></>;
 
   return (
@@ -71,6 +74,12 @@ export function MatchList({
                 <StatusBadge status={statusVariant(match.status)} />
                 <p className="text-white font-bold text-sm">{match.score || "-"}</p>
                 <div className="flex gap-2 mt-1">
+                  <button
+                    onClick={() => navigate(`/matches/${match.id}`)}
+                    className="text-[9px] px-2 py-1 rounded border border-white/10 bg-white/5 text-white/60 hover:bg-white/10 font-bold uppercase tracking-wide transition-colors"
+                  >
+                    Details
+                  </button>
                   <button
                     onClick={() => onScheduleMatch(match)}
                     className="text-[9px] px-2 py-1 rounded border border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20 font-bold uppercase tracking-wide transition-colors"

@@ -74,7 +74,7 @@ export const matchApi : IMatchesAPIServices = {
 
     async updatePerformanceNotes(userId: number, matchId: number, notes: string){
         return await axios.put<ApiResponse<MatchPlayer>>(BASE + "/" + matchId + "/player/" + userId, 
-            {performanceNotes: notes}, {headers: authHeader()})
+            { notes }, {headers: authHeader()})
             .then(r => r.data).catch(e => err(e, "Failed to update performance notes"));
     },
 

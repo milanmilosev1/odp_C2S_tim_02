@@ -11,7 +11,7 @@ import {
 import { gamesApi } from "../../api_services/games/GamesAPIService";
 import type { Game } from "../../types/landing/types";
 
-const GENRES = ["ACTION", "FPS", "RPG", "SPORTS", "MOBA", "BATTLE_ROYALE", "FIGHTING", "OTHER"];
+const GENRES = ["ACTION", "FPS", "RPG", "SPORTS"];
 
 
 interface GameFormProps {

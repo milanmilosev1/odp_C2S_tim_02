@@ -18,6 +18,13 @@ type CaptainTournamentEntry = {
   matchPlayers: MatchPlayer[];
 };
 
+type RecentMatchEntry = {
+  match: Match;
+  tournament: Tournament;
+  teamId: number;
+  opponentId: number;
+};
+
 export default function UserDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -43,6 +50,10 @@ export default function UserDashboard() {
   const [selectedMatchPlayerIds, setSelectedMatchPlayerIds] = useState<number[]>([]);
   const [savingMatchRoster, setSavingMatchRoster] = useState(false);
   const [deregisteringKey, setDeregisteringKey] = useState("");
+  const [recentMatches, setRecentMatches] = useState<RecentMatchEntry[]>([]);
+  const [recentMatchTeamNames, setRecentMatchTeamNames] = useState<Record<number, string>>({});
+  const [isRecentMatchesLoading, setIsRecentMatchesLoading] = useState(false);
+  const [recentMatchesError, setRecentMatchesError] = useState("");
 
   const [selectedInvite, setSelectedInvite] = useState<Invitation>();
 
@@ -63,6 +74,12 @@ export default function UserDashboard() {
     if (!value) return "TBA";
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "TBA" : date.toLocaleDateString();
+  };
+
+  const formatDateTime = (value?: string) => {
+    if (!value) return "TBA";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "TBA" : date.toLocaleString();
   };
 
   const getNextTeamMatch = (matches: Match[] = [], teamId: number) => {
@@ -184,6 +201,92 @@ export default function UserDashboard() {
     if (isTeamsLoading || isTournamentsLoading) return;
     void loadCaptainTournamentControl(teams, tournaments);
   }, [isTeamsLoading, isTournamentsLoading, teams, tournaments, user?.id]);
+
+  const loadRecentMatches = async (teamList: Team[], tournamentList: Tournament[]) => {
+    setIsRecentMatchesLoading(true);
+    setRecentMatchesError("");
+
+    try {
+      const userTeamIds = new Set(teamList.map(team => Number(team.id)));
+
+      if (userTeamIds.size === 0) {
+        setRecentMatches([]);
+        setRecentMatchTeamNames({});
+        return;
+      }
+
+      const detailResponses = await Promise.all(
+        tournamentList.map(tournament => tournametsApi.getTournamnentDetails(Number(tournament.id)))
+      );
+      const entries: RecentMatchEntry[] = [];
+
+      for (const response of detailResponses) {
+        if (!response.success || !response.data) continue;
+
+        const tournament = response.data.tournament;
+        const matches = response.data.matches ?? [];
+
+        for (const match of matches) {
+          const status = normalizeStatus(match.status);
+          if (status !== "completed") continue;
+
+          const teamId = userTeamIds.has(Number(match.team1Id))
+            ? Number(match.team1Id)
+            : userTeamIds.has(Number(match.team2Id))
+              ? Number(match.team2Id)
+              : 0;
+
+          if (!teamId) continue;
+
+          entries.push({
+            match,
+            tournament,
+            teamId,
+            opponentId: Number(match.team1Id) === teamId ? Number(match.team2Id) : Number(match.team1Id)
+          });
+        }
+      }
+
+      entries.sort((left, right) => {
+        const leftDate = new Date(left.match.playedAt || left.match.scheduledAt || left.match.createdAt).getTime();
+        const rightDate = new Date(right.match.playedAt || right.match.scheduledAt || right.match.createdAt).getTime();
+        return (Number.isNaN(rightDate) ? 0 : rightDate) - (Number.isNaN(leftDate) ? 0 : leftDate);
+      });
+
+      const visibleEntries = entries.slice(0, 6);
+      const teamIdsToResolve = Array.from(new Set(
+        visibleEntries.flatMap(entry => [entry.teamId, entry.opponentId])
+      ));
+      const teamDetails = await Promise.all(
+        teamIdsToResolve.map(async (teamId) => {
+          const response = await teamsApi.getById(String(teamId));
+          return {
+            teamId,
+            name: response.success && response.data
+              ? response.data.tag ? `[${response.data.tag}] ${response.data.name}` : response.data.name
+              : `Team #${teamId}`
+          };
+        })
+      );
+
+      setRecentMatches(visibleEntries);
+      setRecentMatchTeamNames(
+        teamDetails.reduce<Record<number, string>>((acc, team) => {
+          acc[team.teamId] = team.name;
+          return acc;
+        }, {})
+      );
+    } catch {
+      setRecentMatchesError("Failed to load recent matches.");
+    } finally {
+      setIsRecentMatchesLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isTeamsLoading || isTournamentsLoading) return;
+    void loadRecentMatches(teams, tournaments);
+  }, [isTeamsLoading, isTournamentsLoading, teams, tournaments]);
 
   const handleRespondToInvite = async (teamId: number, accept: boolean) => {
     try {
@@ -504,7 +607,7 @@ export default function UserDashboard() {
 
             <section className="space-y-6">
               <div className="flex items-center justify-between px-2">
-                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">My Tournaments</h2>
+                <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Followed Tournaments</h2>
                 <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
               <div className="bg-white/2 border border-white/5 rounded-[2.5rem] p-8 backdrop-blur-md">
@@ -544,10 +647,56 @@ export default function UserDashboard() {
                 <h2 className="text-xl font-bold tracking-widest text-white uppercase italic">Recent Matches</h2>
                 <div className="h-px flex-1 ml-8 bg-white/10"></div>
               </div>
-              <div className="bg-linear-to-r from-white/2 to-transparent border border-white/5 rounded-[2.5rem] p-10 backdrop-blur-md">
-                <div className="flex flex-col items-center justify-center py-10 space-y-4">
+              <div className="bg-linear-to-r from-white/2 to-transparent border border-white/5 rounded-[2.5rem] p-8 lg:p-10 backdrop-blur-md">
+                {isRecentMatchesLoading ? (
+                  <div className="flex items-center justify-center py-10"><Spinner size={24} /></div>
+                ) : recentMatchesError ? (
+                  <ErrorBox message={recentMatchesError} />
+                ) : recentMatches.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-10 space-y-4">
                   <Empty message="No recent match history found." />
-                </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {recentMatches.map(({ match, tournament, teamId, opponentId }) => {
+                      const won = Number(match.winnerId) === teamId;
+
+                      return (
+                        <button
+                          key={match.id}
+                          type="button"
+                          onClick={() => navigate(`/matches/${match.id}`)}
+                          className="w-full rounded-2xl border border-white/5 bg-[#0d1117]/50 p-5 text-left transition-all hover:border-blue-500/30 hover:bg-[#0d1117]/70"
+                        >
+                          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                            <div className="min-w-0">
+                              <p className="text-[10px] font-black uppercase tracking-[0.24em] text-blue-400">
+                                {tournament.name}
+                              </p>
+                              <h3 className="mt-2 truncate text-base font-bold text-white">
+                                {recentMatchTeamNames[teamId] ?? `Team #${teamId}`} vs {recentMatchTeamNames[opponentId] ?? `Team #${opponentId}`}
+                              </h3>
+                              <p className="mt-1 text-xs font-bold uppercase tracking-widest text-white/35">
+                                Round {match.round} · {formatDateTime(match.playedAt || match.scheduledAt)}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-4 border-t border-white/5 pt-4 lg:border-0 lg:pt-0">
+                              <span className={`rounded-lg px-3 py-1 text-[10px] font-black uppercase tracking-widest ${
+                                won ? "bg-emerald-500/10 text-emerald-400" : "bg-red-500/10 text-red-400"
+                              }`}>
+                                {won ? "Win" : "Loss"}
+                              </span>
+                              <span className="min-w-16 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-center font-mono text-sm font-bold text-white">
+                                {match.score || "-"}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </section>
 
@@ -672,6 +821,14 @@ export default function UserDashboard() {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 border-t border-white/10 pt-6">
+                {selectedCaptainTournament.nextMatch && (
+                  <button
+                    onClick={() => navigate(`/matches/${selectedCaptainTournament.nextMatch?.id}`)}
+                    className="flex-1 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-[10px] font-black uppercase tracking-widest text-white/70 hover:bg-white/10 hover:text-white transition-all"
+                  >
+                    View Match Details
+                  </button>
+                )}
                 <button
                   onClick={handleSaveMatchRoster}
                   disabled={!selectedCaptainTournament.nextMatch || savingMatchRoster}

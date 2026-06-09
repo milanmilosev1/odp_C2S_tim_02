@@ -4,9 +4,10 @@ import { useAuth } from "../../hooks/auth/useAuthHook";
 import { Layout } from "../layout/Layout";
 import { Spinner } from "../ui/UI";
 
-export const ProtectedRoute: React.FC<{ children: React.ReactNode; requiredRole: string }> = ({ children, requiredRole }) => {
+export const ProtectedRoute: React.FC<{ children: React.ReactNode; requiredRole: string | string[] }> = ({ children, requiredRole }) => {
   const { isAuthenticated, user, isLoading, logout } = useAuth();
   const location = useLocation();
+  const allowedRoles = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
 
   if (isLoading) return (
     <div className="min-h-screen bg-[#080808] flex items-center justify-center">
@@ -16,7 +17,7 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode; requiredRole:
 
   if (!isAuthenticated) return <Navigate to="/login" state={{ from: location }} replace />;
 
-  if (user?.role !== requiredRole) return (
+  if (!user?.role || !allowedRoles.includes(user.role)) return (
     <div className="min-h-screen bg-[#080808] flex items-center justify-center">
       <div className="border border-red-500/20 bg-red-500/10 rounded-2xl p-10 text-center max-w-sm">
         <p className="text-red-400 text-sm mb-4">You don't have permission to access this page.</p>

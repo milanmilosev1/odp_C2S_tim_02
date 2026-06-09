@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Tournament, Game, Team } from "../../types/landing/types";
 import type { Match } from "../../types/admin/types";
 import { BracketDiagram } from "./BracketDiagram";
@@ -14,6 +15,7 @@ type TournamentModalProps = {
 };
 
 export function TournamentModal({ tournament, isOpen, onClose, games = [], teams = [] }: TournamentModalProps) {
+  const navigate = useNavigate();
   const authContext = useContext(AuthContext);
   const [isWatched, setIsWatched] = useState(false);
   const [isLoadingWatchlist, setIsLoadingWatchlist] = useState(false);
@@ -111,6 +113,11 @@ export function TournamentModal({ tournament, isOpen, onClose, games = [], teams
     return team?.tag ?? `Team #${teamId}`;
   };
 
+  const handleMatchSelect = (match: Match) => {
+    onClose();
+    navigate(`/matches/${match.id}`);
+  };
+
   if (!isOpen || !tournament) return <></>;
 
 
@@ -197,7 +204,7 @@ export function TournamentModal({ tournament, isOpen, onClose, games = [], teams
                   <p className="text-xs uppercase tracking-[0.28em] text-white/35">Loading bracket</p>
                 </div>
               ) : matches.length > 0 ? (
-                <BracketDiagram matches={matches} getTeamName={getTeamName} />
+                <BracketDiagram matches={matches} getTeamName={getTeamName} onMatchSelect={handleMatchSelect} />
               ) : (
                 <div className="rounded-[32px] border border-dashed border-white/10 bg-white/5 px-6 py-12 text-center">
                   <p className="text-sm text-white/45">No bracket has been generated for this tournament yet.</p>

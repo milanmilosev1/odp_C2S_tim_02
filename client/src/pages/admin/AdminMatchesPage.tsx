@@ -50,6 +50,9 @@ export default function AdminMatchesPage() {
   const [selectedTournamentId, setSelectedTournamentId] = useState<number>();
   const [selectedGameId, setSelectedGameId] = useState<number>();
   const [matches, setMatches] = useState<Match[]>([]);
+  const [roundFilter, setRoundFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [teamFilter, setTeamFilter] = useState("");
   const [teamMaps, setTeamMaps] = useState<TeamMaps>(emptyTeamMaps());
   const [loadingTournaments, setLoadingTournaments] = useState(true);
   const [loadingMatches, setLoadingMatches] = useState(false);
@@ -140,11 +143,17 @@ export default function AdminMatchesPage() {
     if (selectedTournamentId === id) {
       setSelectedTournamentId(undefined);
       setMatches([]);
+      setRoundFilter("");
+      setStatusFilter("");
+      setTeamFilter("");
       setTeamMaps(emptyTeamMaps());
       return;
     }
 
     setMatches([]);
+    setRoundFilter("");
+    setStatusFilter("");
+    setTeamFilter("");
     setTeamMaps(emptyTeamMaps());
     const list = await loadMatches(id);
     const tournament = tournaments.find((item) => Number(item.id) === Number(id));
@@ -374,9 +383,24 @@ export default function AdminMatchesPage() {
   const generateTournament = generateTournamentId
     ? tournaments.find((tournament) => Number(tournament.id) === Number(generateTournamentId)) ?? undefined
     : undefined;
-  const rounds = groupMatchesByRound(matches);
+  const roundOptions = Array.from(new Set(matches.map((match) => match.round))).sort((a, b) => a - b);
+  const statusOptions = Array.from(new Set(matches.map((match) => match.status).filter(Boolean))).sort();
+  const teamOptions = Array.from(new Set(matches.flatMap((match) => [match.team1Id, match.team2Id]).filter(Boolean)))
+    .sort((a, b) => {
+      const aName = teamMaps.names[a] ?? `Team #${a}`;
+      const bName = teamMaps.names[b] ?? `Team #${b}`;
+      return aName.localeCompare(bName);
+    });
+  const filteredMatches = matches.filter((match) => {
+    if (roundFilter && String(match.round) !== roundFilter) return false;
+    if (statusFilter && String(match.status).toLowerCase() !== statusFilter.toLowerCase()) return false;
+    if (teamFilter && String(match.team1Id) !== teamFilter && String(match.team2Id) !== teamFilter) return false;
+    return true;
+  });
+  const hasMatchFilters = Boolean(roundFilter || statusFilter || teamFilter);
+  const rounds = groupMatchesByRound(filteredMatches);
   const roundNumbers = Object.keys(rounds).map(Number).sort((a, b) => a - b);
-  const latestRound = roundNumbers.length > 0 ? Math.max(...roundNumbers) : 0;
+  const latestRound = matches.length > 0 ? Math.max(...matches.map((match) => match.round)) : 0;
   const canEditMatch = (match: Match) => match.round === latestRound;
 
   return (
@@ -414,21 +438,91 @@ export default function AdminMatchesPage() {
         onSelectGame={setSelectedGameId}
       />
 
+      {selectedTournamentId && matches.length > 0 && (
+        <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-xs text-white/40 mb-1">Filter matches</p>
+              <p className="text-sm text-white/25">
+                Showing {filteredMatches.length} of {matches.length} matches.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[620px]">
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Round</span>
+                <select
+                  value={roundFilter}
+                  onChange={(event) => setRoundFilter(event.target.value)}
+                  className="w-full bg-white/5 border border-white/10 text-white/80 rounded-lg px-3 py-2 text-sm outline-none"
+                >
+                  <option className="bg-[#080808]" value="">All rounds</option>
+                  {roundOptions.map((round) => (
+                    <option className="bg-[#080808]" key={round} value={round}>Round {round}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Status</span>
+                <select
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                  className="w-full bg-white/5 border border-white/10 text-white/80 rounded-lg px-3 py-2 text-sm outline-none"
+                >
+                  <option className="bg-[#080808]" value="">All statuses</option>
+                  {statusOptions.map((status) => (
+                    <option className="bg-[#080808]" key={status} value={status}>{status}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-white/30">Team</span>
+                <select
+                  value={teamFilter}
+                  onChange={(event) => setTeamFilter(event.target.value)}
+                  className="w-full bg-white/5 border border-white/10 text-white/80 rounded-lg px-3 py-2 text-sm outline-none"
+                >
+                  <option className="bg-[#080808]" value="">All teams</option>
+                  {teamOptions.map((teamId) => (
+                    <option className="bg-[#080808]" key={teamId} value={teamId}>
+                      {teamMaps.names[teamId] ?? `Team #${teamId}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {hasMatchFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRoundFilter("");
+                  setStatusFilter("");
+                  setTeamFilter("");
+                }}
+                className="rounded-lg border border-white/10 px-3 py-2 text-xs font-medium text-white/50 transition hover:border-white/25 hover:text-white"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <BracketPanel
         selectedTournamentId={selectedTournamentId}
         selectedTournament={selectedTournament}
         loading={loadingMatches}
-        matches={matches}
+        matches={filteredMatches}
         rounds={rounds}
         roundNumbers={roundNumbers}
         teamMaps={teamMaps}
         canEditMatch={canEditMatch}
         onSelectMatch={setSelectedMatch}
         onScheduleMatch={setScheduledMatch}
+        emptyMessage={hasMatchFilters ? "No matches match the current filters." : undefined}
       />
 
       <MatchList
-        matches={matches}
+        matches={filteredMatches}
         teamMaps={teamMaps}
         canEditMatch={canEditMatch}
         onSelectMatch={setSelectedMatch}

@@ -6,6 +6,7 @@ type BracketDiagramProps = {
   teamCount?: number;
   matches?: Match[];
   getTeamName?: (teamId: number) => string;
+  onMatchSelect?: (match: Match) => void;
 };
 
 const DEFAULT_TEAM_COUNT = 8;
@@ -44,7 +45,7 @@ const buildRoundLabels = (rounds: number) => {
   });
 };
 
-export function BracketDiagram({ className, teamNames, teamCount, matches, getTeamName }: BracketDiagramProps) {
+export function BracketDiagram({ className, teamNames, teamCount, matches, getTeamName, onMatchSelect }: BracketDiagramProps) {
   const realMatches = matches ?? [];
 
   if (realMatches.length > 0) {
@@ -88,10 +89,20 @@ export function BracketDiagram({ className, teamNames, teamCount, matches, getTe
               {positions[round - 1].map((_, matchIndex) => {
                 const match = [...(rounds[round] ?? [])].sort((a, b) => a.id - b.id)[matchIndex];
 
+                const isClickable = Boolean(match && onMatchSelect);
+
                 return (
-                  <div key={`${round}-${matchIndex}`} className="rounded-2xl border border-white/10 bg-[#10151c] px-4 py-3 text-sm">
+                  <button
+                    key={`${round}-${matchIndex}`}
+                    type="button"
+                    disabled={!match || !onMatchSelect}
+                    onClick={() => { if (match) onMatchSelect?.(match); }}
+                    className={`w-full rounded-2xl border border-white/10 bg-[#10151c] px-4 py-3 text-left text-sm transition ${
+                      isClickable ? "cursor-pointer hover:border-blue-400/50 hover:bg-[#151d28] focus:outline-none focus:ring-2 focus:ring-blue-400/40" : "cursor-default"
+                    }`}
+                  >
                     {labelForMatch(match)}
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -144,9 +155,14 @@ export function BracketDiagram({ className, teamNames, teamCount, matches, getTe
                 const isFinal = round === bracketRounds;
                 const cardLabel = labelForMatch(match);
 
+                const isClickable = Boolean(match && onMatchSelect);
+
                 return (
-                  <div
+                  <button
                     key={match?.id ?? `round-${round}-match-${matchIndex}`}
+                    type="button"
+                    disabled={!match || !onMatchSelect}
+                    onClick={() => { if (match) onMatchSelect?.(match); }}
                     style={{
                       left: `${columnLefts[roundIndex]}px`,
                       top: `${top}px`,
@@ -154,12 +170,12 @@ export function BracketDiagram({ className, teamNames, teamCount, matches, getTe
                       height: `${CARD_HEIGHT}px`,
                     }}
                     title={cardLabel}
-                    className={`absolute rounded-2xl border border-white/10 px-4 py-3 text-sm flex items-center justify-center text-center ${
+                    className={`absolute rounded-2xl border border-white/10 px-4 py-3 text-sm flex items-center justify-center text-center transition ${
                       isFinal ? "bg-[#f6f2e8] text-[#0b0f14] font-semibold" : "bg-[#10151c] text-white/90"
-                    }`}
+                    } ${isClickable ? "cursor-pointer hover:border-blue-400/60 hover:ring-2 hover:ring-blue-400/20 focus:outline-none focus:ring-2 focus:ring-blue-400/40" : "cursor-default"}`}
                   >
                     <span className="truncate w-full">{cardLabel}</span>
-                  </div>
+                  </button>
                 );
               });
             })}
