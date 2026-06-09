@@ -1,8 +1,8 @@
-import { ResultSetHeader, RowDataPacket } from "mysql2";
+import { ResultSetHeader } from "mysql2";
 import Team from "../../../Domain/models/Team";
 import { ILoggerService } from "../../../Domain/services/logger/ILoggerService";
 import { DbManager } from "../../connection/DbConnectionPool";
-import ITeamCommands, { DeleteTeamCommandResult } from "../../../Domain/repositories/teams/ITeamCommands";
+import ITeamCommands from "../../../Domain/repositories/teams/ITeamCommands";
 
 export default class TeamsCommands implements ITeamCommands {
     public constructor(
@@ -75,55 +75,12 @@ export default class TeamsCommands implements ITeamCommands {
         }
     }
 
-    async delete(id: number, captainId: number): Promise<DeleteTeamCommandResult> {
+    async delete(id: number): Promise<boolean> {
         const res = await this.db.getWriteConnection();
 
-        if (!res) return { success: false, reason: "delete_failed" };
+        if (!res) return false;
 
         try {
-            await res.conn.beginTransaction();
-
-            const [teamRows] = await res.conn.execute<RowDataPacket[]>(
-                `
-                SELECT id
-                FROM teams
-                WHERE id = ?
-                FOR UPDATE
-                `,
-                [id]
-            );
-
-            if (teamRows.length === 0) {
-                await res.conn.rollback();
-                return { success: false, reason: "not_found" };
-            }
-
-            const [captainRows] = await res.conn.execute<RowDataPacket[]>(
-                `
-                SELECT userId
-                FROM teamMembers
-                WHERE teamId = ?
-                  AND userId = ?
-                  AND role = 'captain'
-                LIMIT 1
-                FOR UPDATE
-                `,
-                [id, captainId]
-            );
-
-            if (captainRows.length === 0) {
-                await res.conn.rollback();
-                return { success: false, reason: "not_captain" };
-            }
-
-            await res.conn.execute<ResultSetHeader>(
-                `
-                DELETE FROM tournamentRegistrations
-                WHERE teamId = ?
-                `,
-                [id]
-            );
-
             const [result] = await res.conn.execute<ResultSetHeader>(
                 `
                 DELETE FROM teams
@@ -132,21 +89,10 @@ export default class TeamsCommands implements ITeamCommands {
                 [id]
             );
 
-            if (result.affectedRows === 0) {
-                await res.conn.rollback();
-                return { success: false, reason: "delete_failed" };
-            }
-
-            await res.conn.commit();
-            return { success: true };
+            return result.affectedRows > 0;
         } catch (err) {
-            try {
-                await res.conn.rollback();
-            } catch (rollbackErr) {
-                this.logger.error("TeamsCommands", "rollback failed", rollbackErr instanceof Error ? rollbackErr : String(rollbackErr));
-            }
             this.logger.error("TeamsCommands", "delete failed", err instanceof Error ? err : String(err));
-            return { success: false, reason: "delete_failed" };
+            return false;
         } finally {
             res.conn.release();
         }

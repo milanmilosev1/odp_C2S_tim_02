@@ -143,6 +143,7 @@ const teamsService = new TeamService(
   teamMemberQueries,
   userQueries,
   tournamentRegistrationsQueries,
+  tournamentRegistrationCommands,
   tournamentQueries,
 );
 
