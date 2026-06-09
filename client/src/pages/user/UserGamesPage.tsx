@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { Empty, Spinner, ErrorBox } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
@@ -26,6 +27,7 @@ interface PlayerMatch {
 }
 
 export default function UserGames() {
+  const navigate = useNavigate();
   // --- AUTH CONTEXT ---
   // const authContext = useContext(AuthContext);
 
@@ -294,9 +296,11 @@ export default function UserGames() {
                 ) : (
                   <div className="space-y-4">
                     {filteredMatches.map((match) => (
-                      <div 
+                      <button 
                         key={match.id}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between p-6 rounded-2xl bg-[#0d1117]/40 border border-white/5 gap-4 hover:bg-[#0d1117]/60 transition-all"
+                        type="button"
+                        onClick={() => navigate(`/matches/${match.id}`)}
+                        className="flex w-full flex-col sm:flex-row sm:items-center justify-between p-6 rounded-2xl bg-[#0d1117]/40 border border-white/5 gap-4 hover:bg-[#0d1117]/60 transition-all text-left"
                       >
                         <div className="space-y-1">
                           <span className="text-[9px] font-black tracking-widest uppercase bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded">
@@ -330,7 +334,7 @@ export default function UserGames() {
                             </p>
                           </div>
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}

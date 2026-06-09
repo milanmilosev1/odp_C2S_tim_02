@@ -15,7 +15,9 @@ import UserTournamentsPage from "./pages/user/UserTournamentsPage";
 import UserWatchlistPage from "./pages/user/UserWatchlistPage";
 import UserTeamsPage from "./pages/user/UserTeamsPage";
 import UserProfilePage from "./pages/user/UserProfilePage";
+import UserGamesPage from "./pages/user/UserGamesPage";
 import TeamPublicPage from "./pages/teamPublicPage/TeamPublicPage";
+import MatchDetailsPage from "./pages/matches/MatchDetailsPage";
 
 // Admin Pages
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -39,9 +41,10 @@ export default function App() {
       <Route path="/dashboard" element={<ProtectedRoute requiredRole="user"><UserDashboard /></ProtectedRoute>} />
       <Route path="/tournaments" element={<ProtectedRoute requiredRole="user"><UserTournamentsPage /></ProtectedRoute>} />
       <Route path="/watchlist" element={<ProtectedRoute requiredRole="user"><UserWatchlistPage /></ProtectedRoute>} />
-      <Route path="/games" element={<Navigate to="/watchlist" replace />} />  
+      <Route path="/games" element={<ProtectedRoute requiredRole="user"><UserGamesPage /></ProtectedRoute>} />  
       <Route path="/teams" element={<ProtectedRoute requiredRole="user"><UserTeamsPage /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute requiredRole="user"><UserProfilePage /></ProtectedRoute>} />
+      <Route path="/matches/:id" element={<ProtectedRoute requiredRole={["user", "admin"]}><MatchDetailsPage /></ProtectedRoute>} />
 
       {/* Admin routes */}
       <Route path="/admin"             element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />

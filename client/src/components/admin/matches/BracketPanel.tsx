@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import type { Match } from "../../../types/admin/types";
 import type { Tournament } from "../../../types/landing/types";
 import { BracketDiagram } from "../../landing/BracketDiagram";
@@ -40,6 +41,8 @@ function BracketRound({
   onSelect: (match: Match) => void;
   onSchedule: (match: Match) => void;
 }) {
+  const navigate = useNavigate();
+
   return (
     <div className="flex flex-col gap-6">
       <p className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/30 text-center">
@@ -74,6 +77,12 @@ function BracketRound({
               </p>
             )}
             <div className="flex gap-1 pt-1">
+              <button
+                onClick={() => navigate(`/matches/${match.id}`)}
+                className="flex-1 text-[9px] font-bold uppercase tracking-wide rounded px-2 py-1 bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all cursor-pointer"
+              >
+                Details
+              </button>
               <button
                 onClick={() => { if (isEditable) onSelect(match); }}
                 disabled={!isEditable}
@@ -110,6 +119,7 @@ export function BracketPanel({
   canEditMatch,
   onSelectMatch,
   onScheduleMatch,
+  emptyMessage,
 }: {
   selectedTournamentId?: number;
   selectedTournament?: Tournament;
@@ -121,6 +131,7 @@ export function BracketPanel({
   canEditMatch: (match: Match) => boolean;
   onSelectMatch: (match: Match) => void;
   onScheduleMatch: (match: Match) => void;
+  emptyMessage?: string;
 }) {
   return (
     <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-6 min-h-[400px]">
@@ -136,7 +147,7 @@ export function BracketPanel({
         <div className="flex items-center justify-center h-48"><Spinner size={24} /></div>
       ) : matches.length === 0 ? (
         <div className="flex items-center justify-center h-48 border border-dashed border-white/10 rounded-xl">
-          <p className="text-white/25 text-sm">No matches yet - generate a bracket first.</p>
+          <p className="text-white/25 text-sm">{emptyMessage ?? "No matches yet - generate a bracket first."}</p>
         </div>
       ) : (
         <div className="overflow-x-auto pb-4">
