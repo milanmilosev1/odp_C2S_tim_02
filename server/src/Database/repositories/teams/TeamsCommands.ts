@@ -116,23 +116,6 @@ export default class TeamsCommands implements ITeamCommands {
                 return { success: false, reason: "not_captain" };
             }
 
-            const [ongoingRows] = await res.conn.execute<RowDataPacket[]>(
-                `
-                SELECT t.id
-                FROM tournamentRegistrations tr
-                INNER JOIN tournaments t ON t.id = tr.tournamentId
-                WHERE tr.teamId = ?
-                  AND t.status = 'ongoing'
-                LIMIT 1
-                `,
-                [id]
-            );
-
-            if (ongoingRows.length > 0) {
-                await res.conn.rollback();
-                return { success: false, reason: "ongoing_tournament" };
-            }
-
             await res.conn.execute<ResultSetHeader>(
                 `
                 DELETE FROM tournamentRegistrations

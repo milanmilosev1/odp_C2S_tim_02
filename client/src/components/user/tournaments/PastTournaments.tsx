@@ -112,7 +112,7 @@ export function PastTournaments({
   getGameName,
   formatDate,
 }: PastTournamentsProps) {
-  const [selectedTournament, setSelectedTournament] = useState<Tournament | null>(null);
+  const [selectedTournament, setSelectedTournament] = useState<Tournament>();
 
   return (
     <div className="bg-white/2 border border-white/5 rounded-[2rem] p-6 backdrop-blur-md">
@@ -155,7 +155,7 @@ export function PastTournaments({
           tournament={selectedTournament}
           getGameName={getGameName}
           formatDate={formatDate}
-          onClose={() => setSelectedTournament(null)}
+          onClose={() => setSelectedTournament(undefined)}
         />
       )}
     </div>

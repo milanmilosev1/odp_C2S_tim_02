@@ -8,6 +8,9 @@ import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMember
 import { IUserQueries } from "../../Domain/repositories/users/IUserQueries";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
 import ITeamService, { DeleteTeamResult } from "../../Domain/services/teams/ITeamService";
+import ITournamentRegistrationsQueries from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsQueries";
+import ITournamentsQueries from "../../Domain/repositories/tournaments/ITournamentsQueries";
+import { TournamentStatus } from "../../Domain/enums/TournamentStatus";
 
 export default class TeamService implements ITeamService {
     public constructor(
@@ -15,7 +18,9 @@ export default class TeamService implements ITeamService {
         private readonly teamCommands: ITeamCommands,
         private readonly teamMemberCommands: ITeamMemberCommands,
         private readonly teamMemberQueries: ITeamMemberQueries,
-        private readonly userQueries: IUserQueries
+        private readonly userQueries: IUserQueries,
+        private readonly tournamentRegistrationQueries: ITournamentRegistrationsQueries,
+        private readonly tournamentQueries: ITournamentsQueries
     ) {}
 
     async getAll(): Promise<Team[]> {
@@ -171,6 +176,16 @@ export default class TeamService implements ITeamService {
             };
         }
 
+        const isRegisteredForOngoingTournament = await this.isRegisteredForOngoingTournament(id);
+
+        if (isRegisteredForOngoingTournament) {
+            return {
+                success: false,
+                statusCode: 409,
+                message: "Team cannot be deleted while it is registered in an ongoing tournament."
+            };
+        }
+
         const result = await this.teamCommands.delete(id, userId);
 
         if (result.success) {
@@ -214,6 +229,15 @@ export default class TeamService implements ITeamService {
 
     private exists(team: Team): boolean {
         return team.id > 0;
+    }
+
+    private async isRegisteredForOngoingTournament(teamId: number): Promise<boolean> {
+        const registrations = await this.tournamentRegistrationQueries.findByTeamId(teamId);
+        const tournaments = await Promise.all(
+            registrations.map((registration) => this.tournamentQueries.findById(registration.tournamentId))
+        );
+
+        return tournaments.some((tournament) => tournament.status === TournamentStatus.ONGOING);
     }
 
     private isValidId(id: number): boolean {
