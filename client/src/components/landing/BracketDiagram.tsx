@@ -53,27 +53,47 @@ export function BracketDiagram({ className, teamNames, teamCount, matches, getTe
       return acc;
     }, {});
     const roundNumbers = Object.keys(rounds).map(Number).sort((a, b) => a - b);
-    const maxRound = Math.max(...roundNumbers);
-    const roundLabels = buildRoundLabels(maxRound);
-    const positions = buildRoundPositions(maxRound);
-    const layoutWidth = maxRound * CARD_WIDTH + (maxRound - 1) * COLUMN_GAP;
+    const maxExistingRound = Math.max(...roundNumbers);
+    const firstRoundMatchCount = rounds[1]?.length ?? 0;
+    const inferredTeamCount = Math.max(
+      2,
+      teamCount ?? firstRoundMatchCount * 2,
+      firstRoundMatchCount * 2
+    );
+    const bracketRounds = Math.max(maxExistingRound, Math.ceil(Math.log2(inferredTeamCount)));
+    const displayRoundNumbers = Array.from({ length: bracketRounds }, (_, index) => index + 1);
+    const roundLabels = buildRoundLabels(bracketRounds);
+    const positions = buildRoundPositions(bracketRounds);
+    const layoutWidth = bracketRounds * CARD_WIDTH + (bracketRounds - 1) * COLUMN_GAP;
     const layoutHeight = positions[0][positions[0].length - 1] + CARD_HEIGHT;
-    const columnLefts = Array.from({ length: maxRound }, (_, index) => index * (CARD_WIDTH + COLUMN_GAP));
+    const columnLefts = Array.from({ length: bracketRounds }, (_, index) => index * (CARD_WIDTH + COLUMN_GAP));
     const nameForTeam = getTeamName ?? ((teamId: number) => `Team #${teamId}`);
+    const labelForMatch = (match?: Match) => {
+      if (!match) return "TBD vs TBD";
+
+      const team1Name = match.team1Id > 0 ? nameForTeam(match.team1Id) : "TBD";
+      const team2Name = match.team2Id > 0 ? nameForTeam(match.team2Id) : "TBD";
+
+      return `${team1Name} vs ${team2Name}`;
+    };
 
     return (
       <div className={`rounded-[32px] border border-white/10 bg-white/5 p-6 ${className ?? ""}`}>
         <div className="md:hidden space-y-4">
-          {roundNumbers.map((round) => (
+          {displayRoundNumbers.map((round) => (
             <div key={round} className="space-y-2">
               <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/35">
                 {roundLabels[round - 1] ?? `Round ${round}`}
               </p>
-              {(rounds[round] ?? []).map((match) => (
-                <div key={match.id} className="rounded-2xl border border-white/10 bg-[#10151c] px-4 py-3 text-sm">
-                  {`${nameForTeam(match.team1Id)} vs ${nameForTeam(match.team2Id)}`}
-                </div>
-              ))}
+              {positions[round - 1].map((_, matchIndex) => {
+                const match = [...(rounds[round] ?? [])].sort((a, b) => a.id - b.id)[matchIndex];
+
+                return (
+                  <div key={`${round}-${matchIndex}`} className="rounded-2xl border border-white/10 bg-[#10151c] px-4 py-3 text-sm">
+                    {labelForMatch(match)}
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
@@ -88,13 +108,10 @@ export function BracketDiagram({ className, teamNames, teamCount, matches, getTe
             >
               <g stroke="rgba(255,255,255,0.35)" strokeWidth="2" fill="none">
                 {positions.slice(0, -1).flatMap((roundPositions, roundIndex) => {
-                  const nextRound = roundIndex + 2;
                   const nextPositions = positions[roundIndex + 1];
                   const xStart = columnLefts[roundIndex] + CARD_WIDTH;
                   const xMid = xStart + COLUMN_GAP / 2;
                   const xEnd = columnLefts[roundIndex + 1];
-
-                  if (!rounds[nextRound]?.length) return [];
 
                   return nextPositions.flatMap((nextTop, pairIndex) => {
                     const topA = roundPositions[pairIndex * 2];
@@ -117,20 +134,19 @@ export function BracketDiagram({ className, teamNames, teamCount, matches, getTe
               </g>
             </svg>
 
-            {roundNumbers.flatMap((round) => {
+            {displayRoundNumbers.flatMap((round) => {
               const roundMatches = [...(rounds[round] ?? [])].sort((a, b) => a.id - b.id);
               const roundIndex = round - 1;
+              const roundPositions = positions[roundIndex] ?? [];
 
-              return roundMatches.map((match, matchIndex) => {
-                const top = positions[roundIndex]?.[matchIndex];
-                if (top === undefined) return <></>;
-
-                const isFinal = round === maxRound;
-                const cardLabel = `${nameForTeam(match.team1Id)} vs ${nameForTeam(match.team2Id)}`;
+              return roundPositions.map((top, matchIndex) => {
+                const match = roundMatches[matchIndex];
+                const isFinal = round === bracketRounds;
+                const cardLabel = labelForMatch(match);
 
                 return (
                   <div
-                    key={match.id}
+                    key={match?.id ?? `round-${round}-match-${matchIndex}`}
                     style={{
                       left: `${columnLefts[roundIndex]}px`,
                       top: `${top}px`,
