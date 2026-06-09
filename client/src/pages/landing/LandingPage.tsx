@@ -47,6 +47,7 @@ export default function LandingPage() {
     const [tournamentFormatFilter, setTournamentFormatFilter] = useState<string>();
     const [tournamentGameFilter, setTournamentGameFilter] = useState<string>();
     const [activeTournament, setActiveTournament] = useState<Tournament>();
+    const [selectedGame, setSelectedGame] = useState<Game>();
     const [gameGenreFilter, setGameGenreFilter] = useState<string>();
     const [teamTagFilter, setTeamTagFilter] = useState("");
 
@@ -74,6 +75,31 @@ export default function LandingPage() {
         if (gameGenreFilter && game.genre.toLowerCase() !== gameGenreFilter.toLowerCase()) return false;
         return true;
     });
+
+    useEffect(() => {
+        if (!selectedGame) return;
+
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [selectedGame]);
+
+    const isActiveTournament = (tournament: Tournament): boolean => {
+        const status = String(tournament.status).toLowerCase();
+        return status === TournamentStatus.REGISTRATION_OPEN ||
+            status === TournamentStatus.ONGOING ||
+            status === TournamentStatus.UPCOMING;
+    };
+
+    const selectedGameTournaments = selectedGame
+        ? tournaments.filter((tournament) =>
+            String(tournament.gameId) === String(selectedGame.id) &&
+            isActiveTournament(tournament)
+        )
+        : [];
 
     const normalizedTeamFilter = teamTagFilter.trim().toLowerCase();
     const filteredTeams = teams.filter((team) => {
@@ -132,6 +158,7 @@ export default function LandingPage() {
                     filteredGames={filteredGames}
                     gameGenreOptions={gameGenreOptions}
                     gameGenreFilter={gameGenreFilter}
+                    onGameSelect={setSelectedGame}
                     onGenreFilterToggle={(genre) => setGameGenreFilter(genre === gameGenreFilter ? undefined : genre)}
                     onClearFilters={() => setGameGenreFilter(undefined)}
                 />
@@ -152,6 +179,121 @@ export default function LandingPage() {
                     games={games}
                     teams={teams}
                 />
+                {selectedGame && (
+                    <div className="fixed inset-0 z-50">
+                        <div
+                            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                            onClick={() => setSelectedGame(undefined)}
+                            aria-hidden
+                        />
+
+                        <div className="relative z-10 mx-auto mt-10 w-[min(960px,92vw)]">
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="game-modal-title"
+                                className="max-h-[85vh] overflow-hidden rounded-[28px] border border-white/10 bg-[#0f141b] text-white/90 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]"
+                            >
+                                <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-5">
+                                    <div>
+                                        <p className="text-xs uppercase tracking-[0.28em] text-white/50">Game details</p>
+                                        <h3 id="game-modal-title" className="text-2xl font-semibold">
+                                            {selectedGame.name}
+                                        </h3>
+                                        <p className="mt-1 text-sm text-white/60">
+                                            {selectedGame.genre} - max team size {selectedGame.maxTeamSize}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedGame(undefined)}
+                                        className="h-9 w-9 rounded-full border border-white/20 text-white/70 transition hover:border-white/50 hover:text-white"
+                                        aria-label="Close game details"
+                                    >
+                                        ×
+                                    </button>
+                                </div>
+
+                                <div className="grid max-h-[calc(85vh-86px)] gap-6 overflow-y-auto px-6 py-5 lg:grid-cols-12">
+                                    <div className="lg:col-span-5">
+                                        <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#141b26]">
+                                            <div className="h-72 w-full">
+                                                {selectedGame.logo ? (
+                                                    <img
+                                                        src={selectedGame.logo}
+                                                        alt={`${selectedGame.name} logo`}
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-sky-500/20 via-violet-500/10 to-emerald-500/15">
+                                                        <span className="text-6xl font-black uppercase text-white/30">
+                                                            {selectedGame.name.slice(0, 1)}
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                                            <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                                                <p className="text-xs uppercase tracking-[0.24em] text-white/50">Genre</p>
+                                                <p className="mt-1 font-semibold">{selectedGame.genre}</p>
+                                            </div>
+                                            <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                                                <p className="text-xs uppercase tracking-[0.24em] text-white/50">Team size</p>
+                                                <p className="mt-1 font-semibold">{selectedGame.maxTeamSize}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="lg:col-span-7">
+                                        <div className="mb-4 flex items-center justify-between gap-4">
+                                            <div>
+                                                <p className="text-xs uppercase tracking-[0.28em] text-white/50">Active tournaments</p>
+                                                <h4 className="mt-1 text-lg font-semibold">{selectedGameTournaments.length} available</h4>
+                                            </div>
+                                        </div>
+
+                                        {selectedGameTournaments.length > 0 ? (
+                                            <div className="space-y-3">
+                                                {selectedGameTournaments.map((tournament) => (
+                                                    <div
+                                                        key={tournament.id}
+                                                        className="rounded-2xl border border-white/10 bg-white/5 px-4 py-4"
+                                                    >
+                                                        <div className="flex items-start justify-between gap-4">
+                                                            <div>
+                                                                <p className="font-semibold text-white">{tournament.name}</p>
+                                                                <p className="mt-1 text-sm text-white/50">{tournament.format}</p>
+                                                            </div>
+                                                            <span className="rounded-full border border-white/15 px-3 py-1 text-xs uppercase tracking-[0.16em] text-white/60">
+                                                                {tournament.status}
+                                                            </span>
+                                                        </div>
+                                                        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                                                            <div>
+                                                                <p className="text-white/40">Prize pool</p>
+                                                                <p className="font-semibold">{tournament.prizePool}</p>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-white/40">Max teams</p>
+                                                                <p className="font-semibold">{tournament.maxTeams ?? "-"}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="rounded-3xl border border-dashed border-white/10 bg-white/3 px-6 py-12 text-center">
+                                                <p className="text-sm text-white/45">No active tournaments for this game right now.</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </main>
     );

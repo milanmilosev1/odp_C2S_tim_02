@@ -7,6 +7,7 @@ type GamesSectionProps = {
   filteredGames: Game[];
   gameGenreOptions: string[];
   gameGenreFilter?: string;
+  onGameSelect: (game: Game) => void;
   onGenreFilterToggle: (genre: string) => void;
   onClearFilters: () => void;
 };
@@ -17,6 +18,7 @@ export function GamesSection({
   filteredGames,
   gameGenreOptions,
   gameGenreFilter,
+  onGameSelect,
   onGenreFilterToggle,
   onClearFilters,
 }: GamesSectionProps) {
@@ -70,9 +72,12 @@ export function GamesSection({
         {gamesReady ? (
           gamesFilteredReady ? (
             filteredGames.slice(0, 3).map((game) => (
-              <article
+              <button
                 key={game.id}
-                className="group flex min-h-[390px] flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0d1117]/80 shadow-2xl shadow-black/20 transition-all duration-300 hover:-translate-y-1 hover:border-white/25 hover:bg-[#111824]"
+                type="button"
+                onClick={() => onGameSelect(game)}
+                aria-haspopup="dialog"
+                className="group flex min-h-[390px] flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#0d1117]/80 text-left shadow-2xl shadow-black/20 transition-all duration-300 hover:-translate-y-1 hover:border-white/25 hover:bg-[#111824] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
               >
                 <div className="relative h-56 w-full overflow-hidden bg-[#141b26]">
                   {game.logo ? (
@@ -111,7 +116,7 @@ export function GamesSection({
                     </div>
                   </div>
                 </div>
-              </article>
+              </button>
             ))
           ) : (
             <div className="col-span-full rounded-3xl border border-white/10 bg-white/5 p-6 text-sm text-white/60">
