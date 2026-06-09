@@ -7,7 +7,7 @@ import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMembe
 import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
 import { IUserQueries } from "../../Domain/repositories/users/IUserQueries";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
-import ITeamService from "../../Domain/services/teams/ITeamService";
+import ITeamService, { DeleteTeamResult } from "../../Domain/services/teams/ITeamService";
 
 export default class TeamService implements ITeamService {
     public constructor(
@@ -162,24 +162,54 @@ export default class TeamService implements ITeamService {
         return await this.teamCommands.update(updatedTeam);
     }
 
-    async delete(id: number, userId: number): Promise<boolean> {
+    async delete(id: number, userId: number): Promise<DeleteTeamResult> {
         if (!this.isValidId(id) || !this.isValidId(userId)) {
-            return false;
+            return {
+                success: false,
+                statusCode: 400,
+                message: "Invalid team delete request."
+            };
         }
 
-        const existingTeam = await this.teamQueries.findById(id);
+        const result = await this.teamCommands.delete(id, userId);
 
-        if (!this.exists(existingTeam)) {
-            return false;
+        if (result.success) {
+            return {
+                success: true,
+                statusCode: 200,
+                message: "Team deleted successfully."
+            };
         }
 
-        const isCaptain = await this.teamQueries.isCaptain(id, userId);
-
-        if (!isCaptain) {
-            return false;
+        if (result.reason === "not_found") {
+            return {
+                success: false,
+                statusCode: 404,
+                message: "Team not found."
+            };
         }
 
-        return await this.teamCommands.delete(id);
+        if (result.reason === "not_captain") {
+            return {
+                success: false,
+                statusCode: 403,
+                message: "Only the team captain can delete this team."
+            };
+        }
+
+        if (result.reason === "ongoing_tournament") {
+            return {
+                success: false,
+                statusCode: 409,
+                message: "Team cannot be deleted while it is registered in an ongoing tournament."
+            };
+        }
+
+        return {
+            success: false,
+            statusCode: 400,
+            message: "Failed to delete team."
+        };
     }
 
     private exists(team: Team): boolean {
@@ -223,3 +253,6 @@ export default class TeamService implements ITeamService {
         return typeof tag === "string" && tag.length >= 2 && tag.length <= 6;
     }
 }
+
+
+
