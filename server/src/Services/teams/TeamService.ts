@@ -7,7 +7,11 @@ import ITeamMemberCommands from "../../Domain/repositories/teamMember/ITeamMembe
 import ITeamMemberQueries from "../../Domain/repositories/teamMember/ITeamMemberQueries";
 import { IUserQueries } from "../../Domain/repositories/users/IUserQueries";
 import { TeamMemberRole } from "../../Domain/enums/TeamMemberRole";
-import ITeamService from "../../Domain/services/teams/ITeamService";
+import ITeamService, { DeleteTeamResult } from "../../Domain/services/teams/ITeamService";
+import ITournamentRegistrationsQueries from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsQueries";
+import ITournamentRegistrationsCommands from "../../Domain/repositories/tournamentRegistration/ITournamentRegistrationsCommands";
+import ITournamentsQueries from "../../Domain/repositories/tournaments/ITournamentsQueries";
+import { TournamentStatus } from "../../Domain/enums/TournamentStatus";
 
 export default class TeamService implements ITeamService {
     public constructor(
@@ -15,7 +19,10 @@ export default class TeamService implements ITeamService {
         private readonly teamCommands: ITeamCommands,
         private readonly teamMemberCommands: ITeamMemberCommands,
         private readonly teamMemberQueries: ITeamMemberQueries,
-        private readonly userQueries: IUserQueries
+        private readonly userQueries: IUserQueries,
+        private readonly tournamentRegistrationQueries: ITournamentRegistrationsQueries,
+        private readonly tournamentRegistrationCommands: ITournamentRegistrationsCommands,
+        private readonly tournamentQueries: ITournamentsQueries
     ) {}
 
     async getAll(): Promise<Team[]> {
@@ -162,28 +169,91 @@ export default class TeamService implements ITeamService {
         return await this.teamCommands.update(updatedTeam);
     }
 
-    async delete(id: number, userId: number): Promise<boolean> {
+    async delete(id: number, userId: number): Promise<DeleteTeamResult> {
         if (!this.isValidId(id) || !this.isValidId(userId)) {
-            return false;
+            return {
+                success: false,
+                statusCode: 400,
+                message: "Invalid team delete request."
+            };
         }
 
         const existingTeam = await this.teamQueries.findById(id);
 
         if (!this.exists(existingTeam)) {
-            return false;
+            return {
+                success: false,
+                statusCode: 404,
+                message: "Team not found."
+            };
         }
 
         const isCaptain = await this.teamQueries.isCaptain(id, userId);
 
         if (!isCaptain) {
-            return false;
+            return {
+                success: false,
+                statusCode: 403,
+                message: "Only the team captain can delete this team."
+            };
         }
 
-        return await this.teamCommands.delete(id);
+        const registrations = await this.tournamentRegistrationQueries.findByTeamId(id);
+        const isRegisteredForOngoingTournament = await this.hasOngoingTournament(registrations.map((registration) => registration.tournamentId));
+
+        if (isRegisteredForOngoingTournament) {
+            return {
+                success: false,
+                statusCode: 409,
+                message: "Team cannot be deleted while it is registered in an ongoing tournament."
+            };
+        }
+
+        const registrationsDeleted = await this.deleteTournamentRegistrations(id, registrations.map((registration) => registration.tournamentId));
+
+        if (!registrationsDeleted) {
+            return {
+                success: false,
+                statusCode: 400,
+                message: "Failed to deregister team from tournaments."
+            };
+        }
+
+        const deleted = await this.teamCommands.delete(id);
+
+        if (deleted) {
+            return {
+                success: true,
+                statusCode: 200,
+                message: "Team deleted successfully."
+            };
+        }
+
+        return {
+            success: false,
+            statusCode: 400,
+            message: "Failed to delete team."
+        };
     }
 
     private exists(team: Team): boolean {
         return team.id > 0;
+    }
+
+    private async hasOngoingTournament(tournamentIds: number[]): Promise<boolean> {
+        const tournaments = await Promise.all(
+            tournamentIds.map((tournamentId) => this.tournamentQueries.findById(tournamentId))
+        );
+
+        return tournaments.some((tournament) => tournament.status === TournamentStatus.ONGOING);
+    }
+
+    private async deleteTournamentRegistrations(teamId: number, tournamentIds: number[]): Promise<boolean> {
+        const results = await Promise.all(
+            tournamentIds.map((tournamentId) => this.tournamentRegistrationCommands.delete(tournamentId, teamId))
+        );
+
+        return results.every((deleted) => deleted);
     }
 
     private isValidId(id: number): boolean {
@@ -223,3 +293,6 @@ export default class TeamService implements ITeamService {
         return typeof tag === "string" && tag.length >= 2 && tag.length <= 6;
     }
 }
+
+
+

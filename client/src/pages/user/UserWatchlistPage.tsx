@@ -3,8 +3,10 @@ import { Empty, ErrorBox, Spinner } from "../../components/ui/UI";
 import { TopNav } from "../../components/layout/TopNav";
 import { tournametsApi } from "../../api_services/tournaments/TournamentsAPIService";
 import { gamesApi } from "../../api_services/games/GamesAPIService";
+import { teamsApi } from "../../api_services/teams/TeamsAPIService";
 import { useAuth } from "../../hooks/auth/useAuthHook";
-import type { Game, Tournament } from "../../types/landing/types";
+import { TournamentModal } from "../../components/landing/TournamentModal";
+import type { Game, Team, Tournament } from "../../types/landing/types";
 
 const formatDate = (value?: string) => {
   if (!value) return "-";
@@ -33,6 +35,8 @@ export default function UserWatchlistPage() {
 
   const [watchlist, setWatchlist] = useState<Tournament[]>([]);
   const [games, setGames] = useState<Game[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [selectedTournament, setSelectedTournament] = useState<Tournament>();
   const [isLoading, setIsLoading] = useState(true);
   const [removingTournamentId, setRemovingTournamentId] = useState<number | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -46,9 +50,10 @@ export default function UserWatchlistPage() {
     setIsLoading(true);
     setError(undefined);
 
-    const [watchlistResponse, gamesResponse] = await Promise.all([
+    const [watchlistResponse, gamesResponse, teamsResponse] = await Promise.all([
       tournametsApi.getWatchedTournaments(Number(user.id)),
       gamesApi.getAll(),
+      teamsApi.getAll(),
     ]);
 
     if (watchlistResponse.success) {
@@ -59,6 +64,10 @@ export default function UserWatchlistPage() {
 
     if (gamesResponse.success) {
       setGames(gamesResponse.data ?? []);
+    }
+
+    if (teamsResponse.success) {
+      setTeams(teamsResponse.data ?? []);
     }
 
     setIsLoading(false);
@@ -198,7 +207,16 @@ export default function UserWatchlistPage() {
                     return (
                       <article
                         key={tournament.id}
-                        className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#11151b] p-5 transition-all hover:border-blue-500/30"
+                        onClick={() => setSelectedTournament(tournament)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            setSelectedTournament(tournament);
+                          }
+                        }}
+                        className="flex cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-[#11151b] p-5 text-left transition-all hover:-translate-y-0.5 hover:border-blue-500/30 hover:bg-[#151b23] focus:outline-none focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10"
                       >
                         <div className="space-y-4">
                           <div className="flex items-start gap-4">
@@ -250,7 +268,10 @@ export default function UserWatchlistPage() {
 
                         <button
                           type="button"
-                          onClick={() => handleRemoveFromWatchlist(tournamentId)}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            handleRemoveFromWatchlist(tournamentId);
+                          }}
                           disabled={isRemoving}
                           className="w-full rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-[10px] font-bold uppercase tracking-wide text-red-300 transition-all hover:bg-red-500/20 disabled:cursor-wait disabled:opacity-50"
                         >
@@ -265,6 +286,14 @@ export default function UserWatchlistPage() {
           </section>
         </main>
       </div>
+
+      <TournamentModal
+        tournament={selectedTournament}
+        isOpen={Boolean(selectedTournament)}
+        onClose={() => setSelectedTournament(undefined)}
+        games={games}
+        teams={teams}
+      />
     </div>
   );
 }

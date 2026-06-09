@@ -4,14 +4,21 @@ import type { TeamDetails } from "../../types/landing/types";
 import { Spinner } from "../../components/ui/UI";
 import AuthContext from "../../contexts/auth/AuthContext";
 
+type PopupMessage = {
+  text: string;
+  type: "success" | "error";
+};
+
 export function TeamDetailsModal({
   teamId,
   isOpen,
   onClose,
+  onTeamDeleted,
 }: {
   teamId?: string;
   isOpen: boolean;
   onClose: () => void;
+  onTeamDeleted?: (teamId: string) => void;
 }) {
   const authContext = useContext(AuthContext);
   const [team, setTeam] = useState<TeamDetails>();
@@ -24,6 +31,7 @@ export function TeamDetailsModal({
   const [confirmActionType, setConfirmActionType] = useState<string>();
   const [selectedMemberId, setSelectedMemberId] = useState<number>();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [popupMessage, setPopupMessage] = useState<PopupMessage>();
 
   // Get current user from auth context
   const currentUserId = authContext?.user?.id;
@@ -32,6 +40,11 @@ export function TeamDetailsModal({
   const captainMember = team?.membersList?.find(m => m.role?.toLowerCase() === "captain");
   const isCaptain = currentUserId && captainMember?.id === currentUserId;
   const isRegularMember = currentUserId && team?.membersList?.some(m => m.id === currentUserId);
+
+  const showPopup = (text: string, type: "success" | "error") => {
+    setPopupMessage({ text, type });
+    window.setTimeout(() => setPopupMessage(undefined), 3500);
+  };
 
   useEffect(() => {
     if (isOpen && teamId) {
@@ -79,7 +92,7 @@ export function TeamDetailsModal({
         const res = await teamsApi.inviteByGamerTag(Number(teamId), trimmedGamerTag);
         if (res.success) {
            setSearchGamerTag("");
-           alert("Invitation sent!");
+           showPopup("Invitation sent!", "success");
         } else {
            setInviteError(res.message || "Failed to invite user");
         }
@@ -101,12 +114,12 @@ export function TeamDetailsModal({
           ...prev,
           membersList: prev.membersList?.filter(m => m.id !== memberId)
         } : undefined);
-        alert("Member removed successfully!");
+        showPopup("Member removed successfully!", "success");
       } else {
-        alert(res.message || "Failed to remove member");
+        showPopup(res.message || "Failed to remove member", "error");
       }
     } catch {
-      alert("Error removing member");
+      showPopup("Error removing member", "error");
     } finally {
       setIsProcessing(false);
       setConfirmActionType(undefined);
@@ -120,20 +133,20 @@ export function TeamDetailsModal({
     try {
       const res = await teamsApi.transferCaptaincy(Number(teamId), newCaptainId);
       if (res.success) {
-        // Update team data to reflect new captain
         setTeam(prev => prev ? {
           ...prev,
           membersList: prev.membersList?.map(m => ({
             ...m,
-            role: m.id === newCaptainId ? "captain" : m.role
+            role: m.id === newCaptainId ? "captain" : m.id === currentUserId ? "member" : m.role
           }))
         } : undefined);
-        alert("Captaincy transferred successfully!");
+        setCanInvite(false);
+        showPopup("Captaincy transferred successfully!", "success");
       } else {
-        alert(res.message || "Failed to transfer captaincy");
+        showPopup(res.message || "Failed to transfer captaincy", "error");
       }
     } catch {
-      alert("Error transferring captaincy");
+      showPopup("Error transferring captaincy", "error");
     } finally {
       setIsProcessing(false);
       setConfirmActionType(undefined);
@@ -147,13 +160,14 @@ export function TeamDetailsModal({
     try {
       const res = await teamsApi.deleteTeam(Number(teamId));
       if (res.success) {
-        alert("Team deleted successfully!");
-        onClose();
+        onTeamDeleted?.(String(teamId));
+        showPopup("Team deleted successfully!", "success");
+        window.setTimeout(onClose, 900);
       } else {
-        alert(res.message || "Failed to delete team");
+        showPopup(res.message || "Failed to delete team", "error");
       }
     } catch {
-      alert("Error deleting team");
+      showPopup("Error deleting team", "error");
     } finally {
       setIsProcessing(false);
       setConfirmActionType(undefined);
@@ -166,13 +180,13 @@ export function TeamDetailsModal({
     try {
       const res = await teamsApi.removeMember(Number(teamId), currentUserId);
       if (res.success) {
-        alert("You left the team successfully!");
-        onClose();
+        showPopup("You left the team successfully!", "success");
+        window.setTimeout(onClose, 900);
       } else {
-        alert(res.message || "Failed to leave team");
+        showPopup(res.message || "Failed to leave team", "error");
       }
     } catch {
-      alert("Error leaving team");
+      showPopup("Error leaving team", "error");
     } finally {
       setIsProcessing(false);
       setConfirmActionType(undefined);
@@ -183,6 +197,19 @@ export function TeamDetailsModal({
 
   return (
     <div className="fixed inset-0 z-200 flex items-center justify-center p-4">
+      {popupMessage && (
+        <div className="fixed top-6 right-6 z-400 max-w-sm rounded-2xl border border-white/10 bg-[#0d1117] px-5 py-4 shadow-2xl shadow-black/40 backdrop-blur-md">
+          <div className="flex items-start gap-3">
+            <div className={`mt-1 h-2.5 w-2.5 rounded-full ${popupMessage.type === "success" ? "bg-emerald-400" : "bg-red-400"}`} />
+            <div>
+              <p className={`text-[10px] font-black uppercase tracking-[0.24em] ${popupMessage.type === "success" ? "text-emerald-400" : "text-red-400"}`}>
+                {popupMessage.type === "success" ? "Success" : "Error"}
+              </p>
+              <p className="mt-1 text-sm font-medium text-[#f2f0e4]/85">{popupMessage.text}</p>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/60 backdrop-blur-md" 
@@ -415,7 +442,7 @@ export function TeamDetailsModal({
                         Are you sure you want to delete this team? This action is permanent and cannot be undone.
                       </p>
                       <p className="text-xs text-red-400 mb-6">
-                        ⚠️ All team data, members, and registrations will be deleted.
+                        All team data, members, and registrations will be deleted.
                       </p>
                       <div className="flex gap-3 justify-end">
                         <button
@@ -469,3 +496,5 @@ export function TeamDetailsModal({
     </div>
   );
 }
+
+

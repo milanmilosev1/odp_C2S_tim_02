@@ -15,4 +15,6 @@ export default interface ITeamsAPIService {
     inviteByGamerTag(teamId: number, gamerTag: string): Promise<ApiResponse<void>>;
     respondToInvite(teamId: number, accept: boolean): Promise<ApiResponse<void>>;
     removeMember(teamId: number, userId: number): Promise<ApiResponse<void>>;
+    transferCaptaincy(teamId: number, newCaptainId: number): Promise<ApiResponse<void>>;
 }
+

@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/auth/useAuthHook";
 import type { IAuthAPIService } from "../../api_services/auth/IAuthAPIService";
 
 export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
   const { login } = useAuth();
-  const [gamerTag, setgamerTag] = useState("");
+  const [gamerTag, setGamerTag] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,65 +24,66 @@ export function LoginForm({ authApi }: { authApi: IAuthAPIService }) {
   };
 
   return (
-    <div className="w-full max-w-lg p-12 bg-[#020617] rounded-tl-[80px] rounded-br-[80px] border-2 border-l-cyan-500/50 border-r-fuchsia-500/50 border-t-white/5 border-b-white/5 shadow-[0_0_80px_-20px_rgba(34,211,238,0.2)] relative overflow-hidden group">
-      
-      <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/5 to-fuchsia-500/5 pointer-events-none"></div>
-
-      <div className="text-center mb-10 relative z-10">
-        <h1 className="text-4xl font-black tracking-tight text-white uppercase italic">
+    <div className="w-full p-8 sm:p-10 lg:p-12">
+      <div className="mb-10">
+        <p className="text-[10px] font-black uppercase tracking-[0.32em] text-blue-400">Account access</p>
+        <h2 className="mt-3 text-3xl font-black uppercase tracking-tight text-[#f2f0e4]">
           Sign In
-        </h1>
-        <div className="h-1 w-20 bg-gradient-to-r from-cyan-500 to-fuchsia-500 mx-auto mt-2 rounded-full"></div>
-        <p className="text-gray-400 mt-4 font-medium text-sm">Enter your credentials to continue</p>
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-[#f2f0e4]/45">
+          Use your gamer tag and password to continue.
+        </p>
       </div>
 
       {error && (
-        <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center font-semibold">
+        <div className="mb-6 rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">
           {error}
         </div>
       )}
 
-      <form onSubmit={submit} className="space-y-6 relative z-10">
+      <form onSubmit={submit} className="space-y-5">
         <div>
-          <label className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-4 mb-2">gamerTag</label>
-          <input 
-            type="text" 
-            value={gamerTag} 
-            onChange={e => setgamerTag(e.target.value)} 
+          <label className="mb-2 block text-[10px] font-black uppercase tracking-[0.22em] text-[#f2f0e4]/35">
+            Gamer Tag
+          </label>
+          <input
+            type="text"
+            value={gamerTag}
+            onChange={(e) => setGamerTag(e.target.value)}
             required
-            className="w-full bg-white/5 border-2 border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 transition-all duration-300"
-            placeholder="Enter gamerTag" 
-          />
-        </div>
-        
-        <div>
-          <label className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-4 mb-2">Password</label>
-          <input 
-            type="password" 
-            value={password} 
-            onChange={e => setPassword(e.target.value)} 
-            required
-            className="w-full bg-white/5 border-2 border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:border-fuchsia-500 focus:ring-4 focus:ring-fuchsia-500/10 transition-all duration-300"
-            placeholder="Enter password" 
+            className="w-full rounded-2xl border border-white/10 bg-black/25 px-5 py-4 text-sm font-semibold text-[#f2f0e4] placeholder:text-white/20 outline-none transition-all focus:border-blue-500/60 focus:bg-black/35 focus:ring-4 focus:ring-blue-500/10"
+            placeholder="Enter gamer tag"
           />
         </div>
 
-        <div className="pt-4">
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="w-full bg-gradient-to-r from-cyan-500 to-fuchsia-600 hover:from-cyan-400 hover:to-fuchsia-500 text-white font-black rounded-2xl py-5 text-lg uppercase tracking-tighter shadow-[0_10px_30px_-10px_rgba(34,211,238,0.5)] active:scale-95 transition-all duration-200"
-          >
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
+        <div>
+          <label className="mb-2 block text-[10px] font-black uppercase tracking-[0.22em] text-[#f2f0e4]/35">
+            Password
+          </label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="w-full rounded-2xl border border-white/10 bg-black/25 px-5 py-4 text-sm font-semibold text-[#f2f0e4] placeholder:text-white/20 outline-none transition-all focus:border-blue-500/60 focus:bg-black/35 focus:ring-4 focus:ring-blue-500/10"
+            placeholder="Enter password"
+          />
         </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full rounded-2xl bg-[#f2f0e4] px-5 py-4 text-xs font-black uppercase tracking-[0.18em] text-[#080b0f] shadow-lg shadow-black/25 transition-all hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {loading ? "Signing in..." : "Sign In"}
+        </button>
       </form>
 
-      <div className="text-center text-sm mt-10 text-gray-500 font-medium">
+      <div className="mt-8 border-t border-white/10 pt-6 text-center text-sm text-[#f2f0e4]/45">
         Don't have an account?{" "}
-        <a href="/register" className="text-white hover:text-cyan-400 transition-colors underline decoration-fuchsia-500 underline-offset-4">
+        <Link to="/register" className="font-bold text-blue-400 hover:text-blue-300 transition-colors">
           Create account
-        </a>
+        </Link>
       </div>
     </div>
   );

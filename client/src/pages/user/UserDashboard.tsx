@@ -39,7 +39,7 @@ export default function UserDashboard() {
   const [isCaptainTournamentsLoading, setIsCaptainTournamentsLoading] = useState(false);
   const [captainTournamentError, setCaptainTournamentError] = useState("");
   const [selectedCaptainTournament, setSelectedCaptainTournament] = useState<CaptainTournamentEntry>();
-  const [selectedWatchedTournament, setSelectedWatchedTournament] = useState<Tournament | null>(null);
+  const [selectedWatchedTournament, setSelectedWatchedTournament] = useState<Tournament>();
   const [selectedMatchPlayerIds, setSelectedMatchPlayerIds] = useState<number[]>([]);
   const [savingMatchRoster, setSavingMatchRoster] = useState(false);
   const [deregisteringKey, setDeregisteringKey] = useState("");
@@ -560,7 +560,7 @@ export default function UserDashboard() {
           tournament={selectedWatchedTournament}
           getGameName={(gameId) => gameId.toString()}
           formatDate={(v) => v ? new Date(v).toLocaleDateString() : "-"}
-          onClose={() => setSelectedWatchedTournament(null)}
+          onClose={() => setSelectedWatchedTournament(undefined)}
         />
       )}
 

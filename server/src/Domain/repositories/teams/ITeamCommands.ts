@@ -5,4 +5,3 @@ export default interface ITeamCommands{
     update(game: Team): Promise<boolean>;
     delete(id: number): Promise<boolean>;
 }
-

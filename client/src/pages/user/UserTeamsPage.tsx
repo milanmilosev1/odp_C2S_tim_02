@@ -74,6 +74,10 @@ export default function UserTeamsPage() {
         fetchTeams();
     }, []);
 
+    const handleTeamDeleted = (deletedTeamId: string) => {
+        setTeams((prevTeams) => prevTeams.filter((team) => String(team.id) !== deletedTeamId));
+        setUserTeams((prevTeams) => prevTeams.filter((team) => String(team.id) !== deletedTeamId));
+    };
 
     return (
         <div className="min-h-screen bg-[#080b0f] text-[#f2f0e4] relative overflow-hidden flex flex-col font-['Space_Grotesk',sans-serif]">
@@ -143,7 +147,7 @@ export default function UserTeamsPage() {
                                         <div
                                             key={team.id}
                                             onClick={() => {
-                                                setSelectedTeamId(team.id);
+                                                setSelectedTeamId(String(team.id));
                                                 setIsDetailsOpen(true);
                                             }}
                                             className="group relative flex flex-col p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/8 transition-all cursor-pointer overflow-hidden"
@@ -218,7 +222,7 @@ export default function UserTeamsPage() {
                                         <div 
                                             key={team.id}
                                             onClick={() => {
-                                                setSelectedTeamId(team.id);
+                                                setSelectedTeamId(String(team.id));
                                                 setIsDetailsOpen(true);
                                             }}
                                             className="group relative flex flex-col p-5 rounded-3xl bg-white/5 border border-white/10 hover:border-blue-500/30 hover:bg-white/8 transition-all cursor-pointer overflow-hidden"
@@ -294,6 +298,7 @@ export default function UserTeamsPage() {
                     setIsDetailsOpen(false);
                     setTimeout(() => setSelectedTeamId(undefined), 300); // clear after animation
                 }}
+                onTeamDeleted={handleTeamDeleted}
             />
             </div>
         </div>
